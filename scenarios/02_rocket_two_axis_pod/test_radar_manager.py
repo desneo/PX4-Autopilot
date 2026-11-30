@@ -54,6 +54,44 @@ class RadarManagerTest(unittest.TestCase):
         self.assertIsNone(MODULE.profile_for_model("xiaomotuo_5"))
         self.assertIsNone(MODULE.profile_for_model("terrain"))
 
+    def test_zhongke_mixed_aircraft_is_detectable(self):
+        self.assertEqual(MODULE.profile_for_model("rocket_zhongke_d80_3"), ("small_uav", 3000.0))
+
+    def test_zero_multiplier_removes_all_measurement_noise(self):
+        manager = self.make_manager()
+        manager.error_multiplier = 0.0
+        observation = MODULE.Observation(1000.0, 0.0, 3.0, -35.0, 0.0, 0.0)
+        measured = manager._measure(observation)
+        self.assertEqual(measured["range_m"], 1000.0)
+        self.assertEqual(measured["azimuth_deg"], 0.0)
+        self.assertEqual(measured["elevation_deg"], 0.0)
+        self.assertEqual(measured["radial_speed_m_s"], -35.0)
+
+    def test_multiplier_scales_each_noise_standard_deviation(self):
+        for multiplier in (0, 1, 2):
+            manager = self.make_manager()
+            manager.error_multiplier = multiplier
+            manager.random = mock.Mock()
+            manager.random.gauss.return_value = 0
+            manager._measure(MODULE.Observation(1000, 0, 3))
+            self.assertEqual(manager.random.gauss.call_args_list, [
+                mock.call(0.0, 2.5 * multiplier), mock.call(0.0, .18 * multiplier),
+                mock.call(0.0, .25 * multiplier), mock.call(0.0, .35 * multiplier),
+            ])
+
+    def test_invalid_noise_multiplier_does_not_start_or_change_scanning(self):
+        for value in (-1, 101, True, float("nan"), float("inf"), "无效"):
+            with self.subTest(value=value):
+                manager = self.make_manager()
+                manager.running = False
+                manager.publish_status = mock.Mock()
+                payload = {"command": "start", "rate_hz": 1,
+                           "station_address": "127.0.0.1:15000", "error_multiplier": value}
+                message = type("Message", (), {"data": json.dumps(payload)})()
+                manager.on_command(message)
+                self.assertFalse(manager.running)
+                self.assertEqual(manager.publish_status.call_args.args[0], "error")
+
     def test_confirmed_scan_is_anonymous_and_contains_measured_fields(self):
         manager = self.make_manager()
         manager.observations = {
@@ -123,9 +161,73 @@ class RadarManagerTest(unittest.TestCase):
         second = manager.observations["xiaobianfu_2"]
         self.assertEqual((second.x, second.y, second.z), (1900.0, 20.0, 110.0))
 
-    def test_group_status_keeps_active_members_and_removes_old_group(self):
-        from types import SimpleNamespace
+    def test_stopped_target_observation_is_removed_and_track_keeps_existing_coast_rule(self):
+        manager = self.make_manager()
+        manager.observations["xiaobianfu"] = MODULE.Observation(1000, 0, 100)
+        manager._build_scan(1)
+        manager._build_scan(2)
+        message = type("Message", (), {"data": json.dumps({"state": "idle"})})()
+        manager.on_target_status(message)
+        self.assertNotIn("xiaobianfu", manager.observations)
+        for index in range(3):
+            packet, count = manager._build_scan(3 + index)
+            self.assertEqual(count, 1)
+            self.assertEqual(json.loads(packet)["tracks"][0]["state"], "coasting")
+        packet, count = manager._build_scan(6)
+        self.assertEqual(count, 0)
 
+    def test_collided_and_error_with_model_preserve_observation_and_confirmed_track(self):
+        from types import SimpleNamespace
+        for state in ("collided", "error"):
+            with self.subTest(state=state):
+                manager = self.make_manager()
+                observation = MODULE.Observation(1000, 0, 100)
+                manager.observations["xiaomotuo"] = observation
+                manager._build_scan(1)
+                packet, _count = manager._build_scan(2)
+                track_id = json.loads(packet)["tracks"][0]["track_id"]
+                manager.on_target_status(SimpleNamespace(data=json.dumps({
+                    "state": state, "model": "xiaomotuo", "error": "模型仍存在",
+                })))
+                self.assertIs(manager.observations["xiaomotuo"], observation)
+                packet, count = manager._build_scan(3)
+                self.assertEqual(count, 1)
+                track = json.loads(packet)["tracks"][0]
+                self.assertEqual(track["track_id"], track_id)
+                self.assertEqual(track["state"], "confirmed")
+
+    def test_stopping_target_ignores_late_trajectory_and_dynamic_poses(self):
+        from types import SimpleNamespace
+        manager = self.make_manager()
+        manager.observations["xiaomotuo"] = MODULE.Observation(1000, 0, 100)
+        manager._build_scan(1)
+        manager._build_scan(2)
+        manager.on_target_status(SimpleNamespace(data=json.dumps({
+            "state": "stopping", "model": "xiaomotuo",
+        })))
+        self.assertNotIn("xiaomotuo", manager.observations)
+        manager.on_target_pose(SimpleNamespace(data="POSE xiaomotuo 1100 0 100 35 0"))
+        manager.on_poses(SimpleNamespace(pose=[SimpleNamespace(
+            name="xiaomotuo", position=SimpleNamespace(x=1200, y=0, z=100),
+        )]))
+        self.assertNotIn("xiaomotuo", manager.observations)
+        packet, count = manager._build_scan(3)
+        self.assertEqual(count, 1)
+        self.assertEqual(json.loads(packet)["tracks"][0]["state"], "coasting")
+
+    def test_switching_target_ignores_late_pose_from_deleted_model(self):
+        manager = self.make_manager()
+        manager.observations["xiaobianfu"] = MODULE.Observation(1000, 0, 100)
+        manager.observations["rocket_zhongke_d80_3"] = MODULE.Observation(500, 0, 100)
+        manager.on_target_status(type("Message", (), {"data": json.dumps({"state": "starting", "model": "xiaomotuo"})})())
+        manager.on_target_pose(type("Message", (), {"data": "POSE xiaobianfu 2000 0 100 18 0"})())
+        manager.on_target_pose(type("Message", (), {"data": "POSE xiaomotuo 1000 0 100 35 0"})())
+        self.assertNotIn("xiaobianfu", manager.observations)
+        self.assertIn("xiaomotuo", manager.observations)
+        self.assertIn("rocket_zhongke_d80_3", manager.observations)
+
+    def test_group_status_keeps_each_active_target_and_removes_old_group(self):
+        from types import SimpleNamespace
         manager = self.make_manager()
         manager.observations.update({
             "xiaobianfu": MODULE.Observation(1000, 0, 100),
@@ -150,9 +252,8 @@ class RadarManagerTest(unittest.TestCase):
         ))
         self.assertNotIn("xiaobianfu", manager.observations)
 
-    def test_group_status_preserves_collided_member_until_group_stops(self):
+    def test_group_status_can_keep_collided_member_while_others_run(self):
         from types import SimpleNamespace
-
         manager = self.make_manager()
         manager.on_target_status(SimpleNamespace(data=json.dumps({
             "state": "partial",
@@ -162,7 +263,9 @@ class RadarManagerTest(unittest.TestCase):
                 {"entity_name": "xiaobianfu_3", "state": "stopping"},
             ],
         })))
-        self.assertEqual(manager.active_targets, {"xiaobianfu", "xiaobianfu_2"})
+        self.assertEqual(
+            manager.active_targets, {"xiaobianfu", "xiaobianfu_2"}
+        )
 
         manager.observations.update({
             "xiaobianfu": MODULE.Observation(1000, 0, 100),
@@ -171,10 +274,28 @@ class RadarManagerTest(unittest.TestCase):
         manager.on_target_status(SimpleNamespace(data=json.dumps({
             "state": "stopping",
             "target_models": ["xiaobianfu", "xiaobianfu_2"],
+            "targets": [
+                {"entity_name": "xiaobianfu", "state": "running"},
+                {"entity_name": "xiaobianfu_2", "state": "collided"},
+            ],
         })))
         self.assertEqual(manager.active_targets, set())
         self.assertNotIn("xiaobianfu", manager.observations)
         self.assertNotIn("xiaobianfu_2", manager.observations)
+
+    def test_idle_target_ignores_late_dynamic_pose(self):
+        from types import SimpleNamespace
+        manager = self.make_manager()
+        manager.on_target_status(SimpleNamespace(data='{"state":"idle"}'))
+        manager.on_poses(SimpleNamespace(pose=[SimpleNamespace(name="xiaomotuo", position=SimpleNamespace(x=100, y=0, z=100))]))
+        self.assertNotIn("xiaomotuo", manager.observations)
+
+    def test_target_bad_status_preserves_current_observation(self):
+        manager = self.make_manager()
+        manager.observations["xiaomotuo"] = MODULE.Observation(100, 0, 100)
+        for data in ("无效", "[]", '{"state":"unknown"}'):
+            manager.on_target_status(type("Message", (), {"data": data})())
+        self.assertIn("xiaomotuo", manager.observations)
 
     def test_udp_route_failure_stops_scan_but_keeps_manager_available(self):
         manager = self.make_manager()

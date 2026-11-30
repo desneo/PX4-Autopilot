@@ -27,6 +27,7 @@ RATE_RANGE_HZ = (1.0, 2.0)
 PROFILE_RANGES_M = {
     "rocket_two_axis_pod": 3000.0,
     "rocket_aisheng_seeker": 3000.0,
+    "rocket_zhongke_d80": 3000.0,
     "rocket_jielian_a2416a": 3000.0,
     "xiaomotuo": 5000.0,
     "xiaobianfu": 5000.0,
@@ -79,6 +80,8 @@ def profile_for_model(name: str) -> tuple[str, float] | None:
         return "small_uav", PROFILE_RANGES_M["rocket_two_axis_pod"]
     if name.startswith("rocket_aisheng_seeker_"):
         return "small_uav", PROFILE_RANGES_M["rocket_aisheng_seeker"]
+    if name.startswith("rocket_zhongke_d80_"):
+        return "small_uav", PROFILE_RANGES_M["rocket_zhongke_d80"]
     if name.startswith("rocket_jielian_a2416a_"):
         return "small_uav", PROFILE_RANGES_M["rocket_jielian_a2416a"]
     target_base = dynamic_target_base(name)
@@ -180,6 +183,7 @@ class RadarManager:
         self.shutdown_event = threading.Event()
         self.running = False
         self.rate_hz = 1.0
+        self.error_multiplier = 1.0
         self.station: tuple[str, int] | None = None
         self.tracks: dict[str, Track] = {}
         self.next_track_id = 1
@@ -208,15 +212,21 @@ class RadarManager:
                 raise ValueError("命令必须是 JSON 对象")
             command = payload.get("command")
             if command == "start":
+                if isinstance(payload.get("rate_hz"), bool) or isinstance(payload.get("error_multiplier"), bool):
+                    raise ValueError("雷达频率和误差倍率必须是数值")
                 rate = float(payload.get("rate_hz", 1.0))
                 if not math.isfinite(rate) or not RATE_RANGE_HZ[0] <= rate <= RATE_RANGE_HZ[1]:
                     raise ValueError("雷达航迹频率必须在 1.0～2.0 Hz")
+                error_multiplier = float(payload.get("error_multiplier", 1.0))
+                if not math.isfinite(error_multiplier) or not 0 <= error_multiplier <= 100:
+                    raise ValueError("雷达测量误差倍率必须在 0～100 范围内")
                 station = parse_station(str(payload.get("station_address", "")))
                 with self.lock:
                     if self.running:
                         self.publish_status("running", "雷达正在运行，请先停止雷达", len(self.tracks))
                         return
                     self.rate_hz = rate
+                    self.error_multiplier = error_multiplier
                     self.station = station
                     self.running = True
                     self.last_scan = -math.inf
@@ -298,9 +308,7 @@ class RadarManager:
             if not isinstance(payload, dict):
                 return
             state = payload.get("state")
-            if state not in (
-                "idle", "starting", "running", "stopping", "collided", "partial", "error"
-            ):
+            if state not in ("idle", "starting", "running", "stopping", "collided", "partial", "error"):
                 return
             active_states = {"starting", "running", "collided", "partial", "error"}
             active: set[str] = set()
@@ -349,10 +357,12 @@ class RadarManager:
         true_range = math.sqrt(dx * dx + dy * dy + dz * dz)
         true_azimuth = math.atan2(dy, dx)
         true_elevation = math.atan2(dz, math.hypot(dx, dy))
-        range_sigma = max(2.0, true_range * 0.0025)
+        # 倍率只缩放量测噪声，保留检出、延迟、遮挡与航迹规则。
+        multiplier = getattr(self, "error_multiplier", 1.0)
+        range_sigma = max(2.0, true_range * 0.0025) * multiplier
         measured_range = max(0.0, true_range + self.random.gauss(0.0, range_sigma))
-        measured_azimuth = true_azimuth + math.radians(self.random.gauss(0.0, 0.18))
-        measured_elevation = true_elevation + math.radians(self.random.gauss(0.0, 0.25))
+        measured_azimuth = true_azimuth + math.radians(self.random.gauss(0.0, 0.18 * multiplier))
+        measured_elevation = true_elevation + math.radians(self.random.gauss(0.0, 0.25 * multiplier))
         horizontal = measured_range * math.cos(measured_elevation)
         east = horizontal * math.cos(measured_azimuth)
         north = horizontal * math.sin(measured_azimuth)
@@ -362,7 +372,7 @@ class RadarManager:
             observation.vx * unit[0]
             + observation.vy * unit[1]
             + observation.vz * unit[2]
-            + self.random.gauss(0.0, 0.35)
+            + self.random.gauss(0.0, 0.35 * multiplier)
         )
         latitude, longitude = coordinate_offset(
             self.terrain.center_latitude, self.terrain.center_longitude, east, north
