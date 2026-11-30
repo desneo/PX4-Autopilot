@@ -1,0 +1,10 @@
+# 仅由 scripts/labctl.py 在 WSL2 中自动叠加。
+# WSL 的 OpenGL-over-D3D12 需要把 WSL vGPU 设备与用户态库显式传入容器。
+services:
+  simulator:
+    devices:
+      - /dev/dxg:/dev/dxg
+    environment:
+      LD_LIBRARY_PATH: /usr/lib/wsl/lib
+    volumes:
+      - /usr/lib/wsl:/usr/lib/wsl:ro

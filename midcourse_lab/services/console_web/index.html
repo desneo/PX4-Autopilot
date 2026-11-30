@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>中制导试验台</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div class="brand-block">
+          <p class="eyebrow">MIDCOURSE LAB</p>
+          <strong>SIMULATION · UAV1</strong>
+        </div>
+        <div class="topbar-status">
+          <time id="wall-clock">—</time>
+          <span class="connection" id="connection"><i></i>正在连接控制服务</span>
+        </div>
+      </header>
+
+      <div class="dashboard">
+        <aside class="observer-rail" aria-label="系统观察项">
+          <div class="rail-heading">
+            <p class="eyebrow">OBSERVER</p>
+            <h2>系统观察</h2>
+          </div>
+          <section class="health-summary" aria-label="闭环就绪状态">
+            <span class="readiness-dot" id="readiness-dot"></span>
+            <div>
+              <strong id="readiness-label">等待状态</strong>
+              <small id="readiness-detail">正在读取组件状态</small>
+            </div>
+          </section>
+          <section class="observer-section">
+            <div class="section-caption"><span>组件检查</span><em id="component-count">0 / 0</em></div>
+            <ul class="component-list" id="component-list"></ul>
+          </section>
+          <section class="observer-section observer-metrics">
+            <div><span>目标历史</span><strong id="target-history">—</strong></div>
+            <div><span>任务阶段</span><strong id="phase">—</strong></div>
+            <div><span>雷达扫描</span><strong id="radar-scans">—</strong></div>
+          </section>
+          <p class="rail-note">观察项仅反映 control-api 返回的受控运行状态，不提供直接飞控或雷达操作。</p>
+        </aside>
+
+        <section class="workspace">
+          <section class="mission-strip" aria-label="任务控制">
+            <div class="mission-copy">
+              <p class="eyebrow">MISSION CONTROL</p>
+              <div class="mission-title-line">
+                <h1>中制导闭环</h1>
+                <span class="state-pill" id="mission-state">未知</span>
+              </div>
+              <p id="mission-detail">正在读取任务状态…</p>
+            </div>
+            <div class="mission-actions">
+              <button class="quiet-button" data-action="reset_scenario" id="reset-scene" type="button">重置试验场景</button>
+              <button class="danger-button" data-action="stop_task" id="stop-mission" type="button">停止任务</button>
+            </div>
+          </section>
+
+          <section class="primary-grid">
+            <article class="card situation-card">
+              <header class="card-heading">
+                <div>
+                  <p class="eyebrow">LIVE 3D SITUATION</p>
+                  <h2>实时三维态势</h2>
+                </div>
+                <button class="view-reset" id="scene-reset" type="button">重置视角</button>
+              </header>
+              <div class="scene-shell">
+                <canvas id="scene" aria-label="飞机、靶机与相对空间位置的三维态势图"></canvas>
+                <div class="scene-empty" id="scene-empty">等待实时飞机状态与雷达航迹…</div>
+                <div class="scene-hud">
+                  <span id="scene-range">范围 —</span>
+                  <span id="relative-range">相对距离 —</span>
+                </div>
+              </div>
+              <div class="scene-footer">
+                <div class="legend"><span><i class="plane-swatch"></i>uav1</span><span><i class="target-swatch"></i>雷达目标</span><span><i class="link-swatch"></i>相对连线</span></div>
+                <span>拖动旋转 · 滚轮缩放</span>
+              </div>
+            </article>
+
+            <article class="card launch-card">
+              <header class="card-heading">
+                <div>
+                  <p class="eyebrow">LAUNCH PROFILE</p>
+                  <h2>一键启动设置</h2>
+                </div>
+              </header>
+              <form id="launch-form" class="launch-form">
+                <label>靶机模型
+                  <select id="target-model" name="model">
+                    <option value="xiaomotuo">xiaomotuo · 高速目标</option>
+                    <option value="xiaobianfu">xiaobianfu · 低速目标</option>
+                  </select>
+                </label>
+                <label>初始航向
+                  <select id="target-direction" name="direction">
+                    <option value="east_west">东西向飞越</option>
+                    <option value="northeast_45">东北 45°</option>
+                  </select>
+                </label>
+                <label class="range-label">初始距离 <output id="target-distance-value" for="target-distance">2000 m</output>
+                  <input id="target-distance" name="distance_m" type="range" min="100" max="10000" step="100" value="2000" />
+                </label>
+                <label class="range-label">速度 <output id="target-speed-value" for="target-speed">40 m/s</output>
+                  <input id="target-speed" name="speed_m_s" type="range" min="25" max="65" step="1" value="40" />
+                </label>
+                <label class="range-label">MSL 高度 <output id="target-altitude-value" for="target-altitude">100 m</output>
+                  <input id="target-altitude" name="altitude_msl_m" type="range" min="1" max="10000" step="1" value="100" />
+                </label>
+                <p class="profile-hint" id="profile-hint">将由控制服务先重置场景，再按此参数生成现有直线匀速靶机。</p>
+                <button class="launch-button" id="launch-mission" type="submit"><span>▶</span> 一键启动中制导</button>
+              </form>
+            </article>
+          </section>
+
+          <section class="lower-grid">
+            <article class="card log-card">
+              <header class="card-heading">
+                <div>
+                  <p class="eyebrow">ONBOARD LOG STREAM</p>
+                  <h2>机载实时日志</h2>
+                </div>
+                <div class="log-tools">
+                  <span class="stream-state" id="log-state"><i></i>等待输出</span>
+                  <button class="log-copy-button" id="copy-plane-log" type="button" title="复制当前已接收的全部机载日志">复制日志</button>
+                </div>
+              </header>
+              <pre id="plane-log" class="plane-log" aria-live="polite" title="可直接拖选并复制；选中文本期间实时刷新不会打断选区">等待机载程序输出…</pre>
+            </article>
+
+            <article class="card timeline-card">
+              <header class="card-heading">
+                <div>
+                  <p class="eyebrow">MISSION TIMELINE</p>
+                  <h2>执行阶段</h2>
+                </div>
+              </header>
+              <ol class="timeline" id="timeline">
+                <li data-stage="1"><span>1</span><div><strong>场景复位</strong><small>清理并加载试验初始状态</small></div></li>
+                <li data-stage="2"><span>2</span><div><strong>链路与历史就绪</strong><small>等待真实雷达历史与机载状态</small></div></li>
+                <li data-stage="3"><span>3</span><div><strong>下发 AntiUav</strong><small>机载行为树接收任务</small></div></li>
+                <li data-stage="4"><span>4</span><div><strong>中制导执行</strong><small>算法插件持续输出控制指令</small></div></li>
+              </ol>
+              <div class="timeline-result" id="timeline-result">等待启动任务</div>
+            </article>
+          </section>
+        </section>
+      </div>
+    </main>
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    <script src="app.js"></script>
+  </body>
+</html>

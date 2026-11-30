@@ -1,0 +1,8 @@
+build/
+build-*/
+plugins/
+__pycache__/
+*.pyc
+中制导算法方案与流程/
+# Trae 会话记忆，不进版本库
+.workbuddy/

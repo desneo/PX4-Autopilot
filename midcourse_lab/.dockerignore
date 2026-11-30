@@ -1,0 +1,10 @@
+# 发布构建只需要源代码与 x86_64 三方库；排除本机构建产物、Git 元数据和运行记录。
+.git
+**/.git
+**/build
+**/__pycache__
+runtime
+images
+.release-context
+dist
+config/lab.toml

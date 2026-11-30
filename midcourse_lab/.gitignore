@@ -1,0 +1,20 @@
+config/lab.toml
+config/development.ini
+runtime/*
+!runtime/.gitkeep
+.release-context/
+dist/
+images/*
+!images/.gitkeep
+
+# 本机构建、测试和运行缓存
+**/build/
+**/build-*/
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/.cache/
+**/.pytest_cache/
+**/logs/
+**/.fleet/
+

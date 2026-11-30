@@ -1,0 +1,99 @@
+name: midcourse-lab
+
+# 该文件只运行已导入的发布镜像；构建和导出由 scripts/build_release.py 完成。
+# 所有服务使用 host network，避免 PX4/MAVLink/Gazebo 的 UDP NAT 问题。
+services:
+  zenoh-router:
+    image: ${ZENOH_ROUTER_IMAGE}
+    network_mode: host
+    restart: unless-stopped
+    command: ["-c", "/etc/midcourse-lab/zenoh-router.json5"]
+    volumes:
+      - ./runtime/zenoh-router.json5:/etc/midcourse-lab/zenoh-router.json5:ro
+
+  simulator:
+    image: ${SIMULATOR_IMAGE}
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      MIDCOURSE_SCENARIO: ${SIMULATOR_SCENARIO}
+      MIDCOURSE_AIRCRAFT_COUNT: ${SIMULATOR_AIRCRAFT_COUNT}
+      MIDCOURSE_MAVLINK_BASE_PORT: ${SIMULATOR_MAVLINK_BASE_PORT}
+      MIDCOURSE_HEADLESS: ${SIMULATOR_HEADLESS}
+      MIDCOURSE_RADAR_UDP_HOST: ${RADAR_UDP_BIND}
+      MIDCOURSE_RADAR_UDP_PORT: ${RADAR_UDP_PORT}
+      MIDCOURSE_RADAR_SCAN_HZ: ${RADAR_SCAN_HZ}
+      MIDCOURSE_CONTROL_BIND: 127.0.0.1
+      MIDCOURSE_CONTROL_PORT: ${SIMULATOR_CONTROL_PORT}
+    volumes:
+      - ./runtime:/run/midcourse-lab:rw
+
+  radar-bridge:
+    image: ${RADAR_BRIDGE_IMAGE}
+    network_mode: host
+    restart: unless-stopped
+    depends_on:
+      - zenoh-router
+      - simulator
+    environment:
+      MIDCOURSE_ZENOH_ENDPOINT: ${ZENOH_ENDPOINT}
+      MIDCOURSE_RADAR_BIND: ${RADAR_UDP_BIND}
+      MIDCOURSE_RADAR_PORT: ${RADAR_UDP_PORT}
+      MIDCOURSE_RADAR_INTERNAL_PORT: 7791
+      MIDCOURSE_PLANE_ID: uav1
+      MIDCOURSE_STATION_ID: LAB
+    volumes:
+      - ./runtime:/run/midcourse-lab:rw
+
+  plane-uav1:
+    image: ${PLANE_IMAGE}
+    network_mode: host
+    restart: unless-stopped
+    depends_on:
+      - zenoh-router
+      - simulator
+    environment:
+      MIDCOURSE_ZENOH_ENDPOINT: ${ZENOH_ENDPOINT}
+      MIDCOURSE_PLANE_ID: uav1
+      MIDCOURSE_MAVLINK_URL: ${UAV1_MAVLINK_URL}
+    volumes:
+      - ./runtime/plane-uav1.conf:/opt/plane/config/plane.conf:ro
+      - ./runtime/logs/plane-uav1:/opt/plane/logs:rw
+      # 目录挂载允许宿主机对库文件使用原子 rename；不要挂载到 /opt/plane/lib，
+      # 否则会遮蔽镜像自带的其他运行库与内置回退版本。
+      - ./runtime/algorithm:/opt/plane/algorithm-overlay:ro
+
+  control-api:
+    image: ${CONTROL_API_IMAGE}
+    user: "${CONTROL_API_UID}:${CONTROL_API_GID}"
+    network_mode: host
+    restart: unless-stopped
+    depends_on:
+      - zenoh-router
+      - simulator
+      - radar-bridge
+      - plane-uav1
+    environment:
+      MIDCOURSE_ZENOH_ENDPOINT: ${ZENOH_ENDPOINT}
+      MIDCOURSE_API_BIND: 127.0.0.1
+      MIDCOURSE_API_PORT: ${API_PORT}
+      MIDCOURSE_RUNTIME_DIR: /run/midcourse-lab
+      MIDCOURSE_SIMULATOR_URL: http://127.0.0.1:${SIMULATOR_CONTROL_PORT}
+      MIDCOURSE_GCS_SIM: /opt/radar-bridge/gcs_sim
+      MIDCOURSE_GCS_LIBRARY_DIR: /opt/radar-bridge/lib
+      MIDCOURSE_PLANE_ID: uav1
+      MIDCOURSE_STATION_ID: LAB
+    volumes:
+      - ./runtime:/run/midcourse-lab:rw
+
+  console-web:
+    image: ${CONSOLE_WEB_IMAGE}
+    network_mode: host
+    restart: unless-stopped
+    depends_on:
+      - control-api
+    environment:
+      # nginx.conf.template 由官方 nginx entrypoint 使用 envsubst 渲染。
+      WEB_PORT: ${WEB_PORT}
+      API_PORT: ${API_PORT}
+

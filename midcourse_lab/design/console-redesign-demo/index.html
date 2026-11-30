@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>中制导试验台 · 控制台设计原型</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">⌁</span>
+          <div><p>MIDCOURSE LAB</p><h1>单机中制导试验台</h1></div>
+        </div>
+        <div class="top-meta">
+          <span class="environment"><i></i>SIMULATION · UAV1</span>
+          <time id="clock">--:--:--</time>
+          <button class="icon-button" id="theme-toggle" aria-label="切换高对比显示">◐</button>
+        </div>
+      </header>
+
+      <aside class="observer-rail" aria-label="系统观察项">
+        <section class="rail-heading">
+          <p class="eyebrow">OBSERVABILITY</p>
+          <h2>运行观察</h2>
+          <p>仅显示健康度与链路状态，不承担任务操作。</p>
+        </section>
+
+        <section class="health-summary" aria-label="就绪状态">
+          <span class="pulse-dot"></span>
+          <div><strong id="readiness-label">试验台就绪</strong><small id="readiness-detail">5 / 5 关键检查通过</small></div>
+        </section>
+
+        <section class="observer-group">
+          <div class="section-label"><span>关键检查</span><span id="check-count">5 / 5</span></div>
+          <ul class="health-list">
+            <li><span class="status-dot healthy"></span><div><strong>PX4 / Gazebo</strong><small id="sim-check">场景稳定，仿真时间推进</small></div></li>
+            <li><span class="status-dot healthy"></span><div><strong>雷达数据</strong><small id="radar-check">2.0 Hz · 有效扫描持续输入</small></div></li>
+            <li><span class="status-dot healthy"></span><div><strong>机载链路</strong><small id="plane-check">uav1 · MAVLink 已连接</small></div></li>
+            <li><span class="status-dot healthy"></span><div><strong>Zenoh</strong><small>GCS 与机载端已建立会话</small></div></li>
+            <li><span class="status-dot healthy"></span><div><strong>控制服务</strong><small>127.0.0.1:8081 · 可响应</small></div></li>
+          </ul>
+        </section>
+
+        <section class="observer-group metrics">
+          <div class="section-label"><span>数据观测</span><span>LIVE</span></div>
+          <div class="metric"><span>目标历史</span><strong id="history-value">— / 20</strong></div>
+          <div class="metric"><span>当前目标</span><strong id="track-value">未锁定</strong></div>
+          <div class="metric"><span>任务阶段</span><strong id="phase-value">待命</strong></div>
+        </section>
+
+        <section class="observer-group rail-note">
+          <span class="note-icon">ⓘ</span>
+          <p>靶机穿越雷达近距盲区时会发生航迹重建。此原型的默认航线已避开中心 50 m 区域。</p>
+        </section>
+      </aside>
+
+      <section class="workspace">
+        <section class="mission-strip" aria-label="任务控制">
+          <div class="mission-copy">
+            <p class="eyebrow">MISSION CONTROL</p>
+            <div class="mission-title-row"><h2 id="mission-title">等待启动中制导</h2><span class="state-pill idle" id="mission-state">待命</span></div>
+            <p id="mission-detail">设置靶机试验参数后，系统将自动重置场景、等待雷达历史并下发 AntiUav。</p>
+          </div>
+          <div class="mission-actions">
+            <button class="button subtle" id="reset-scene">重置实验场景</button>
+            <button class="button danger" id="stop-mission" disabled>停止任务</button>
+          </div>
+        </section>
+
+        <section class="primary-grid">
+          <article class="card situation-card">
+            <div class="card-heading">
+              <div><p class="eyebrow">LIVE SITUATION</p><h2>实时三维态势</h2></div>
+              <div class="scene-actions"><span class="legend"><i class="plane-key"></i>uav1</span><span class="legend"><i class="target-key"></i>目标</span><button class="text-button" id="reset-view">重置视角</button></div>
+            </div>
+            <div class="scene-frame">
+              <canvas id="situation-canvas" aria-label="飞机、靶机与中制导相对位置的三维态势图"></canvas>
+              <div class="scene-hud top-left"><span>RADAR FRAME</span><strong id="scene-range">2.0 km</strong></div>
+              <div class="scene-hud top-right"><span>RELATIVE RANGE</span><strong id="relative-range">—</strong></div>
+              <div class="scene-hud bottom-left"><span>拖动旋转 · 滚轮缩放</span></div>
+              <div class="scene-empty" id="scene-empty"><span>◇</span><p>启动任务后显示真实态势</p></div>
+            </div>
+            <div class="scene-footer"><span><i class="line-key plane-line"></i>飞行轨迹</span><span><i class="line-key target-line"></i>雷达观测轨迹</span><span><i class="line-key link-line"></i>当前相对矢量</span><span id="scene-caption">场景原点：雷达站</span></div>
+          </article>
+
+          <article class="card launch-card">
+            <div class="card-heading"><div><p class="eyebrow">LAUNCH PROFILE</p><h2>一键启动参数</h2></div><span class="profile-badge">可复现实验</span></div>
+            <p class="launch-intro">参数将在启动时一次性下发至靶机与雷达；任务运行中锁定，避免改变实验输入。</p>
+            <form id="launch-form" autocomplete="off">
+              <fieldset id="profile-fields">
+                <label class="field full"><span>靶机模型</span><select id="target-model"><option value="xiaomotuo">小摩托 · 高速</option><option value="xiaobianfu">小蝙蝠 · 低速</option></select><small id="model-range">允许巡航速度 25–65 m/s</small></label>
+                <div class="two-columns">
+                  <label class="field"><span>来袭方向</span><select id="target-direction"><option value="east_west">东 → 西</option><option value="northeast_45">东北 45° → 西南</option></select></label>
+                  <label class="field"><span>起始距离 <output id="distance-output">2000 m</output></span><input id="target-distance" type="range" min="600" max="4000" step="100" value="2000" /></label>
+                </div>
+                <div class="two-columns">
+                  <label class="field"><span>巡航速度 <output id="speed-output">40 m/s</output></span><input id="target-speed" type="range" min="25" max="65" step="1" value="40" /></label>
+                  <label class="field"><span>飞行高度 <output id="altitude-output">100 m</output></span><input id="target-altitude" type="range" min="80" max="300" step="10" value="100" /></label>
+                </div>
+                <div class="trajectory-preview"><span class="trajectory-icon">↗</span><div><small>预计掠过距离</small><strong id="trajectory-label">120 m · 避开雷达近距盲区</strong></div><span class="flight-time" id="flight-time">约 66 秒</span></div>
+              </fieldset>
+              <button class="button primary launch-button" id="launch-mission" type="submit"><span class="launch-symbol">▶</span><span>一键启动中制导</span><small>自动准备 · 约 20 秒</small></button>
+            </form>
+          </article>
+        </section>
+
+        <section class="lower-grid">
+          <article class="card log-card">
+            <div class="card-heading"><div><p class="eyebrow">ONBOARD STREAM</p><h2>机载实时日志</h2></div><div class="log-controls"><span class="stream-indicator"><i></i>实时跟随</span><button class="text-button" id="clear-log">清空显示</button></div></div>
+            <div class="terminal" id="terminal" role="log" aria-live="polite"><div class="terminal-line dim">等待机载进程输出…</div></div>
+            <div class="log-footer"><span>plane stdout / stderr · 含 <code>[midcourse]</code> 算法诊断</span><span id="log-count">0 lines</span></div>
+          </article>
+
+          <article class="card timeline-card">
+            <div class="card-heading"><div><p class="eyebrow">EXECUTION TRACE</p><h2>任务进程</h2></div><span id="elapsed">00:00</span></div>
+            <ol class="timeline" id="timeline">
+              <li class="active"><span>01</span><div><strong>等待启动</strong><small>请确认靶机试验参数</small></div></li>
+              <li><span>02</span><div><strong>重置并稳定场景</strong><small>PX4 / Gazebo 预热</small></div></li>
+              <li><span>03</span><div><strong>启动靶机与雷达</strong><small>建立真实观测历史</small></div></li>
+              <li><span>04</span><div><strong>下发 AntiUav</strong><small>等待机载行为树确认</small></div></li>
+              <li><span>05</span><div><strong>中制导闭环</strong><small>算法输出姿态与推力指令</small></div></li>
+            </ol>
+          </article>
+        </section>
+      </section>
+    </main>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="app.js"></script>
+  </body>
+</html>

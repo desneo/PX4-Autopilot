@@ -1,0 +1,49 @@
+# 通用 ARM64 Linux 交叉编译工具链（RK3588 等 aarch64 板卡）。
+#
+# 用法：
+#   cmake -S . -B build-aarch64 \
+#     -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/aarch64-linux-gnu.cmake \
+#     -DMIDCOURSE_BUILD_PYTHON=OFF \
+#     -DMIDCOURSE_BUILD_C_API_TESTS=OFF
+#
+# 使用厂商 SDK 时，可直接传入：
+#   -DMIDCOURSE_AARCH64_CXX=<SDK 路径>/bin/aarch64-linux-gnu-g++
+# 或指定 sysroot：
+#   -DMIDCOURSE_AARCH64_SYSROOT=<SDK sysroot>
+
+set(CMAKE_SYSTEM_NAME Linux)
+set(CMAKE_SYSTEM_PROCESSOR aarch64)
+
+set(MIDCOURSE_AARCH64_TRIPLE "aarch64-linux-gnu"
+    CACHE STRING "ARM64 交叉编译工具前缀")
+set(MIDCOURSE_AARCH64_SYSROOT ""
+    CACHE PATH "ARM64 目标系统 sysroot；为空则使用编译器默认搜索路径")
+set(MIDCOURSE_AARCH64_STATIC_STDLIB OFF
+    CACHE BOOL "静态链接 libstdc++/libgcc，减少目标板运行库版本依赖")
+
+if(NOT DEFINED CMAKE_CXX_COMPILER)
+  set(CMAKE_CXX_COMPILER "${MIDCOURSE_AARCH64_TRIPLE}-g++"
+      CACHE FILEPATH "ARM64 C++ 编译器")
+endif()
+if(NOT DEFINED CMAKE_C_COMPILER)
+  set(CMAKE_C_COMPILER "${MIDCOURSE_AARCH64_TRIPLE}-gcc"
+      CACHE FILEPATH "ARM64 C 编译器")
+endif()
+
+if(MIDCOURSE_AARCH64_SYSROOT)
+  set(CMAKE_SYSROOT "${MIDCOURSE_AARCH64_SYSROOT}")
+endif()
+
+# 交叉编译先只做静态链接试编译，避免 sysroot 中暂时缺少动态运行库时
+# 在 CMake 探测阶段误报失败。
+set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+
+set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
+
+if(MIDCOURSE_AARCH64_STATIC_STDLIB)
+  set(CMAKE_SHARED_LINKER_FLAGS_INIT
+      "${CMAKE_SHARED_LINKER_FLAGS_INIT} -static-libstdc++ -static-libgcc")
+endif()

@@ -1,0 +1,30 @@
+# 任意 Ubuntu 24.04 x86_64 服务器上的单机中制导试验台配置。
+# 首次部署时复制为 lab.toml；除 Web 访问方式外，部署人员无需填写设备 IP。
+
+[target]
+host_name = "midcourse-host"
+install_dir = "/opt/midcourse-lab"
+web_bind = "127.0.0.1"
+web_port = 8080
+api_port = 8081
+
+[simulator]
+# 必须使用发布包锁定的场景名称；不接受部署人员填写 PX4 或 Gazebo 路径。
+scenario = "rocket_two_axis_pod"
+aircraft_count = 1
+# 场景 02 中 PX4 固定监听该 onboard MAVLink 端口；同机 plane 会监听 PX4 的远端端口 14030。
+mavlink_udp_base_port = 14280
+# 仅供 control-api 访问的本机仿真控制端点，不对局域网开放。
+control_port = 8082
+headless = true
+
+[radar]
+udp_bind = "127.0.0.1"
+udp_port = 7790
+# 当前真实场景只支持 1.0～2.0 Hz；20 帧历史在 10～20 秒内形成。
+scan_hz = 2
+required_history_frames = 20
+
+[zenoh]
+listen_port = 7447
+
