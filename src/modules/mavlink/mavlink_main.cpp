@@ -85,6 +85,18 @@ static pthread_mutex_t mavlink_event_buffer_mutex = PTHREAD_MUTEX_INITIALIZER;
 events::EventBuffer *Mavlink::_event_buffer = nullptr;
 
 Mavlink *mavlink_module_instances[MAVLINK_COMM_NUM_BUFFERS] {};
+static float terminal_guidance_status_rate_hz()
+{
+	int32_t rate_hz = 20;
+	const param_t handle = param_find("DYT_TG_STAT_HZ");
+
+	if (handle != PARAM_INVALID) {
+		param_get(handle, &rate_hz);
+	}
+
+	return static_cast<float>(math::constrain(rate_hz, int32_t{10}, int32_t{50}));
+}
+
 
 void mavlink_send_uart_bytes(mavlink_channel_t chan, const uint8_t *ch, int length) { mavlink_module_instances[chan]->send_bytes(ch, length); }
 void mavlink_start_uart_send(mavlink_channel_t chan, int length) { mavlink_module_instances[chan]->send_start(length); }
@@ -1474,6 +1486,7 @@ Mavlink::configure_streams_to_default(const char *configure_single_stream)
 	case MAVLINK_MODE_ONBOARD:
 		// Note: streams requiring low latency come first
 		configure_stream_local("TIMESYNC", 10.0f);
+		configure_stream_local("TERMINAL_GUIDANCE_STATUS", terminal_guidance_status_rate_hz());
 		configure_stream_local("CAMERA_TRIGGER", unlimited_rate);
 		configure_stream_local("HIGHRES_IMU", 50.0f);
 		configure_stream_local("LOCAL_POSITION_NED", 30.0f);

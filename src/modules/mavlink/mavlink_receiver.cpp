@@ -1977,6 +1977,53 @@ MavlinkReceiver::handle_message_tunnel(mavlink_message_t *msg)
 	mavlink_tunnel_t mavlink_tunnel;
 	mavlink_msg_tunnel_decode(msg, &mavlink_tunnel);
 
+	static constexpr uint16_t kCommandPayloadType{32769};
+
+	if (mavlink_tunnel.payload_type == kCommandPayloadType) {
+		auto warn_invalid = [this](const char *reason) {
+			if (hrt_elapsed_time(&_last_terminal_guidance_warning) >= 1_s) {
+				PX4_WARN("拒绝末制导命令：%s", reason);
+				_last_terminal_guidance_warning = hrt_absolute_time();
+			}
+		};
+
+		if (_mavlink.get_mode() != Mavlink::MAVLINK_MODE_ONBOARD) {
+			warn_invalid("MAVLink 通道不是 Onboard 模式");
+			return;
+		}
+
+		if (mavlink_tunnel.target_system != _mavlink.get_system_id()
+		    || mavlink_tunnel.target_component != _mavlink.get_component_id()) {
+			warn_invalid("target_system 或 target_component 不匹配");
+			return;
+		}
+
+		if (mavlink_tunnel.payload_length != 1) {
+			warn_invalid("payload_length 必须为 1");
+			return;
+		}
+
+		const uint8_t desired_state = mavlink_tunnel.payload[0];
+
+		if (desired_state != terminal_guidance_command_s::DESIRED_STATE_STOP
+		    && desired_state != terminal_guidance_command_s::DESIRED_STATE_START) {
+			warn_invalid("desired_state 超出定义范围");
+			return;
+		}
+
+		terminal_guidance_command_s command{};
+		command.timestamp = hrt_absolute_time();
+		command.desired_state = desired_state;
+		_terminal_guidance_command_pub.publish(command);
+
+		if (_last_terminal_guidance_command != desired_state) {
+			PX4_INFO("接收末制导命令：desired_state=%u", desired_state);
+			_last_terminal_guidance_command = desired_state;
+		}
+
+		return;
+	}
+
 	mavlink_tunnel_s tunnel{};
 
 	tunnel.timestamp = hrt_absolute_time();

@@ -1,0 +1,5 @@
+menuconfig EXAMPLES_DYT_TG_SIM
+	bool "dyt_tg_sim"
+	default n
+	---help---
+		Enable the SITL-only terminal-guidance integration simulator.

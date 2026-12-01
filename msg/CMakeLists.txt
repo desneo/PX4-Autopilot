@@ -69,6 +69,8 @@ set(msg_files
 	DronecanNodeStatus.msg
 	DytAishengTelemetry.msg
 	DytZhongkeTelemetry.msg
+	TerminalGuidanceCommand.msg
+	TerminalGuidanceStatus.msg
 	Ekf2Timestamps.msg
 	EscReport.msg
 	EscStatus.msg

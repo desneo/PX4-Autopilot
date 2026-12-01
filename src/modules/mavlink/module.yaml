@@ -238,3 +238,16 @@ parameters:
             type: boolean
             reboot_required: true
             default: false
+
+        DYT_TG_STAT_HZ:
+            description:
+                short: 末制导状态上报频率
+                long: |
+                    控制末制导状态通过 MAVLink TUNNEL 上报的频率。
+                    不改变末制导算法内部运行或 uORB 发布频率。
+            type: int32
+            unit: Hz
+            min: 10
+            max: 50
+            default: 20
+            reboot_required: true
