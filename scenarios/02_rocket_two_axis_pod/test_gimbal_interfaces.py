@@ -18,7 +18,7 @@ ANGLE_CONVENTION = 'motion_head_joint_right_positive'
 AISHENG_FIELDS = {'track_status', 'pitch_angle', 'yaw_angle', 'pitch_misalignment',
                   'yaw_misalignment', 'tracking_confidence', 'target_confidence',
                   'gyro_pitch_rate', 'gyro_yaw_rate', 'pitch_los_rate', 'yaw_los_rate',
-                  'tracking_gate_w', 'tracking_gate_h', 'los_omega_n', 'los_omega_e', 'los_omega_d', 'gate_x', 'gate_y'}
+                  'tracking_gate_w', 'tracking_gate_h', 'gate_x', 'gate_y'}
 
 LIMITS = {"yaw": (-60., 60.), "pitch": (-80., 30.)}
 BALL_CENTER = (.015, 0., .056)
@@ -38,11 +38,11 @@ def detect_aircraft_model(world_file, count):
 
 
 def aisheng_schema(message_file):
-    """直接读取 uORB 字段定义，排除标准二进制协议未携带的 LOS 向量。"""
+    """直接读取 uORB 字段定义。"""
     schema = {}
     for line in Path(message_file).read_text().splitlines():
         fields = line.split('#', 1)[0].split()
-        if len(fields) == 2 and not fields[1].startswith('los_omega_'):
+        if len(fields) == 2:
             schema[fields[1]] = fields[0]
     return schema
 
@@ -169,11 +169,11 @@ def optical_check(telemetry, model, mount, camera, sensor):
 
 
 def aisheng_check(telemetry):
-    """核对生产18字段转换；机械gyro和目标惯性LOS必须独立映射。"""
+    """核对生产15字段转换；机械gyro和目标惯性LOS必须独立映射。"""
     from telemetry_forward import aisheng_message
     packet = aisheng_message(telemetry)
     if set(packet) != AISHENG_FIELDS:
-        raise ValueError('艾晟报文必须包含当前18字段')
+        raise ValueError('两轴JSON必须包含当前15字段')
     for axis in ('yaw', 'pitch'):
         mechanical = telemetry['attitude_deg'][axis]['vel']
         expected_gyro = max(-20., min(20., mechanical))
@@ -182,21 +182,6 @@ def aisheng_check(telemetry):
         if (abs(packet['gyro_'+axis+'_rate']-expected_gyro) > 1e-6
                 or abs(packet[axis+'_los_rate']-expected_los) > 1e-6):
             raise ValueError('艾晟机械gyro/惯性LOS映射不符')
-    los = telemetry['target_los']
-    if type(los.get('omega_valid')) is not bool or not isinstance(los.get('omega_reason'), str):
-        raise ValueError('缺少明确的三维LOS向量有效性')
-    omega = los.get('omega_ned_dps')
-    if los['omega_valid']:
-        if not isinstance(omega, (list, tuple)) or len(omega) != 3:
-            raise ValueError('有效三维LOS缺少NED向量')
-        expected_omega = omega
-    else:
-        if omega is not None:
-            raise ValueError('无效三维LOS必须明确为null')
-        expected_omega = (0., 0., 0.)
-    for name, expected in zip(('los_omega_n', 'los_omega_e', 'los_omega_d'), expected_omega):
-        if abs(packet[name]-expected) > 1e-6:
-            raise ValueError('艾晟NED三维LOS向量不应限幅或取自两角导数')
     from check_target_los import tracking_gate_center
     for name,expected in zip(('gate_x', 'gate_y'),tracking_gate_center(telemetry)):
         if type(packet.get(name)) is not int or packet[name]!=expected:

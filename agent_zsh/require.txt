@@ -50,9 +50,9 @@
 7. 两轴 JSON `tracking_gate_w`、`tracking_gate_h` 映射至同名 uORB `uint16` 字段，
    接受 0～65535 的有限数值，按四舍五入（0.5 进 1）转换为整数像素。
    两字段独立可选，缺省为 0；负数、越界或非数值字段拒绝整包。
-8. `aisheng_udp_bridge` 接收除 `los_omega_n/e/d` 外完整的37字段 JSON，保留四目标数组并发布 `dyt_aisheng_telemetry`；未提供的 LOS 向量设为 `NaN`。
-9. `zhongke_udp_bridge` 接收地面站 `timestamp` 加14个中科遥测字段的 JSON，发布 `dyt_zhongke_telemetry`；字段名和单位与消息定义一致，不重复缩放，状态字段保留原始字节。完整字段及类型、范围校验通过后才发布。
-10. 中科地面站由操作者在界面设置对应飞机的 JSON 接收地址、端口，再手动点击“发送中科报文”开启转发；场景启动只开启接收桥。多机 JSON 接口记录在 `interfaces.tsv` 的 `zhongke_udp` 列。
+8. `aisheng_udp_bridge` 只接收 `55 AA 68`、104字节原始帧，校验长度和校验和后发布 `dyt_aisheng_telemetry`；捷联复用该桥。
+9. `zhongke_udp_bridge` 只接收 `EE 16`、32字节原始帧，完成小端和协议倍率转换后发布 `dyt_zhongke_telemetry`。
+10. 厂家地面站JSON外发默认为 `ADVERTISE_HOST:9100+i`，PX4不启动接收端；独立二进制备用转发默认为 `ADVERTISE_HOST:9000+i`，两路默认关闭且互不影响。
 
 ## 验证要求
 

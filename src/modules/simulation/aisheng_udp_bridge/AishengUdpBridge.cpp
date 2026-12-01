@@ -15,7 +15,6 @@
 #include <arpa/inet.h>
 #include <cerrno>
 #include <cinttypes>
-#include <cmath>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
@@ -26,12 +25,11 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
-#include "AishengJsonParser.hpp"
+#include "AishengBinaryParser.hpp"
 
 namespace
 {
 constexpr uint16_t kDefaultPort = 9000;
-using aisheng_udp::kUdpBufferSize;
 }
 
 class AishengUdpBridge : public ModuleBase<AishengUdpBridge>
@@ -86,10 +84,10 @@ public:
 	{
 		if (reason) { PX4_WARN("%s", reason); }
 
-		PRINT_MODULE_DESCRIPTION("Receive complete ASD-2-075-DD0 JSON telemetry and publish dyt_aisheng_telemetry in SITL.");
+		PRINT_MODULE_DESCRIPTION("接收艾晟或捷联 104 字节原始遥测并发布 dyt_aisheng_telemetry。");
 		PRINT_MODULE_USAGE_NAME("aisheng_udp_bridge", "simulation");
 		PRINT_MODULE_USAGE_COMMAND("start");
-		PRINT_MODULE_USAGE_PARAM_INT('p', kDefaultPort, 1, 65535, "UDP listen port", true);
+		PRINT_MODULE_USAGE_PARAM_INT('p', kDefaultPort, 1, 65535, "UDP 监听端口", true);
 		PRINT_MODULE_USAGE_DEFAULT_COMMANDS();
 		return PX4_OK;
 	}
@@ -168,7 +166,7 @@ private:
 			return false;
 		}
 
-		PX4_INFO("完整遥测接收已就绪 UDP 0.0.0.0:%u", _port);
+		PX4_INFO("艾晟原始遥测接收已就绪 UDP 0.0.0.0:%u", _port);
 		return true;
 	}
 
@@ -183,10 +181,10 @@ private:
 	void receive()
 	{
 		while (_fd >= 0 && !should_exit()) {
-			char buffer[kUdpBufferSize] {};
+			uint8_t buffer[aisheng_udp::kFrameSize] {};
 			sockaddr_in peer{};
 			socklen_t peer_length = sizeof(peer);
-			const ssize_t count = recvfrom(_fd, buffer, sizeof(buffer) - 1, MSG_TRUNC,
+			const ssize_t count = recvfrom(_fd, buffer, sizeof(buffer), MSG_TRUNC,
 						       reinterpret_cast<sockaddr *>(&peer), &peer_length);
 
 			if (count < 0) {
@@ -208,16 +206,14 @@ private:
 				continue;
 			}
 
-			if (static_cast<size_t>(count) >= sizeof(buffer)) {
+			if (static_cast<size_t>(count) > sizeof(buffer)) {
 				++_oversize;
 				continue;
 			}
 
-			buffer[count] = '\0';
 			dyt_aisheng_telemetry_s message{};
-			aisheng_udp::JsonParser parser(buffer, static_cast<size_t>(count));
 
-			if (!parser.parse(message)) {
+			if (!aisheng_udp::parse_frame(buffer, static_cast<size_t>(count), message)) {
 				++_parse_errors;
 				continue;
 			}
@@ -231,11 +227,8 @@ private:
 
 	void publish(dyt_aisheng_telemetry_s &message)
 	{
-		// 转发时间和设备毫秒时间均不属于 PX4 启动时钟。
+		// 设备毫秒时间不属于 PX4 启动时钟。
 		message.timestamp = hrt_absolute_time();
-		message.los_omega_n = NAN;
-		message.los_omega_e = NAN;
-		message.los_omega_d = NAN;
 
 		if (_publisher.publish(message)) {
 			++_publications;

@@ -73,16 +73,6 @@ def tracking_gate_center(source):
     if any(value>32767 for value in pixels):raise ValueError('波门中心超过PX4 int16非负范围')
     return pixels
 
-def omega_rates(r,v):
-    """独立位置差分得到r/v，以r×v/|r|²计算NED向量；不使用两角导数。"""
-    if len(r)!=3 or len(v)!=3 or not all(math.isfinite(x) for x in (*r,*v)):
-        raise ValueError('独立三维LOS需要有限三维r/v')
-    norm2=sum(x*x for x in r)
-    if norm2<1e-12:raise ValueError('零距离视线无定义')
-    return [math.degrees((r[1]*v[2]-r[2]*v[1])/norm2),
-            math.degrees((r[2]*v[0]-r[0]*v[2])/norm2),
-            math.degrees((r[0]*v[1]-r[1]*v[0])/norm2)]
-
 def interpolate(rows,stamps,stamp,model,target):
     index=bisect.bisect_left(stamps,stamp)
     if index<len(rows) and abs(stamps[index]-stamp)<1e-8:
@@ -224,7 +214,7 @@ class Capture:
                     measurements={key:field for key,field in value.items() if key!='timestamp'}
                     measurement_data=json.dumps(measurements,separators=(',',':'),allow_nan=False).encode()
                     if expected is None or measurement_data!=expected[0]:
-                        self.errors.append('实际UDP的18个测量字段与按收到遥测构造的生产转换不一致')
+                        self.errors.append('实际UDP的15个测量字段与按收到遥测构造的生产转换不一致')
                     stamp=value.get('timestamp')
                     if (type(stamp) is not int or stamp<=0 or expected is None or
                             not expected[2]<=stamp<=received_ms):
@@ -241,21 +231,6 @@ class Capture:
                         for name,expected_value in zip(('gate_x','gate_y'),center):
                             if type(value.get(name)) is not int or value[name]!=expected_value:
                                 self.errors.append('独立原图框中心half-up整数检查失败')
-                        los=source['target_los']
-                        if type(los.get('omega_valid')) is not bool or not isinstance(los.get('omega_reason'),str):
-                            self.errors.append('源遥测缺少三维LOS有效性，不能伪造零向量')
-                        else:
-                            omega=los.get('omega_ned_dps')
-                            if los['omega_valid']:
-                                if not isinstance(omega,list) or len(omega)!=3:
-                                    self.errors.append('有效三维LOS缺少NED向量');continue
-                                expected_omega=[round(x,6) for x in omega]
-                            else:
-                                if omega is not None:self.errors.append('无效三维LOS向量未明确为null')
-                                expected_omega=[0.,0.,0.]
-                            for name,expected_value in zip(('los_omega_n','los_omega_e','los_omega_d'),expected_omega):
-                                if name not in value or value[name]!=expected_value:
-                                    self.errors.append('独立三维LOS字段来源/无倍率/不限幅检查失败')
             except Exception as e:
                 with self.lock:self.errors.append(repr(e))
 
@@ -372,9 +347,7 @@ class Capture:
         valid_sources=[r for r in self.sources if r['value'].get('target_los',{}).get('valid')]
         invalid_sources=[r for r in self.sources if r['value'].get('target_los',{}).get('valid') is False]
         stopped=[r for r in invalid_sources if r['value'].get('mode')!='TRACK']
-        valid_omega_sources=[r for r in self.sources if r['value'].get('target_los',{}).get('omega_valid') is True]
-        invalid_omega_sources=[r for r in self.sources if r['value'].get('target_los',{}).get('omega_valid') is False]
-        scores,omega_scores,skipped=[],[],Counter()
+        scores,skipped=[],Counter()
         # 按整数纳秒排序去重；每个目标一次构建缓存，防止两路重复stamp和大样本反复排序。
         pose_cache={}
         for target in self.a.targets:
@@ -401,31 +374,7 @@ class Capture:
             scores.append({'stamp':stamp,'phase':source['phase'],'truth_dps':truth,'reported_dps':reported,
                            'rate_error_dps':max(abs(a-b) for a,b in zip(truth,reported)),
                            'position_error_m':max(abs(a-b) for a,b in zip(rc,los['relative_position_ned_m']))})
-        for source in valid_omega_sources:
-            los=source['value']['target_los'];target=los.get('target_name');stamp=los.get('sim_stamp')
-            if target not in self.a.targets or not isinstance(stamp,(int,float)):
-                skipped['omega_unknown_target_or_time']+=1;continue
-            rows,stamps=pose_cache[target];delta=self.a.difference_window
-            points=[interpolate(rows,stamps,stamp+d,self.a.model,target) for d in (-delta,0.,delta)]
-            if any(row is None for row in points):skipped['omega_pose_coverage']+=1;continue
-            ra,rc,rb=(relative(row,self.a.model,target,cg) for row in points)
-            velocity=[(b-a)/(2*delta) for a,b in zip(ra,rb)]
-            try:truth=omega_rates(rc,velocity)
-            except ValueError:skipped['omega_zero_range_or_nonfinite']+=1;continue
-            reported=los.get('omega_ned_dps')
-            if not isinstance(reported,list) or len(reported)!=3:
-                skipped['omega_missing_vector']+=1;continue
-            omega_scores.append({'stamp':stamp,'phase':source['phase'],'truth_ned_dps':truth,
-                'reported_ned_dps':reported,'omega_error_dps':max(abs(a-b) for a,b in zip(truth,reported)),
-                'position_error_m':max(abs(a-b) for a,b in zip(rc,los['relative_position_ned_m']))})
         errors=list(self.errors)
-        if any(not {'omega_ned_dps','omega_valid','omega_reason'}<=r['value'].get('target_los',{}).keys() for r in self.sources):
-            errors.append('实际源遥测缺少三维LOS字段，不能以零向量代替')
-        if len(omega_scores)<20:errors.append(f'独立三维LOS位姿比对样本不足: {len(omega_scores)}')
-        if omega_scores and max(row['omega_error_dps'] for row in omega_scores)>self.a.rate_tolerance:
-            errors.append('独立r×v三维LOS角速度误差超限')
-        if omega_scores and max(row['position_error_m'] for row in omega_scores)>self.a.position_tolerance:
-            errors.append('独立三维LOS目标相对位置误差超限')
         plugin_by_stamp={r['value'].get('ts_mono'):r['value'] for r in self.plugin}
         forwarded_matches=0
         for row in self.sources:
@@ -449,27 +398,22 @@ class Capture:
         if scores and max(r['rate_error_dps'] for r in scores)>self.a.rate_tolerance:errors.append('独立bearing/elevation差分误差超限')
         if not self.packets:errors.append('没有收到实际艾晟UDP')
         if self.expected:errors.append('存在未收到的艾晟报文')
-        fields={'track_status','pitch_angle','yaw_angle','pitch_misalignment','yaw_misalignment','tracking_confidence','target_confidence','tracking_gate_w','tracking_gate_h','gyro_pitch_rate','gyro_yaw_rate','pitch_los_rate','yaw_los_rate','los_omega_n','los_omega_e','los_omega_d','gate_x','gate_y','timestamp'}
-        if any(set(r['value'])!=fields for r in self.packets):errors.append('艾晟字段集合不是固定19字段')
+        fields={'track_status','pitch_angle','yaw_angle','pitch_misalignment','yaw_misalignment','tracking_confidence','target_confidence','tracking_gate_w','tracking_gate_h','gyro_pitch_rate','gyro_yaw_rate','pitch_los_rate','yaw_los_rate','gate_x','gate_y','timestamp'}
+        if any(set(r['value'])!=fields for r in self.packets):errors.append('两轴JSON字段集合不是固定16字段')
         if any(abs(r['value'][field])>20 for r in self.packets for field in ('gyro_pitch_rate','gyro_yaw_rate','pitch_los_rate','yaw_los_rate')):errors.append('艾晟角速度限幅超限')
         if any(type(row['value'].get(name)) is not int or not 0<=row['value'][name]<=32767 for row in self.packets for name in ('gate_x','gate_y')):
             errors.append('艾晟波门中心必须为0..32767的JSON整数')
         by_phase={}
         for phase in sorted(set(r['phase'] for r in self.sources)):
             ss=[r for r in scores if r['phase']==phase]
-            by_phase[phase]={'sources':sum(r['phase']==phase for r in self.sources),'scored':len(ss),'max_rate_error_dps':max((r['rate_error_dps'] for r in ss),default=None),
-                'omega_scored':sum(row['phase']==phase for row in omega_scores),
-                'max_omega_error_dps':max((row['omega_error_dps'] for row in omega_scores if row['phase']==phase),default=None)}
+            by_phase[phase]={'sources':sum(r['phase']==phase for r in self.sources),'scored':len(ss),
+                'max_rate_error_dps':max((r['rate_error_dps'] for r in ss),default=None)}
         self.a.output.mkdir(parents=True,exist_ok=True)
         self.save_raw()
         (self.a.output/'independent_scores.json').write_text(json.dumps(scores,ensure_ascii=False,indent=2)+'\n')
-        (self.a.output/'independent_omega_scores.json').write_text(json.dumps(omega_scores,ensure_ascii=False,indent=2)+'\n')
         summary={'result':'passed' if not errors else 'failed','errors':errors,'world':self.a.world,'model':self.a.model,
                  'assets_root':str(self.a.assets_root),'nominal_cg_independently_mass_derived_m':cg,'world_sha256':world_fingerprint,
                  'plugin_rate':frequency(self.plugin),'gateway_udp_rate':frequency(self.sources),'aisheng_udp_rate':frequency(self.packets),
-                 'valid_omega_samples':len(valid_omega_sources),'invalid_omega_samples':len(invalid_omega_sources),
-                 'independent_omega_samples':len(omega_scores),
-                 'max_omega_error_dps':max((row['omega_error_dps'] for row in omega_scores),default=None),
                  'valid_los_samples':len(valid_sources),'invalid_los_samples':len(invalid_sources),'stopped_invalid_samples':len(stopped),
                  'gate_center_checked_packets':len(self.packets),'send_timestamp_checked_packets':len(self.packets),'plugin_to_gateway_exact_samples':forwarded_matches,'independent_samples':len(scores),'max_position_error_m':max((r['position_error_m'] for r in scores),default=None),
                  'max_rate_error_dps':max((r['rate_error_dps'] for r in scores),default=None),'skipped':dict(skipped),'phases':by_phase,

@@ -77,8 +77,8 @@ elif name.startswith('px4-'):
         instance = int(value('--instance'))
         with (runtime/f'logs/px4_{instance+1}.log').open('a') as stream:
             stream.write('listening for Aisheng JSON on UDP 0.0.0.0:'+value('-p')+'\n')
-            stream.write('完整遥测接收已就绪 UDP 0.0.0.0:'+value('-p')+'\n')
-            stream.write('中科遥测接收已就绪 UDP 0.0.0.0:'+value('-p')+'\n')
+            stream.write('艾晟原始遥测接收已就绪 UDP 0.0.0.0:'+value('-p')+'\n')
+            stream.write('中科原始遥测接收已就绪 UDP 0.0.0.0:'+value('-p')+'\n')
 elif name == 'make':
     bridge = root/'PX4-Autopilot/build/px4_sitl_default/bin/px4-zhongke_udp_bridge'
     bridge.write_bytes(pathlib.Path(sys.argv[0]).read_bytes())
@@ -349,7 +349,7 @@ class UnifiedLauncherTests(unittest.TestCase):
                                  'csrt' if extra else 'sim_truth')
                 bridge_calls = [r for r in self.calls() if r['tool'].startswith('px4-')]
                 self.assertEqual({r['tool'] for r in bridge_calls}, {'px4-'+bridge})
-                self.assertFalse(self.calls('make'),'对应机型的PX4和JSON桥齐全时无需构建')
+                self.assertFalse(self.calls('make'),'对应机型的PX4和遥测桥齐全时无需构建')
                 ports = [r['argv'][1] for r in self.calls('port_bind')]
                 self.assertIn(port, ports)
                 self.assertTrue(self.runtime.joinpath('interfaces.tsv').exists())
@@ -357,6 +357,7 @@ class UnifiedLauncherTests(unittest.TestCase):
                 if model == MODELS[3]:
                     self.assertEqual(len(configs), 1)
                     self.assertIn('发送艾晟报文', configs[0].read_text())
+                    self.assertIn('[binary_forward]', configs[0].read_text())
                 else:
                     self.assertFalse(configs)
 
@@ -401,6 +402,8 @@ class UnifiedLauncherTests(unittest.TestCase):
         for number, command in enumerate(stations, 1):
             self.assertIn('--config',command)
             self.assertEqual(self.option(command,'--udp-port'), str(8879+number))
+            self.assertEqual(self.option(command,'--forward-port'), str(9099+number))
+            self.assertEqual(self.option(command,'--binary-forward-port'), str(8999+number))
             self.assertEqual(self.option(command,'--rtsp-url'), f'rtsp://192.0.2.56:{8565+number}/zhongke_d80_{number}')
             self.assertNotIn('--station-config',command)
         table = self.runtime.joinpath('interfaces.tsv').read_text()
@@ -408,11 +411,14 @@ class UnifiedLauncherTests(unittest.TestCase):
         self.assertIn('14281',table)
         rows = table.splitlines()
         self.assertEqual(rows[0].split('\t'),
-                         ['aircraft_id','model','mavsdk_udp','control_udp','zhongke_udp','rtsp_url'])
+                         ['aircraft_id','model','mavsdk_udp','control_udp','zhongke_binary_udp',
+                          'json_forward_udp','rtsp_url'])
         for number, row in enumerate(rows[1:], 1):
             self.assertEqual(row.split('\t')[4], str(8999+number))
-            self.assertIn(f'将目标设为 192.0.2.56:{8999+number}',result.stdout)
-        self.assertIn('手动点击“发送中科报文”开启',result.stdout)
+            self.assertEqual(row.split('\t')[5], str(9099+number))
+            self.assertIn(f'中科原始帧：   udp://192.0.2.56:{8999+number}',result.stdout)
+            self.assertIn(f'中科 JSON：     udp://192.0.2.56:{9099+number}',result.stdout)
+        self.assertIn('手动点击“发送二进制报文”',result.stdout)
         bridge_calls = [row['argv'] for row in self.calls('px4-zhongke_udp_bridge') if 'start' in row['argv']]
         self.assertEqual([(self.option(argv,'--instance'), self.option(argv,'-p')) for argv in bridge_calls],
                          [('0','9000'),('1','9001')])
@@ -454,16 +460,18 @@ class UnifiedLauncherTests(unittest.TestCase):
             text = config.read_text()
             self.assertIn(f'port = {8000 + number}', text)
             self.assertIn(f'port = {8999 + number}', text)
+            self.assertIn(f'port = {9099 + number}', text)
             self.assertIn(f'rtsp://192.0.2.56:{8553 + number}/jielian_a2416a', text)
             self.assertIn('发送艾晟报文', text)
+            self.assertIn('[binary_forward]', text)
         rows = self.runtime.joinpath('interfaces.tsv').read_text().splitlines()
         self.assertEqual(
             rows[0].split('\t'),
-            ['aircraft_id', 'model', 'mavsdk_udp', 'control_udp', 'aisheng_udp',
-             'rtsp_url', 'ground_station_config'],
+            ['aircraft_id', 'model', 'mavsdk_udp', 'control_udp', 'aisheng_binary_udp',
+             'json_forward_udp', 'rtsp_url', 'ground_station_config'],
         )
         self.assertEqual(len(rows), 3)
-        self.assertIn('点击“发送艾晟报文”后发送到飞控监听端口', result.stdout)
+        self.assertIn('手动点击“发送二进制报文”', result.stdout)
         checked_ports = {row['argv'][1] for row in self.calls('port_bind')}
         self.assertTrue({8001, 8002, 9000, 9001, 7001, 7002, 8554, 8555}
                         <= checked_ports)

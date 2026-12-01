@@ -283,21 +283,22 @@ PX4 与靶机碰撞后，PX4 关闭全部电机，靶机冻结在碰撞位置，
 第 `i` 架飞机使用：
 
 - PX4/MAVSDK UDP：`14280 + i - 1`；
-- PX4 遥测 JSON UDP：`9000 + i - 1`，按机型接收艾晟或中科 JSON；
+- PX4 导引头遥测 UDP：`9000 + i - 1`；两轴接收 JSON，艾晟、捷联和中科接收原始二进制帧；
+- 厂家地面站 JSON 默认外发 UDP：`9100 + i - 1`，场景不启动该端口的接收端；
 - `rocket_two_axis_pod`：指令/遥测 UDP `8770 + i - 1`，共享 RTSP 端口 `8555`，视频路径 `/two_axis_pod_i`；
 - `rocket_aisheng_seeker`：指令/遥测共用 UDP `8001 + i - 1`，RTSP `rtsp://主机:(8554+i-1)/aisheng_seeker`（广角/长焦共用）；
 - `rocket_zhongke_d80`：指令/遥测共用 UDP `8880 + i - 1`，RTSP `rtsp://主机:(8566+i-1)/zhongke_d80_i`；
-- `rocket_jielian_a2416a`：指令/遥测共用 UDP `8001 + i - 1`，艾晟兼容JSON发送到飞控 UDP `9000 + i - 1`，H.264 RTSP `rtsp://主机:(8554+i-1)/jielian_a2416a`；
+- `rocket_jielian_a2416a`：指令/遥测共用 UDP `8001 + i - 1`，104字节原始遥测帧发送到飞控 UDP `9000 + i - 1`，H.264 RTSP `rtsp://主机:(8554+i-1)/jielian_a2416a`；
 - Gazebo 话题：`/uav_i/pod/*`。
 
 例如两架飞机：
 
 ```text
 飞机1：udp://192.168.1.56:8770
-       Aisheng JSON udp://192.168.1.56:9000
+       两轴JSON udp://192.168.1.56:9000
        rtsp://192.168.1.56:8555/two_axis_pod_1
 飞机2：udp://192.168.1.56:8771
-       Aisheng JSON udp://192.168.1.56:9001
+       两轴JSON udp://192.168.1.56:9001
        rtsp://192.168.1.56:8555/two_axis_pod_2
 ```
 
@@ -305,28 +306,30 @@ PX4 与靶机碰撞后，PX4 关闭全部电机，靶机冻结在碰撞位置，
 
 ```text
 飞机1：指令/遥测 udp://192.168.1.56:8001
-       Aisheng JSON udp://192.168.1.56:9000
+       艾晟原始帧 udp://192.168.1.56:9000
+       JSON外发 udp://192.168.1.56:9100
        RTSP rtsp://192.168.1.56:8554/aisheng_seeker
 飞机2：指令/遥测 udp://192.168.1.56:8002
-       Aisheng JSON udp://192.168.1.56:9001
+       艾晟原始帧 udp://192.168.1.56:9001
+       JSON外发 udp://192.168.1.56:9101
        RTSP rtsp://192.168.1.56:8555/aisheng_seeker
 ```
 
-02 场景根据 `--aircraft-model` 为每个 PX4 SITL 实例选择一个遥测桥接模块：`rocket_two_axis_pod` 使用 `dyt_udp_bridge`；`rocket_aisheng_seeker` 和 `rocket_jielian_a2416a` 复用 `aisheng_udp_bridge`，发布该实例的 `dyt_aisheng_telemetry`，不新增功能重复的捷联桥；`rocket_zhongke_d80` 使用 `zhongke_udp_bridge`，发布 `dyt_zhongke_telemetry`。这些模块只配置进 SITL，监听该飞机的 JSON UDP 端口。场景启动接收模块，地面站由操作者手动开启转发。每架飞机启动前都会输出完整 PX4、吊仓网关和地面站命令及 JSON 接收地址，并将对应关系保存到运行目录的 `interfaces.tsv`。两轴机型的 JSON 端口列为 `dyt_udp`，艾晟和A2416A机型为 `aisheng_udp`，中科机型为 `zhongke_udp`。A2416A的逐机地面站INI路径另存于 `ground_station_config` 列。
+02 场景为每个 PX4 SITL 实例启动一个遥测桥：两轴使用 `dyt_udp_bridge` 接收 JSON；艾晟和A2416A复用 `aisheng_udp_bridge` 接收 `55 AA 68`、104字节原始帧；中科使用 `zhongke_udp_bridge` 接收 `EE 16`、32字节原始帧。PX4只监听 `9000+i`，不监听厂家JSON的 `9100+i`。`interfaces.tsv` 对两轴保留 `dyt_udp`，厂家机型记录 `aisheng_binary_udp` 或 `zhongke_binary_udp`，并另列 `json_forward_udp`。
 
 两轴机型的 JSON `tracking_gate_w`、`tracking_gate_h` 分别映射为 uORB 的波门宽度和高度，保留 `uint16` 类型。输入接受 0～65535 的有限数值，并按四舍五入（0.5 进 1）转换为整数像素；各字段缺省为 0，负数、越界或非数值会拒绝整包。
 
 吊仓/导引头网关、地面站与视频处理功能由资产仓提供，场景负责逐机启动网关并配置接口。`rocket_two_axis_pod` 打印的地面站命令调用资产仓 `run.sh`，由启动器选择并检查地面站 Python 环境；使用 `--decoder nvdec` 硬解，以及 `--no-manage-bridge` 连接场景已启动的网关，关闭地面站窗口不会停止场景网关。
 
-`rocket_aisheng_seeker` 的地面站在同一个 UDP socket 上发送控制/心跳并接收 104 字节二进制遥测。网关向有效控制或心跳报文的源 IP 和源端口回传遥测，地面站不配置固定遥测接收端口。地面站直接解析该遥测，点击“发送艾晟报文”后才向目标地址转发完整 JSON。打印命令的 `--forward-host`、`--forward-port` 将目标地址预设为对应飞机的 PX4 接口，启动地面站不会自动开启转发；远程运行地面站时该地址仍指向仿真主机。
+`rocket_aisheng_seeker` 地面站保留“发送艾晟报文”JSON输出，`--forward-host/--forward-port` 预置为 `9100+i`；新的“发送二进制报文”逐字节转发已校验原始帧，`--binary-forward-host/--binary-forward-port` 预置为PX4的 `9000+i`。两路独立且可同时开启，启动时均关闭；正常测试中机载自动转发与地面站备用二进制转发只启用一个来源。
 
-艾晟完整 JSON 使用 `msg/DytAishengTelemetry.msg` 中除 `los_omega_n/e/d` 之外的 37 个字段，字段名与消息定义一致。`target_type`、`target_confidence`、`target_lon`、`target_lat`、`target_alt` 均为四元素数组，保留标准帧的全部目标槽位；`target_lon/target_lat` 使用 `1e-7 deg` 原始整数。`timestamp` 是地面站收到该条遥测时的本机单调时钟微秒，转发时保留该接收时间；`device_timestamp` 是导引头上电毫秒。PX4 发布的 uORB `timestamp` 使用本机 hrt 微秒。专用桥接模块校验全部字段及类型、范围后发布遥测，不接受字段缺失或标量目标置信度。
+艾晟完整 JSON 使用 `msg/DytAishengTelemetry.msg` 的 37 个字段，保留四个目标槽位；它只用于地面站外发，不进入 PX4 SITL。PX4 直接校验104字节原始帧并发布 `dyt_aisheng_telemetry`。
 
 最新资产仓的两轴吊仓、艾晟和A2416A导引头网关均使用 NVIDIA 硬件编码，场景默认使用 `nvenc`；`--encoder` 保留用于显式配置，但当前只接受 `nvenc`。A2416A启动前同时检查可加载的H.264 NVENC、`nvh264dec`、H.264 RTP/parser及`shmsink/shmsrc`，不提供软件回退。
 
 ## 目标惯性 LOS 遥测采集
 
-`check_target_los.py` 验证正式 02 场景的两轴协议 v8、目标 NED 惯性视线角速度、机械 `gyro_*` 映射与艾晟19字段实际UDP。该工具连接默认 `rocket_two_axis_pod` 的 JSON/RTSP 网关；`rocket_aisheng_seeker` 使用二进制 UDP/RTSP 网关，其 25°/s 跟踪验收由资产仓导引头组件测试覆盖。先启动场景、生成运动靶机，并完成镜头对准与锁定；工具不启动或停止 Gazebo/PX4，也不自动生成目标。使用资产仓已配置的 Python 环境，`--assets-root` 默认指向 PX4 仓同级的 `px4-gazebo-assets`：
+`check_target_los.py` 验证正式 02 场景的两轴协议 v8、目标 NED 惯性视线角速度、机械 `gyro_*` 映射与16字段实际JSON UDP。该工具连接默认 `rocket_two_axis_pod` 的 JSON/RTSP 网关；厂家机型的二进制验收由各导引头组件测试覆盖。
 
 ```bash
 ../px4-gazebo-assets/.venv-linux/bin/python scenarios/02_rocket_two_axis_pod/check_target_los.py \
@@ -336,9 +339,9 @@ PX4 与靶机碰撞后，PX4 关闭全部电机，靶机冻结在碰撞位置，
 # touch /tmp/scenario02-los.finish
 ```
 
-默认连接首机 UDP `127.0.0.1:8770`、`/uav_1/pod/telemetry` 和本场景 Gazebo 分区。生产 `UdpClient` 与 `TelemetryForwarder` 将新遥测转换并实际发送至临时回环 UDP 接收端；脚本核对19个字段、`gyro_pitch_rate/gyro_yaw_rate` 与 `pitch_los_rate/yaw_los_rate` 的独立来源和 ±20°/s 限幅，新增`los_omega_n/e/d`取独立`omega_ned_dps`，单位°/s且不限幅；原两角度导数及gyro仍限±20°/s。向量无效时发0/0/0，竖直时可保持向量有效。`gate_x/gate_y`独立取最终原始跟踪框中心，左上原点、右/下正，half-up四舍五入为JSON整数；失效发送0/0。接收端映射至已有int16字段，接受0..32767的整数字面量，旧9/13/16字段缺整对时默认0/0；残缺或非法坐标拒绝。`timestamp`为地面站发送线程在实际发送前生成的Unix整数毫秒时间戳，不采用仿真时间或遥测采样时间；采集工具独立校验其位于本机送入转发队列至收包的时间区间，并去掉该动态字段后比对其余18个测量字段。PX4将该扩展字段跳过，uORB自身`timestamp`仍为本机hrt微秒。并分别统计插件、网关、艾晟的真实时间Hz。显式加 `--px4-udp-port 9000` 可将实际收到的艾晟原始字节复制给首机 `dyt_udp_bridge`，用于配合 PX4 `listener dyt_aisheng_telemetry` 检查；默认不复制。
+默认连接首机 UDP `127.0.0.1:8770`、`/uav_1/pod/telemetry` 和本场景 Gazebo 分区。生产 `UdpClient` 与 `TelemetryForwarder` 将遥测转换并发送至临时回环 UDP；脚本核对16个字段（含 `timestamp`）、机械 `gyro_*` 与 `pitch_los_rate/yaw_los_rate` 的独立来源及 ±20°/s 限幅。`gate_x/gate_y`取原始跟踪框中心并按half-up转为JSON整数，失效发送0/0。去掉Unix毫秒 `timestamp` 后比对其余15个测量字段。
 
-独立真值取自带仿真时间戳的 Gazebo `pose/info` 与 `dynamic_pose/info`，仅合并完全同刻的位置，不使用无时间戳的 trajectory 输出。从运行 SDF 各 link 的零位惯性点独立求名义重心，以模型世界位姿旋转该固定偏移，再由目标位置重建 NED 方位角和仰角的中心差分；不将插件给出的相对位置/速度当作独立角速度真值。当前 world 的 `heading_deg=0`；其它 heading 明确拒绝。三维向量另由同刻位置及独立位置差分计算`r×v/|r|²`，按自身`omega_valid`评分；不要求方位角有效。默认差分半窗 `0.04 s`、相对位置最大误差 `0.1 m`、角速度最大误差 `0.8°/s`，可通过 `--difference-window`、`--position-tolerance`、`--rate-tolerance` 显式设置。
+独立真值取自带仿真时间戳的 Gazebo `pose/info` 与 `dynamic_pose/info`，由目标位置重建 NED 方位角和仰角的中心差分。默认差分半窗 `0.04 s`、相对位置最大误差 `0.1 m`、角速度最大误差 `0.8°/s`。
 
 采集窗口应包含至少 20 份可独立对照的有效运动目标 LOS，以及停止后 LOS 无效、外部值 `0.0/0.0` 的样本。界面仍沿用已有 track 状态。工具仅在显式提供 `--action-file /tmp/scenario02-los.actions.jsonl` 时执行逐行 JSON 吊舱验收动作，例如 `{"cmd":"aim","yaw":0,"pitch":-60,"timeout":20}` 通过现有手动速度接口反馈对准机械角；`{"cmd":"manual","yaw":0,"pitch":-10,"duration":2}` 连续发送有限时长的速度流后归零；`{"phase":"stop","cmd":"stop"}` 退出跟踪。`set_vision_mode`、`track`、`home` 和 `reset_axis` 沿用生产协议；未指定动作文件时只采集，不主动改变吊舱状态。动作文件应从空文件开始，尚未锁定时不能将采集结果解释为跟踪验收通过。
 
@@ -350,7 +353,7 @@ PX4 与靶机碰撞后，PX4 关闭全部电机，靶机冻结在碰撞位置，
 
 ```bash
 python3 -m unittest scenarios/02_rocket_two_axis_pod/test_zhongke_launcher.py
-python3 src/modules/simulation/zhongke_udp_bridge/test_json_parser.py
+python3 src/modules/simulation/zhongke_udp_bridge/test_binary_parser.py
 python3 src/modules/simulation/zhongke_udp_bridge/test_sitl_udp.py
 python3 -m unittest scenarios/02_rocket_two_axis_pod/test_prepare_world.py
 python3 -m unittest scenarios/02_rocket_two_axis_pod/test_target_manager.py
@@ -418,16 +421,16 @@ A2416A组合使用 `assembledmodels/rocket_jielian_a2416a` 的动态生成器。
 /tmp/px4-scenarios/02_rocket_two_axis_pod/ground_station/aircraft_<id>.ini
 ```
 
-启动器打印 `ground_station/run.sh --config <运行INI>` 命令。INI包含对应网关地址、RTSP地址，以及飞控的 `9000 + id - 1` 监听端口；地面站启动后仍需人工点击“发送艾晟报文”，不会自动向飞控注入遥测。每个有效100 Hz捷联遥测帧转为艾晟兼容的顶层37字段JSON，由现有 `aisheng_udp_bridge`接收并发布 `dyt_aisheng_telemetry`。
+启动器生成的INI将JSON外发预置为 `9100+i`，将原始二进制备用转发预置为PX4的 `9000+i`。地面站两个转发按钮默认关闭；`aisheng_udp_bridge` 只接收104字节原始帧。
 
 双机接口示例：
 
 ```text
 飞机1：指令/遥测 udp://192.168.1.56:8001
-       艾晟兼容JSON udp://192.168.1.56:9000
+       艾晟原始帧 udp://192.168.1.56:9000，JSON外发 udp://192.168.1.56:9100
        RTSP rtsp://192.168.1.56:8554/jielian_a2416a
 飞机2：指令/遥测 udp://192.168.1.56:8002
-       艾晟兼容JSON udp://192.168.1.56:9001
+       艾晟原始帧 udp://192.168.1.56:9001，JSON外发 udp://192.168.1.56:9101
        RTSP rtsp://192.168.1.56:8555/jielian_a2416a
 ```
 
@@ -447,7 +450,7 @@ bash scenarios/02_rocket_two_axis_pod/stop.sh
 
 启动器使用公共资产检查、构建、模型生成、world 准备、Gazebo、PX4 和碰撞致损流程，默认提供靶机 command 服务；`--gui` 启用公共地图、靶机控制面板和雷达管理服务。控制器使用中科插件配置。`GIMBAL_PYTHON` 可指定网关和生成器解释器；未设置时，中科优先使用资产仓 `models/gimbals/.venv-zhongke-d80/bin/python`。启动进程前检查基础 Python、Gazebo 和 NVENC 视频依赖；缺失时先按基础组件 `models/gimbals/zhongke-d80/scripts/setup.sh` 配置环境。
 
-每机控制/遥测 UDP 从 `8880` 递增，PX4 JSON 接收 UDP 从 `9000` 递增，RTSP 从 `8566` 递增，MAVSDK 从 `14280` 递增。实体名为 `rocket_zhongke_d80_<id>`，话题前缀为 `/uav_<id>/pod`，视频路径为 `/zhongke_d80_<id>`。未指定 `--advertise-host` 时使用默认路由接口地址，找不到时使用 `127.0.0.1`。控制和遥测使用16字节/32字节中科二进制帧，地面站转发到 PX4 的数据使用 JSON。端口占用时拒绝启动。
+每机控制/遥测 UDP 从 `8880` 递增，PX4原始帧接收 UDP 从 `9000` 递增，JSON外发从 `9100` 递增，RTSP 从 `8566` 递增，MAVSDK 从 `14280` 递增。PX4接收经校验的32字节中科原始帧，不接收JSON。
 
 源性能 INI 保存质量、机械、光学等参数；场景通过 CLI 传递实体、飞机编号、world、目标名单、UDP 和 RTSP 接口覆盖。模型与网关从同一源 INI 和同一组运行参数计算有效配置及 hash，注册本场景全部飞机和精确名称 `xiaomotuo`、`xiaobianfu`。场景不生成逐机性能或地面站 INI，不读写 `session.ini`。修改性能时编辑源性能 INI 后重新启动。
 
@@ -463,8 +466,8 @@ GIMBAL_PYTHON=../px4-gazebo-assets/models/gimbals/.venv-zhongke-d80/bin/python
   --rtsp-url rtsp://192.168.1.56:8566/zhongke_d80_1 --window-title Aircraft1ZhongkeD80
 ```
 
-地面站使用 CLI 中的连接地址，不依赖本地会话清单，独立连接模式不启用本机 Gazebo 身份诊断。它将实际接收且校验后的32字节遥测转换为 JSON；转发地址从地面站本地偏好读取，未配置时为 `127.0.0.1:9000`。在每个地面站界面将 JSON 目标地址、端口设为启动输出中的对应飞机地址，例如 `192.168.1.56:9000`、`192.168.1.56:9001`，再手动点击“发送中科报文”；每次启动地面站时转发默认关闭，场景不自动开启。远程地面站应填写仿真主机地址。
+地面站保留“发送中科报文”JSON输出，默认目的为 `ADVERTISE_HOST:9100+i`；独立的“发送二进制报文”将原始32字节帧发往 `ADVERTISE_HOST:9000+i`。两路可独立或同时开启，默认均关闭。
 
-场景逐实例启动 `zhongke_udp_bridge` 接收这些 JSON。输入为 `timestamp` 加14个中科遥测字段，字段名和物理单位与 `msg/DytZhongkeTelemetry.msg` 一致；状态位保留原始字节，角度为度、角速度为度/秒、距离为米。桥接模块校验完整字段及类型、范围后，直接映射为 `dyt_zhongke_telemetry`，不重复应用厂商倍率；uORB `timestamp` 使用 PX4 本机 hrt 微秒。接收约束和独立模块用法见[中科遥测桥](../../src/modules/simulation/zhongke_udp_bridge/README.md)。在对应 PX4 控制台使用 `zhongke_udp_bridge status` 和 `listener dyt_zhongke_telemetry` 检查接收和发布。`strike_model_tyfw` 当前订阅 `dyt_aisheng_telemetry`。本机可通过 `/uav_<id>/pod/diagnostics` 订阅只读 Gazebo 状态；物理测量仍须来自标准二进制遥测。
+场景逐实例启动 `zhongke_udp_bridge` 接收 `EE 16`、32字节原始帧，完成小端与协议倍率转换后发布 `dyt_zhongke_telemetry`；uORB `timestamp` 使用 PX4 本机 hrt 微秒。
 
 地图中每机保留无碰撞橙黄色 `POD_LOCATION_MARKER_<id>`；GUI的“飞机定位与跟随”使用中科实体名。浏览相机近裁剪0.005 m，可在公共分区通过 `/gui/camera/view_control/sensitivity` 设置0.1；近景缩放先将鼠标指向实体表面、右键缓慢拖动。浏览相机与吊舱视频相机的光学设置分别生效。

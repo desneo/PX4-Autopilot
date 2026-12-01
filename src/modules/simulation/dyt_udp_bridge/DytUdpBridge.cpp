@@ -31,8 +31,7 @@ namespace
 constexpr uint16_t kDefaultPort = 9000;
 constexpr size_t kUdpBufferSize = 2048;
 constexpr uint32_t kRequiredFields = (1u << 9) - 1u;
-constexpr uint32_t kOmegaFields = (1u << 11) | (1u << 12) | (1u << 13);
-constexpr uint32_t kGateFields = (1u << 14) | (1u << 15);
+constexpr uint32_t kGateFields = (1u << 11) | (1u << 12);
 
 enum class Field : uint8_t {
 	TrackStatus = 0,
@@ -46,16 +45,13 @@ enum class Field : uint8_t {
 	YawLosRate,
 	GyroPitchRate,
 	GyroYawRate,
-	LosOmegaN,
-	LosOmegaE,
-	LosOmegaD,
 	GateX,
 	GateY,
 	TrackingGateW,
 	TrackingGateH,
 };
-static_assert(static_cast<unsigned>(Field::GateX) == 14 && static_cast<unsigned>(Field::GateY) == 15,
-	      "波门中心坐标字段使用位掩码的14/15位");
+static_assert(static_cast<unsigned>(Field::GateX) == 11 && static_cast<unsigned>(Field::GateY) == 12,
+	      "波门中心坐标字段使用位掩码的11/12位");
 static_assert(static_cast<unsigned>(Field::TrackingGateH) < 32, "字段位掩码不能超出uint32范围");
 
 struct AishengFields {
@@ -70,10 +66,6 @@ struct AishengFields {
 	float yaw_los_rate{0.f};
 	float gyro_pitch_rate{0.f};
 	float gyro_yaw_rate{0.f};
-	// 旧报文缺少向量时明确标记未提供，不能伪造零角速度。
-	float los_omega_n{NAN};
-	float los_omega_e{NAN};
-	float los_omega_d{NAN};
 	int16_t gate_x{0};
 	int16_t gate_y{0};
 	uint16_t tracking_gate_w{0};
@@ -156,11 +148,9 @@ public:
 		}
 
 		skip_whitespace();
-		// 向量与波门坐标各须成组出现或整组缺省，保持旧9/13/16字段报文兼容。
-		const uint32_t omega_seen = seen & kOmegaFields;
+		// 波门坐标须成组出现或整组缺省，保持旧9/13字段报文兼容。
 		const uint32_t gate_seen = seen & kGateFields;
 		return _cursor == _end && (seen & kRequiredFields) == kRequiredFields
-		       && (omega_seen == 0 || omega_seen == kOmegaFields)
 		       && (gate_seen == 0 || gate_seen == kGateFields);
 	}
 
@@ -437,12 +427,6 @@ private:
 
 		if (strcmp(key, "gyro_yaw_rate") == 0) { return static_cast<int>(Field::GyroYawRate); }
 
-		if (strcmp(key, "los_omega_n") == 0) { return static_cast<int>(Field::LosOmegaN); }
-
-		if (strcmp(key, "los_omega_e") == 0) { return static_cast<int>(Field::LosOmegaE); }
-
-		if (strcmp(key, "los_omega_d") == 0) { return static_cast<int>(Field::LosOmegaD); }
-
 		if (strcmp(key, "gate_x") == 0) { return static_cast<int>(Field::GateX); }
 
 		if (strcmp(key, "gate_y") == 0) { return static_cast<int>(Field::GateY); }
@@ -480,9 +464,6 @@ private:
 		case Field::YawLosRate: fields.yaw_los_rate = value; break;
 		case Field::GyroPitchRate: fields.gyro_pitch_rate = value; break;
 		case Field::GyroYawRate: fields.gyro_yaw_rate = value; break;
-		case Field::LosOmegaN: fields.los_omega_n = value; break;
-		case Field::LosOmegaE: fields.los_omega_e = value; break;
-		case Field::LosOmegaD: fields.los_omega_d = value; break;
 		case Field::GateX:
 		case Field::GateY:
 		case Field::TrackingGateW:
@@ -714,9 +695,6 @@ private:
 		msg.yaw_los_rate = fields.yaw_los_rate;
 		msg.gyro_pitch_rate = fields.gyro_pitch_rate;
 		msg.gyro_yaw_rate = fields.gyro_yaw_rate;
-		msg.los_omega_n = fields.los_omega_n;
-		msg.los_omega_e = fields.los_omega_e;
-		msg.los_omega_d = fields.los_omega_d;
 
 		if (_publisher.publish(msg)) {
 			++_publications;

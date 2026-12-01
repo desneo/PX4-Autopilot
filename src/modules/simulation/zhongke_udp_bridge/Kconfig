@@ -3,5 +3,5 @@ menuconfig MODULES_SIMULATION_ZHONGKE_UDP_BRIDGE
 	default n
 	depends on PLATFORM_POSIX
 	---help---
-		Receive Zhongke D80 ground station JSON telemetry over UDP in SITL.
-		Publish the measurements to dyt_zhongke_telemetry.
+		在 SITL 中通过 UDP 接收并校验 32 字节中科 D80 原始遥测。
+		将物理量发布到 dyt_zhongke_telemetry。

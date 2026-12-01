@@ -1,14 +1,14 @@
-# ASD-2-075-DD0 完整遥测桥
+# 艾晟/捷联原始遥测桥
 
-`aisheng_udp_bridge` 是艾晟组合机的独立 SITL 模块，将地面站解析的完整 JSON 发布到 `dyt_aisheng_telemetry`。`rocket_two_axis_pod` 使用自身的 `dyt_udp_bridge`，两个模块的解析器与启动选择独立。
+`aisheng_udp_bridge` 是艾晟与 A2416A 捷联组合机共用的 SITL 模块，将经过协议校验的 104 字节原始状态帧发布到 `dyt_aisheng_telemetry`。`rocket_two_axis_pod` 继续使用独立的 JSON `dyt_udp_bridge`。
 
 ## 数据约定
 
-- 字段以 `msg/DytAishengTelemetry.msg` 为准，除 `los_omega_n/e/d` 外共 37 项，全部必需。未知扩展字段可跳过，重复字段、缺项、非法数值和超长报文会拒绝发布。
+- 只接受长度为104、帧头为 `55 AA`、长度字节为 `68` 且校验和正确的单帧 UDP 数据报；不接受 JSON。
+- 字段以 `msg/DytAishengTelemetry.msg` 为准，严格按小端线格式和厂家倍率转换。
 - `target_type`、`target_confidence`、`target_lon`、`target_lat`、`target_alt` 保留四元素数组。
 - 经纬度使用原始 int32，单位 1e-7°；其余比例、单位和状态位按消息定义。
-- 输入 `timestamp` 是地面站接收帧时的 monotonic 微秒；发布时由 PX4 `hrt_absolute_time()` 生成自身时间戳。`device_timestamp` 保留设备 uint32 毫秒。
-- 标准帧未提供三个 LOS 向量分量，输入不发送这三项，uORB 中设为 `NaN`。
+- uORB `timestamp` 由 PX4 `hrt_absolute_time()` 生成；`device_timestamp` 保留设备 uint32 毫秒。
 - 默认监听 UDP 9000，可用 `-p` 指定；端口为独占绑定。
 
 ## 使用
@@ -20,13 +20,14 @@ listener dyt_aisheng_telemetry
 aisheng_udp_bridge stop
 ```
 
-02 场景根据 `--aircraft-model rocket_aisheng_seeker` 自动选择此模块，并按飞机编号分配端口。地面站报文面板预置相应目的端点，点击发送后才向桥转发。
+02 场景根据机型为艾晟和捷联选择此模块，并按飞机编号分配端口。机载程序或地面站的二进制转发按钮可将校验后的原始帧送入该端口；同一次验证只启用一个二进制来源。
 
 ## 验证
 
 ```sh
-python3 src/modules/simulation/aisheng_udp_bridge/test_json_parser.py
+python3 src/modules/simulation/aisheng_udp_bridge/test_binary_parser.py
 make px4_sitl_default
+python3 src/modules/simulation/aisheng_udp_bridge/test_sitl_udp.py
 ```
 
-测试编译实际解析器与发布函数，核对全部字段、四目标数组、整数边界、状态位、缺失/非法数据和 PX4 时间戳及缺省 LOS 向量。
+测试编译实际解析器与发布函数，核对全部协议字段、四目标数组、符号与倍率、PX4 时间戳，以及长度、帧头和校验和拒绝逻辑。SITL 测试使用两个真实 PX4 实例核对逐机隔离、错误包不发布、独占端口和停止后释放。

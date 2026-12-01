@@ -415,14 +415,15 @@ import sys
 
 count = int(sys.argv[1])
 kind = sys.argv[2]
-ranges = [(dict(aisheng=8001, two_axis=8770, zhongke=8880, jielian=8001)[kind], count)]
+ranges = [(dict(aisheng=8001, two_axis=8770, zhongke=8880, jielian=8001)[kind], count),
+          (9000, count)]
 if kind == "aisheng":
-    ranges += [(9000, count), (7001, count), (8554, count)]
+    ranges += [(7001, count), (8554, count)]
 if kind == "jielian":
-    ranges += [(9000, count), (7001, count), (14280, count),
+    ranges += [(7001, count), (14280, count),
                (18570, count), (14580, count), (13030, count)]
 if kind == "zhongke":
-    ranges += [(9000, count), (14280, count), (18570, count), (14580, count), (13030, count)]
+    ranges += [(14280, count), (18570, count), (14580, count), (13030, count)]
 probes = [(socket.SOCK_DGRAM, base + offset) for base, length in ranges for offset in range(length)]
 if kind == "zhongke":
     probes += [(socket.SOCK_STREAM, 8566 + offset) for offset in range(count)]
@@ -661,11 +662,11 @@ fi
 if [[ $BRIDGE_KIND == two_axis ]]; then
 	printf 'aircraft_id\tmodel\tmavsdk_udp\tgimbal_udp\tdyt_udp\trtsp_url\n' > "$RUNTIME_DIR/interfaces.tsv"
 elif [[ $BRIDGE_KIND == zhongke ]]; then
-	printf 'aircraft_id\tmodel\tmavsdk_udp\tcontrol_udp\tzhongke_udp\trtsp_url\n' > "$RUNTIME_DIR/interfaces.tsv"
+	printf 'aircraft_id\tmodel\tmavsdk_udp\tcontrol_udp\tzhongke_binary_udp\tjson_forward_udp\trtsp_url\n' > "$RUNTIME_DIR/interfaces.tsv"
 elif [[ $BRIDGE_KIND == jielian ]]; then
-	printf 'aircraft_id\tmodel\tmavsdk_udp\tcontrol_udp\taisheng_udp\trtsp_url\tground_station_config\n' > "$RUNTIME_DIR/interfaces.tsv"
+	printf 'aircraft_id\tmodel\tmavsdk_udp\tcontrol_udp\taisheng_binary_udp\tjson_forward_udp\trtsp_url\tground_station_config\n' > "$RUNTIME_DIR/interfaces.tsv"
 else
-	printf 'aircraft_id\tmodel\tmavsdk_udp\tcontrol_udp\taisheng_udp\trtsp_url\n' > "$RUNTIME_DIR/interfaces.tsv"
+	printf 'aircraft_id\tmodel\tmavsdk_udp\tcontrol_udp\taisheng_binary_udp\tjson_forward_udp\trtsp_url\n' > "$RUNTIME_DIR/interfaces.tsv"
 fi
 for ((i = 0; i < COUNT; i++)); do
 	aircraft_id=$((i + 1))
@@ -674,6 +675,7 @@ for ((i = 0; i < COUNT; i++)); do
 	mavsdk_port=$((14280 + i))
 	udp_port=$((CONTROL_PORT_BASE + i))
 	dyt_udp_port=$((9000 + i))
+	json_forward_port=$((9100 + i))
 	rootfs="${RUNTIME_DIR}/rootfs_${aircraft_id}"
 	mkdir -p "$rootfs"
 	if [[ $BRIDGE_KIND == two_axis ]]; then
@@ -697,7 +699,10 @@ for ((i = 0; i < COUNT; i++)); do
 			printf '# 导引头网关的控制/遥测共用端口。\n'
 			printf 'host = %s\nport = %d\n\n' "$ADVERTISE_HOST" "$udp_port"
 			printf '[forward]\n'
-			printf '# “发送艾晟报文”将每个100 Hz有效遥测帧发送到本机飞控监听端口。\n'
+			printf '# “发送艾晟报文”的JSON外发目的；PX4不监听该端口。\n'
+			printf 'ip = %s\nport = %d\n\n' "$ADVERTISE_HOST" "$json_forward_port"
+			printf '[binary_forward]\n'
+			printf '# “发送二进制报文”的原始帧备用测试目的。\n'
 			printf 'ip = %s\nport = %d\n\n' "$ADVERTISE_HOST" "$dyt_udp_port"
 			printf '[video]\n'
 			printf '# A2416A H.264 RTSP流。\n'
@@ -785,13 +790,15 @@ for ((i = 0; i < COUNT; i++)); do
 		echo "  导引头指令/遥测：udp://${ADVERTISE_HOST}:${udp_port}"
 	fi
 	if [[ $BRIDGE_KIND == zhongke ]]; then
-		echo "  中科 JSON：     udp://${ADVERTISE_HOST}:${dyt_udp_port}"
-		echo "  地面站转发：    将目标设为 ${ADVERTISE_HOST}:${dyt_udp_port}，手动点击“发送中科报文”开启。"
+		echo "  中科原始帧：   udp://${ADVERTISE_HOST}:${dyt_udp_port}（PX4监听）"
+		echo "  中科 JSON：     udp://${ADVERTISE_HOST}:${json_forward_port}（仅外发，PX4不监听）"
+		echo "  地面站备用：    手动点击“发送二进制报文”可向PX4发送原始帧。"
+	elif [[ $BRIDGE_KIND == aisheng || $BRIDGE_KIND == jielian ]]; then
+		echo "  艾晟原始帧：   udp://${ADVERTISE_HOST}:${dyt_udp_port}（PX4监听）"
+		echo "  艾晟 JSON：     udp://${ADVERTISE_HOST}:${json_forward_port}（仅外发，PX4不监听）"
+		echo "  地面站备用：    手动点击“发送二进制报文”可向PX4发送原始帧。"
 	elif [[ -n $PX4_UDP_BRIDGE ]]; then
 		echo "  Aisheng JSON：  udp://${ADVERTISE_HOST}:${dyt_udp_port}"
-		if [[ $BRIDGE_KIND == jielian ]]; then
-			echo "  地面站转发：    点击“发送艾晟报文”后发送到飞控监听端口。"
-		fi
 	fi
 	if [[ $BRIDGE_KIND == two_axis ]]; then
 		echo "  吊仓视频：      ${rtsp_url}"
@@ -809,6 +816,8 @@ for ((i = 0; i < COUNT; i++)); do
 			"$ASSETS_ROOT/models/gimbals/zhongke-d80/ground_station/ground_station.py" \
 			--config "$ASSETS_ROOT/models/gimbals/zhongke-d80/parameters.ini" \
 			--udp-host "$ADVERTISE_HOST" --udp-port "$udp_port" \
+			--forward-host "$ADVERTISE_HOST" --forward-port "$json_forward_port" \
+			--binary-forward-host "$ADVERTISE_HOST" --binary-forward-port "$dyt_udp_port" \
 			--rtsp-url "$rtsp_url" --window-title "中科 D80 · 飞机 ${aircraft_id}"
 	elif [[ $BRIDGE_KIND == aisheng ]]; then
 		echo "  导引头视频：    ${rtsp_url}（广角/长焦共用）"
@@ -816,7 +825,8 @@ for ((i = 0; i < COUNT; i++)); do
 		printf '%q ' "$BRIDGE_PYTHON" \
 			"$ASSETS_ROOT/models/gimbals/aisheng-ASD-2-075-DD0/ground_station/main.py" \
 			--host "$ADVERTISE_HOST" --control-port "$udp_port" \
-			--forward-host "$ADVERTISE_HOST" --forward-port "$dyt_udp_port" \
+			--forward-host "$ADVERTISE_HOST" --forward-port "$json_forward_port" \
+			--binary-forward-host "$ADVERTISE_HOST" --binary-forward-port "$dyt_udp_port" \
 			--rtsp-url "$rtsp_url"
 	else
 		echo "  A2416A视频：    ${rtsp_url}"
@@ -837,9 +847,9 @@ for ((i = 0; i < COUNT; i++)); do
 		if [[ $BRIDGE_KIND == two_axis ]]; then
 			bridge_ready="listening for Aisheng JSON on UDP 0.0.0.0:${dyt_udp_port}"
 		elif [[ $BRIDGE_KIND == zhongke ]]; then
-			bridge_ready="中科遥测接收已就绪 UDP 0.0.0.0:${dyt_udp_port}"
+			bridge_ready="中科原始遥测接收已就绪 UDP 0.0.0.0:${dyt_udp_port}"
 		else
-			bridge_ready="完整遥测接收已就绪 UDP 0.0.0.0:${dyt_udp_port}"
+			bridge_ready="艾晟原始遥测接收已就绪 UDP 0.0.0.0:${dyt_udp_port}"
 		fi
 		wait_for_log "px4_${aircraft_id}" "$bridge_ready" 10 || exit 1
 		sleep 0.2
@@ -866,20 +876,20 @@ for ((i = 0; i < COUNT; i++)); do
 	elif [[ $BRIDGE_KIND == zhongke ]]; then
 		wait_for_log "bridge_${aircraft_id}" '中科网关启动' 30 || exit 1
 		wait_for_log "bridge_${aircraft_id}" '中科RTSP已启动' 60 || exit 1
-		printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$aircraft_id" "$entity" "$mavsdk_port" "$udp_port" \
-			"$dyt_udp_port" "$rtsp_url" \
+		printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$aircraft_id" "$entity" "$mavsdk_port" "$udp_port" \
+			"$dyt_udp_port" "$json_forward_port" "$rtsp_url" \
 			>> "$RUNTIME_DIR/interfaces.tsv"
 	elif [[ $BRIDGE_KIND == jielian ]]; then
 		wait_for_log "bridge_${aircraft_id}" 'A2416A网关：' 30 || exit 1
 		wait_for_log "bridge_${aircraft_id}" 'A2416A H.264视频：' 30 || exit 1
-		printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$aircraft_id" "$entity" \
-			"$mavsdk_port" "$udp_port" "$dyt_udp_port" "$rtsp_url" \
+		printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$aircraft_id" "$entity" \
+			"$mavsdk_port" "$udp_port" "$dyt_udp_port" "$json_forward_port" "$rtsp_url" \
 			"$ground_station_config" >> "$RUNTIME_DIR/interfaces.tsv"
 	else
 		wait_for_log "bridge_${aircraft_id}" '网关启动' 30 || exit 1
 		wait_for_log "bridge_${aircraft_id}" 'RTSP 服务已启动' 60 || exit 1
-		printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$aircraft_id" "$entity" \
-			"$mavsdk_port" "$udp_port" "$dyt_udp_port" "$rtsp_url" \
+		printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$aircraft_id" "$entity" \
+			"$mavsdk_port" "$udp_port" "$dyt_udp_port" "$json_forward_port" "$rtsp_url" \
 			>> "$RUNTIME_DIR/interfaces.tsv"
 	fi
 done

@@ -31,8 +31,7 @@ def sample(yaw=0., pitch=0., model=None):
                      attitude_deg=dict(yaw=dict(pos=yaw, vel=7.), pitch=dict(pos=pitch, vel=-3.)),
                      target_los=dict(valid=True, reason='ok', frame='NED',
                                      observer_reference='aircraft_nominal_cg', target_name='xiaobianfu',
-                                     yaw_rate_dps=12., pitch_rate_dps=-8., omega_valid=True,
-                                     omega_reason='ok', omega_ned_dps=[40., -30., 25.]),
+                                     yaw_rate_dps=12., pitch_rate_dps=-8.),
                      camera=dict(quat_world=optical['quaternion']),
                      los_mount=check.rotate(expected, (1., 0., 0.)))
     return telemetry, model, mount, camera, sensor
@@ -111,11 +110,10 @@ class OpticalValidationTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, '协议8'):
                 check.optical_check(*values)
 
-    def test_aisheng_18_fields_keep_mechanical_gyro_and_inertial_los_separate(self):
+    def test_two_axis_15_fields_keep_mechanical_gyro_and_inertial_los_separate(self):
         telemetry = sample()[0]
         packet = check.aisheng_check(telemetry)
         self.assertEqual(set(packet), check.AISHENG_FIELDS)
-        self.assertEqual((packet['los_omega_n'], packet['los_omega_e'], packet['los_omega_d']), (40., -30., 25.))
         self.assertEqual((packet['gyro_yaw_rate'], packet['gyro_pitch_rate']), (7., -3.))
         self.assertEqual((packet['yaw_los_rate'], packet['pitch_los_rate']), (12., -8.))
         telemetry['target_los'].update(yaw_rate_dps=35., pitch_rate_dps=-28.)
@@ -126,10 +124,6 @@ class OpticalValidationTest(unittest.TestCase):
         packet = check.aisheng_check(telemetry)
         self.assertEqual((packet['yaw_los_rate'], packet['pitch_los_rate']), (0., 0.))
         self.assertEqual((packet['gyro_yaw_rate'], packet['gyro_pitch_rate']), (7., -3.))
-        self.assertEqual((packet['los_omega_n'], packet['los_omega_e'], packet['los_omega_d']), (40., -30., 25.))
-        telemetry['target_los'].update(omega_valid=False, omega_reason='target_unbound', omega_ned_dps=None)
-        packet = check.aisheng_check(telemetry)
-        self.assertEqual((packet['los_omega_n'], packet['los_omega_e'], packet['los_omega_d']), (0., 0., 0.))
 
     def test_gate_center_uses_original_box_half_up_and_resets_when_invalid(self):
         telemetry=sample()[0]
@@ -157,25 +151,6 @@ class OpticalValidationTest(unittest.TestCase):
             with self.subTest(box=box), self.assertRaises(ValueError):
                 los_check.tracking_gate_center(source)
         self.assertEqual(los_check.tracking_gate_center({}),(0,0))
-
-    def test_missing_vector_contract_is_rejected_instead_of_zero_filled(self):
-        for field in ('omega_valid', 'omega_reason', 'omega_ned_dps'):
-            telemetry=sample()[0]
-            telemetry['target_los'].pop(field)
-            with self.subTest(field=field), self.assertRaises(ValueError):
-                check.aisheng_check(telemetry)
-
-    def test_independent_ned_vector_uses_relative_position_and_velocity(self):
-        self.assertVector(los_check.omega_rates((10.,0.,0.),(0.,2.,0.)),(0.,0.,math.degrees(.2)))
-        # 竖直时bearing无定义，真实三维向量仍有效；不得从两角00反推零向量。
-        self.assertVector(los_check.omega_rates((0.,0.,-10.),(0.,2.,0.)),(math.degrees(.2),0.,0.))
-        self.assertVector(los_check.omega_rates((0.,0.,-10.),(1.,0.,0.)),(0.,-math.degrees(.1),0.))
-        self.assertVector(los_check.omega_rates((2.,3.,-4.),(4.,6.,-8.)),(0.,0.,0.))
-        vector=los_check.omega_rates((2.,3.,-4.),(-1.,5.,2.))
-        self.assertVector(vector,(math.degrees(26/29),0.,math.degrees(13/29)))
-        self.assertAlmostEqual(sum(a*b for a,b in zip(vector,(2.,3.,-4.))),0.)
-        with self.assertRaisesRegex(ValueError,'零距离'):
-            los_check.omega_rates((0.,0.,0.),(1.,2.,3.))
 
     def test_quaternion_sign_is_not_a_rotation_error(self):
         self.assertAlmostEqual(check.rotation_error_deg((.5, .5, .5, .5), (-.5, -.5, -.5, -.5)), 0.)
@@ -229,7 +204,6 @@ class AircraftInterfaceValidationTest(unittest.TestCase):
     def test_complete_aisheng_schema_uses_message_names_and_all_target_slots(self):
         schema = self.schema()
         self.assertEqual(len(schema), 37)
-        self.assertFalse(any(name.startswith('los_omega_') for name in schema))
         self.assertEqual({name for name, kind in schema.items() if kind.endswith('[4]')},
                          {'target_type', 'target_confidence', 'target_lon', 'target_lat', 'target_alt'})
         packet = self.packet()

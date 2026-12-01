@@ -15,7 +15,6 @@
 #include <arpa/inet.h>
 #include <cerrno>
 #include <cinttypes>
-#include <cmath>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
@@ -26,12 +25,11 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
-#include "ZhongkeJsonParser.hpp"
+#include "ZhongkeBinaryParser.hpp"
 
 namespace
 {
 constexpr uint16_t kDefaultPort = 9000;
-using zhongke_udp::kUdpBufferSize;
 }
 
 class ZhongkeUdpBridge : public ModuleBase<ZhongkeUdpBridge>
@@ -86,7 +84,7 @@ public:
 	{
 		if (reason) { PX4_WARN("%s", reason); }
 
-		PRINT_MODULE_DESCRIPTION("接收中科 D80 地面站 JSON 遥测并发布 dyt_zhongke_telemetry。");
+		PRINT_MODULE_DESCRIPTION("接收中科 D80 32 字节原始遥测并发布 dyt_zhongke_telemetry。");
 		PRINT_MODULE_USAGE_NAME("zhongke_udp_bridge", "simulation");
 		PRINT_MODULE_USAGE_COMMAND("start");
 		PRINT_MODULE_USAGE_PARAM_INT('p', kDefaultPort, 1, 65535, "UDP 监听端口", true);
@@ -168,7 +166,7 @@ private:
 			return false;
 		}
 
-		PX4_INFO("中科遥测接收已就绪 UDP 0.0.0.0:%u", _port);
+		PX4_INFO("中科原始遥测接收已就绪 UDP 0.0.0.0:%u", _port);
 		return true;
 	}
 
@@ -183,10 +181,10 @@ private:
 	void receive()
 	{
 		while (_fd >= 0 && !should_exit()) {
-			char buffer[kUdpBufferSize] {};
+			uint8_t buffer[zhongke_udp::kFrameSize] {};
 			sockaddr_in peer{};
 			socklen_t peer_length = sizeof(peer);
-			const ssize_t count = recvfrom(_fd, buffer, sizeof(buffer) - 1, MSG_TRUNC,
+			const ssize_t count = recvfrom(_fd, buffer, sizeof(buffer), MSG_TRUNC,
 						       reinterpret_cast<sockaddr *>(&peer), &peer_length);
 
 			if (count < 0) {
@@ -208,16 +206,14 @@ private:
 				continue;
 			}
 
-			if (static_cast<size_t>(count) >= sizeof(buffer)) {
+			if (static_cast<size_t>(count) > sizeof(buffer)) {
 				++_oversize;
 				continue;
 			}
 
-			buffer[count] = '\0';
 			dyt_zhongke_telemetry_s message{};
-			zhongke_udp::JsonParser parser(buffer, static_cast<size_t>(count));
 
-			if (!parser.parse(message)) {
+			if (!zhongke_udp::parse_frame(buffer, static_cast<size_t>(count), message)) {
 				++_parse_errors;
 				continue;
 			}
@@ -231,7 +227,6 @@ private:
 
 	void publish(dyt_zhongke_telemetry_s &message)
 	{
-		// 地面站发送的 Unix 毫秒时间不属于 PX4 启动时钟。
 		message.timestamp = hrt_absolute_time();
 
 		if (_publisher.publish(message)) {
