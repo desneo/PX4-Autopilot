@@ -25,7 +25,7 @@ class DytTgSim final : public ModuleBase<DytTgSim>, public px4::ScheduledWorkIte
 {
 public:
 	enum class Scenario : uint8_t {
-		Success,
+		Striking,
 		Failed,
 		StartTimeout,
 		StatusTimeout,
@@ -41,14 +41,14 @@ public:
 
 	static int task_spawn(int argc, char *argv[])
 	{
-		Scenario scenario = Scenario::Success;
+		Scenario scenario = Scenario::Striking;
 		int option_index = 1;
 		int option = 0;
 		const char *option_arg = nullptr;
 
 		while ((option = px4_getopt(argc, argv, "m:", &option_index, &option_arg)) != EOF) {
 			if (option != 'm' || !parse_scenario(option_arg, scenario)) {
-				return print_usage("scenario 必须为 success、failed、start_timeout 或 status_timeout");
+				return print_usage("scenario 必须为 striking、failed、start_timeout 或 status_timeout");
 			}
 		}
 
@@ -81,7 +81,7 @@ public:
 		PRINT_MODULE_DESCRIPTION("SITL 末制导状态和控制权交班模拟模块。");
 		PRINT_MODULE_USAGE_NAME("dyt_tg_sim", "simulation");
 		PRINT_MODULE_USAGE_COMMAND("start");
-		PRINT_MODULE_USAGE_PARAM_STRING('m', "success", "success|failed|start_timeout|status_timeout",
+		PRINT_MODULE_USAGE_PARAM_STRING('m', "striking", "striking|failed|start_timeout|status_timeout",
 						"模拟场景", true);
 		PRINT_MODULE_USAGE_DEFAULT_COMMANDS();
 		return PX4_OK;
@@ -89,8 +89,9 @@ public:
 
 	int print_status() override
 	{
-		PX4_INFO("scenario=%s ready=%s state=%s status_suspended=%s",
-			 scenario_name(_scenario), ready() ? "true" : "false", state_name(_state),
+		PX4_INFO("scenario=%s ready=%s ready_msg=0x%02x state=%s status_suspended=%s",
+			 scenario_name(_scenario), ready() ? "true" : "false", static_cast<unsigned>(ready_msg()),
+			 state_name(_state),
 			 _status_suspended ? "true" : "false");
 		return PX4_OK;
 	}
@@ -98,8 +99,8 @@ public:
 private:
 	static bool parse_scenario(const char *value, Scenario &scenario)
 	{
-		if (strcmp(value, "success") == 0) {
-			scenario = Scenario::Success;
+		if (strcmp(value, "striking") == 0) {
+			scenario = Scenario::Striking;
 		} else if (strcmp(value, "failed") == 0) {
 			scenario = Scenario::Failed;
 		} else if (strcmp(value, "start_timeout") == 0) {
@@ -116,7 +117,7 @@ private:
 	static const char *scenario_name(Scenario scenario)
 	{
 		switch (scenario) {
-		case Scenario::Success: return "success";
+		case Scenario::Striking: return "striking";
 		case Scenario::Failed: return "failed";
 		case Scenario::StartTimeout: return "start_timeout";
 		case Scenario::StatusTimeout: return "status_timeout";
@@ -130,7 +131,6 @@ private:
 		switch (state) {
 		case terminal_guidance_status_s::STATE_NOT_STARTED: return "NotStarted";
 		case terminal_guidance_status_s::STATE_STRIKING: return "Striking";
-		case terminal_guidance_status_s::STATE_SUCCEEDED: return "Succeeded";
 		case terminal_guidance_status_s::STATE_FAILED: return "Failed";
 		default: return "Unknown";
 		}
@@ -141,6 +141,19 @@ private:
 		return _state == terminal_guidance_status_s::STATE_NOT_STARTED
 		       && hrt_elapsed_time(&_started_at) >= 500_ms
 		       && (!_start_requested || _scenario == Scenario::StartTimeout);
+	}
+
+	uint8_t ready_msg() const
+	{
+		uint8_t value = terminal_guidance_status_s::READY_MSG_TARGET_RECOGNIZED
+				| terminal_guidance_status_s::READY_MSG_ARMED
+				| terminal_guidance_status_s::READY_MSG_RC_STRIKE_SWITCH_READY;
+
+		if (hrt_elapsed_time(&_started_at) >= 500_ms) {
+			value |= terminal_guidance_status_s::READY_MSG_HEIGHT_READY;
+		}
+
+		return value;
 	}
 
 	void set_state(uint8_t state, hrt_abstime now)
@@ -212,16 +225,20 @@ private:
 		}
 
 		const bool current_ready = ready();
+		const uint8_t current_ready_msg = ready_msg();
 
-		if (!_ready_logged || current_ready != _last_ready) {
-			PX4_INFO("末制导模拟条件变化：ready=%s", current_ready ? "true" : "false");
+		if (!_ready_logged || current_ready != _last_ready || current_ready_msg != _last_ready_msg) {
+			PX4_INFO("末制导模拟条件变化：ready=%s ready_msg=0x%02x", current_ready ? "true" : "false",
+				 static_cast<unsigned>(current_ready_msg));
 			_last_ready = current_ready;
+			_last_ready_msg = current_ready_msg;
 			_ready_logged = true;
 		}
 
 		terminal_guidance_status_s status{};
 		status.timestamp = now;
 		status.ready = current_ready;
+		status.ready_msg = current_ready_msg;
 		status.state = _state;
 		_status_pub.publish(status);
 	}
@@ -267,9 +284,6 @@ private:
 					_status_suspended = true;
 				}
 
-			} else if (_scenario == Scenario::Success && hrt_elapsed_time(&_state_since) >= 1_s) {
-				set_state(terminal_guidance_status_s::STATE_SUCCEEDED, now);
-
 			} else if (_scenario == Scenario::Failed && hrt_elapsed_time(&_state_since) >= 1_s) {
 				set_state(terminal_guidance_status_s::STATE_FAILED, now);
 			}
@@ -297,6 +311,7 @@ private:
 	bool _missing_setpoint_warned{false};
 	bool _ready_logged{false};
 	bool _last_ready{false};
+	uint8_t _last_ready_msg{0};
 };
 
 extern "C" __EXPORT int dyt_tg_sim_main(int argc, char *argv[])

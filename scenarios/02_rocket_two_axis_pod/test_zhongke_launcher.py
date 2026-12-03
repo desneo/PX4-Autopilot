@@ -407,8 +407,8 @@ class UnifiedLauncherTests(unittest.TestCase):
             self.assertEqual(self.option(command,'--rtsp-url'), f'rtsp://192.0.2.56:{8565+number}/zhongke_d80_{number}')
             self.assertNotIn('--station-config',command)
         table = self.runtime.joinpath('interfaces.tsv').read_text()
-        self.assertIn('14280',table)
-        self.assertIn('14281',table)
+        self.assertIn('14580',table)
+        self.assertIn('14581',table)
         rows = table.splitlines()
         self.assertEqual(rows[0].split('\t'),
                          ['aircraft_id','model','mavsdk_udp','control_udp','zhongke_binary_udp',

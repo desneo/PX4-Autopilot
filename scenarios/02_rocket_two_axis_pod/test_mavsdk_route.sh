@@ -17,7 +17,7 @@ usage() {
                             [--mission-bin 文件] [--mavsdk-prefix 目录]
                             [--mavsdk-lib-dir 目录]
 
-通过 udpout://主机:14280+i 依次控制场景中的飞机完成航线、返航并落地。
+通过 udpout://主机:14580+i 依次控制场景中的飞机完成航线、返航并落地。
 未指定 -n 时，从当前场景 interfaces.tsv 自动读取架数。
 
 选项：
@@ -114,7 +114,7 @@ fi
 
 for ((i = 0; i < COUNT; i++)); do
 	aircraft_id=$((i + 1))
-	url="udpout://${SITL_HOST}:$((14280 + i))"
+	url="udpout://${SITL_HOST}:$((14580 + i))"
 	echo
 	echo "飞机 ${aircraft_id}/${COUNT} 航线测试："
 	printf '  command: '

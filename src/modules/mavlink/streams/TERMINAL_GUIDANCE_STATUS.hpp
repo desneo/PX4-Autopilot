@@ -61,9 +61,10 @@ private:
 		tunnel.target_system = 0;
 		tunnel.target_component = 0;
 		tunnel.payload_type = kStatusPayloadType;
-		tunnel.payload_length = 2;
+		tunnel.payload_length = 3;
 		tunnel.payload[0] = status.ready ? 1 : 0;
-		tunnel.payload[1] = status.state;
+		tunnel.payload[1] = status.ready_msg;
+		tunnel.payload[2] = status.state;
 		mavlink_msg_tunnel_send_struct(_mavlink->get_channel(), &tunnel);
 		return true;
 	}

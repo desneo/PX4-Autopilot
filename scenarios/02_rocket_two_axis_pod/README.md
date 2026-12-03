@@ -189,7 +189,7 @@ world 中心固定放置一套无碰撞体的雷达外观，天线相位中心�
 
 靶机 command 服务和雷达功能需要系统 Python 能导入 `gz.transport13` 和 `gz.msgs10`，不需要 `pymavlink`。靶机位姿按每个仿真步更新，管理服务以20 Hz接收位置状态。靶机不发送独立 UDP 真值数据。
 
-每架靶机同时通过轻量 MAVLink 代理出现在 QGroundControl 中。默认发送到 `127.0.0.1:14550`，第1架使用 `SYSID=200`，其余成员依次使用连续 SYSID；可通过 `--target-qgc-address HOST:PORT` 和 `--target-sysid ID` 修改起始值，起始值范围为 `1～251`。代理只发送 `HEARTBEAT`、`ATTITUDE`、`GLOBAL_POSITION_INT`、`GPS_RAW_INT` 和 `VFR_HUD`，不监听或执行 QGC 控制指令，也不占用普通飞机的 `14280+i` 端口。`ATTITUDE` 与位置消息均为5 Hz，姿态使用轨迹实时切线转换得到的 NED yaw。启动脚本会拒绝与普通飞机 `SYSID 1～n` 重叠的起始 SYSID。某架靶机碰撞后只冻结该成员并停止其 QGC 遥测，其余成员继续运行；终止编队后全部代理立即停止发送。
+每架靶机同时通过轻量 MAVLink 代理出现在 QGroundControl 中。默认发送到 `127.0.0.1:14550`，第1架使用 `SYSID=200`，其余成员依次使用连续 SYSID；可通过 `--target-qgc-address HOST:PORT` 和 `--target-sysid ID` 修改起始值，起始值范围为 `1～251`。代理只发送 `HEARTBEAT`、`ATTITUDE`、`GLOBAL_POSITION_INT`、`GPS_RAW_INT` 和 `VFR_HUD`，不监听或执行 QGC 控制指令，也不占用普通飞机的 `14580+i` 端口。`ATTITUDE` 与位置消息均为5 Hz，姿态使用轨迹实时切线转换得到的 NED yaw。启动脚本会拒绝与普通飞机 `SYSID 1～n` 重叠的起始 SYSID。某架靶机碰撞后只冻结该成员并停止其 QGC 遥测，其余成员继续运行；终止编队后全部代理立即停止发送。
 
 ### Agent command 连续飞行
 
@@ -282,7 +282,7 @@ PX4 与靶机碰撞后，PX4 关闭全部电机，靶机冻结在碰撞位置，
 
 第 `i` 架飞机使用：
 
-- PX4/MAVSDK UDP：`14280 + i - 1`；
+- PX4/MAVSDK UDP：`14580 + i - 1`；
 - PX4 导引头遥测 UDP：`9000 + i - 1`；两轴接收 JSON，艾晟、捷联和中科接收原始二进制帧；
 - 厂家地面站 JSON 默认外发 UDP：`9100 + i - 1`，场景不启动该端口的接收端；
 - `rocket_two_axis_pod`：指令/遥测 UDP `8770 + i - 1`，共享 RTSP 端口 `8555`，视频路径 `/two_axis_pod_i`；
@@ -394,7 +394,7 @@ GZ_PARTITION=px4_scenario_02_rocket_two_axis_pod GZ_IP=127.0.0.1 \
 
 接口测试需要资产仓已配置的地面站 Python 环境。`rocket_two_axis_pod` 分支验证双轴转动、逐机控制隔离、四端限位和独立光学/轴心真值，结束时回零，执行期间不要同时人工控制吊仓。`rocket_aisheng_seeker` 分支通过对应控制端口在同一 socket 收到连续二进制遥测，再执行地面站“发送艾晟报文”的实际发送路径，通过临时回环端口核对完整 JSON 字段和四目标数组；该分支不操纵导引头、不向 PX4 注入测试遥测。两轴视频身份与帧表绑定可复用资产仓的 `scenarios/geographic_rocket_two_axis_pod/check_rtsp_binding.py`，分别指定各机 ID、UDP 端口和输出目录；该工具只读取遥测与视频。
 
-启动场景后，可使用原生 MAVSDK 通过 `14280+i` 依次控制飞机完成 20 米见方的闭合航线，并验证实际水平位移、爬升、航线完成、返航和落地：
+启动场景后，可使用原生 MAVSDK 通过 `14580+i` 依次控制飞机完成 20 米见方的闭合航线，并验证实际水平位移、爬升、航线完成、返航和落地：
 
 ```bash
 # 从 192.168.1.100 测试 192.168.1.56 上的一架 SITL
@@ -405,7 +405,7 @@ bash scenarios/02_rocket_two_axis_pod/test_mavsdk_route.sh -n 1 \
 
 航点以各架飞机测试开始时的实时 GPS 位置为原点，因此适用于本 world 的地理坐标和多机出生偏移。多机按顺序测试，未轮到的飞机保持地面待命。构建脚本只链接已有 `libmavsdk.so` 编译小型测试程序，不会重新编译 MAVSDK 库；也可通过 `--mission-bin` 直接指定已经编译好的程序。
 
-测试应在独立机器上运行。当前 `v4.0.6-udp-dyt` 的 `udpout://HOST:PORT` 会在测试机本地绑定同一个端口；若测试程序和 PX4 在同一台机器，`14280+i` 会与 PX4 自己的端口冲突。`--sitl-host` 因此为必填参数。
+测试应在独立机器上运行。当前 `v4.0.6-udp-dyt` 的 `udpout://HOST:PORT` 会在测试机本地绑定同一个端口；若测试程序和 PX4 在同一台机器，`14580+i` 会与 PX4 自己的端口冲突。`--sitl-host` 因此为必填参数。
 
 场景会在运行时机体副本中将 `EKF2_HGT_REF` 设为 GPS。该 world 的 GPS 海拔与气压高度原点不同，使用气压高度参考会使全局高度无效，PX4 因而拒绝 Mission 模式解锁；资产仓原文件不会被修改。
 
@@ -450,7 +450,7 @@ bash scenarios/02_rocket_two_axis_pod/stop.sh
 
 启动器使用公共资产检查、构建、模型生成、world 准备、Gazebo、PX4 和碰撞致损流程，默认提供靶机 command 服务；`--gui` 启用公共地图、靶机控制面板和雷达管理服务。控制器使用中科插件配置。`GIMBAL_PYTHON` 可指定网关和生成器解释器；未设置时，中科优先使用资产仓 `models/gimbals/.venv-zhongke-d80/bin/python`。启动进程前检查基础 Python、Gazebo 和 NVENC 视频依赖；缺失时先按基础组件 `models/gimbals/zhongke-d80/scripts/setup.sh` 配置环境。
 
-每机控制/遥测 UDP 从 `8880` 递增，PX4原始帧接收 UDP 从 `9000` 递增，JSON外发从 `9100` 递增，RTSP 从 `8566` 递增，MAVSDK 从 `14280` 递增。PX4接收经校验的32字节中科原始帧，不接收JSON。
+每机控制/遥测 UDP 从 `8880` 递增，PX4原始帧接收 UDP 从 `9000` 递增，JSON外发从 `9100` 递增，RTSP 从 `8566` 递增，MAVSDK 从 `14580` 递增。PX4接收经校验的32字节中科原始帧，不接收JSON。
 
 源性能 INI 保存质量、机械、光学等参数；场景通过 CLI 传递实体、飞机编号、world、目标名单、UDP 和 RTSP 接口覆盖。模型与网关从同一源 INI 和同一组运行参数计算有效配置及 hash，注册本场景全部飞机和精确名称 `xiaomotuo`、`xiaobianfu`。场景不生成逐机性能或地面站 INI，不读写 `session.ini`。修改性能时编辑源性能 INI 后重新启动。
 
