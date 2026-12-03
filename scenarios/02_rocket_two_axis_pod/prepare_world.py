@@ -28,6 +28,7 @@ TRAJECTORY_STATUS_TOPIC = "/scenario/02/target/trajectory/status"
 COLLISION_EVENT_TOPIC = "/scenario/02/collision/event"
 RADAR_COMMAND_TOPIC = "/scenario/02/radar/command"
 RADAR_STATUS_TOPIC = "/scenario/02/radar/status"
+AERODYNAMICS_PLUGIN = "gz::sim::systems::AdvancedLiftDrag"
 
 
 def set_text(parent: ET.Element, tag: str, value: object) -> ET.Element:
@@ -36,6 +37,40 @@ def set_text(parent: ET.Element, tag: str, value: object) -> ET.Element:
         element = ET.SubElement(parent, tag)
     element.text = str(value)
     return element
+
+
+def validate_wind(speed: float, direction: float) -> None:
+    if (isinstance(speed, bool) or not isinstance(speed, (int, float))
+            or not math.isfinite(speed) or not 0 <= speed <= 100):
+        raise ValueError("风速必须是 0～100 m/s 的有限数值")
+    if (isinstance(direction, bool) or not isinstance(direction, (int, float))
+            or not math.isfinite(direction) or not 0 <= direction < 360):
+        raise ValueError("风向必须是 [0,360)° 的有限 ENU 去向角")
+
+
+def configure_wind(world: ET.Element, speed: float, direction: float) -> tuple[float, float, float] | None:
+    """按world ENU去向角配置恒定水平风，并返回写入的速度向量。"""
+    validate_wind(speed, direction)
+    for old in world.findall("wind"):
+        world.remove(old)
+    if speed == 0:
+        return None
+
+    radians = math.radians(direction)
+    vector = [speed * math.cos(radians), speed * math.sin(radians), 0.0]
+    vector = [0.0 if abs(value) < 1e-12 else value for value in vector]
+    wind = ET.SubElement(world, "wind")
+    set_text(wind, "linear_velocity", " ".join(f"{value:.12g}" for value in vector))
+    return tuple(vector)
+
+
+def require_wind_aerodynamics(model: ET.Element, aircraft_id: int) -> None:
+    plugins = model.findall(f"./plugin[@name='{AERODYNAMICS_PLUGIN}']")
+    if len(plugins) != 1:
+        raise ValueError(
+            f"飞机 {aircraft_id} 启用风场时必须且只能包含一个 {AERODYNAMICS_PLUGIN}，"
+            f"实际为 {len(plugins)} 个"
+        )
 
 
 def absolute_resources(element: ET.Element, source_file: Path) -> None:
@@ -724,6 +759,8 @@ def prepare(
     enable_aircraft_collision: bool = False,
     model_basename: str = MODEL_BASENAME,
     flight_vibration: str = "off",
+    wind_speed: float = 0.0,
+    wind_direction: float = 0.0,
 ) -> Path:
     if not models:
         raise ValueError("至少需要一架飞机")
@@ -742,6 +779,9 @@ def prepare(
     if flight_vibration not in FLIGHT_VIBRATION_PROFILES:
         raise ValueError("悬停抖动配置只接受 off 或 afly5")
 
+    # 在读取或写出运行world之前先校验，避免部分生成无效配置。
+    validate_wind(wind_speed, wind_direction)
+
     source_world = source_world.resolve()
     tree = ET.parse(source_world)
     world = tree.getroot().find("world")
@@ -754,6 +794,7 @@ def prepare(
     if flight_vibration != "off":
         vibration, vibration_profile = load_flight_vibration(source_world)
         vibration.configure_world(world, vibration_profile)
+    configure_wind(world, wind_speed, wind_direction)
 
     columns = math.ceil(math.sqrt(len(models)))
     positions = [((index % columns + 1)*spacing + .25, (index // columns + 1)*spacing) for index in range(len(models))]
@@ -764,6 +805,8 @@ def prepare(
     ]
     for (aircraft_id, model_path), (x, y), (ground_z, normal) in zip(models, positions, ground_surfaces):
         model = load_model(aircraft_id, model_path.resolve(), model_basename)
+        if wind_speed > 0:
+            require_wind_aerodynamics(model, aircraft_id)
         configure_gimbal_tracking(model, tracking_backend, target_names)
         configure_aircraft_collision_filter(
             model, aircraft_id, enable_aircraft_collision
@@ -860,6 +903,18 @@ def main() -> int:
         action="store_true",
         help="启用飞机之间的刚体碰撞；默认只关闭机间碰撞",
     )
+    parser.add_argument(
+        "--wind-speed",
+        type=float,
+        default=0.0,
+        help="恒定水平风速，单位 m/s，范围 0～100（默认：0）",
+    )
+    parser.add_argument(
+        "--wind-direction",
+        type=float,
+        default=0.0,
+        help="world ENU 空气流向角，0°向东、90°向北，范围 [0,360)（默认：0）",
+    )
     args = parser.parse_args()
     try:
         models = [parse_model(value) for value in args.model]
@@ -875,6 +930,8 @@ def main() -> int:
                 enable_aircraft_collision=args.enable_collision,
                 model_basename=args.model_basename,
                 flight_vibration=args.flight_vibration,
+                wind_speed=args.wind_speed,
+                wind_direction=args.wind_direction,
             )
         )
     except (OSError, ValueError, ET.ParseError) as error:

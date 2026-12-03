@@ -33,6 +33,10 @@ bash scenarios/02_rocket_two_axis_pod/start.sh --offline --gui -n 2
 # 启用 A_fly5 悬停抖动配置；省略该选项或指定 off 使用原生行为
 bash scenarios/02_rocket_two_axis_pod/start.sh --flight-vibration afly5 --gui
 
+# 设置 10 m/s、向东（ENU +X）的恒定风
+bash scenarios/02_rocket_two_axis_pod/start.sh \
+  --wind-speed 10 --wind-direction 0
+
 # 需要恢复飞机之间的刚体碰撞和互相致损时显式启用
 bash scenarios/02_rocket_two_axis_pod/start.sh -n 2 --enable-collision
 
@@ -54,6 +58,12 @@ bash scenarios/02_rocket_two_axis_pod/stop.sh
 每机出生绝对 Z 取对应静态地形碰撞三角面的插值高度，加该机生成目录 `parameters.json` 中 `simulation.spawn_pose` 的 Z（当前0.215 m）；`prepare_world.py --altitude` 可显式覆盖这一竖直相对高度。初始yaw为0，roll/pitch将机体+Z对齐该三角面的向上单位法线，吊仓相对机体的安装保持继承，实体随后按正常刚体物理演化。当前双机默认坐标约为 `(5.25,5,-0.036526112) m`、`(10.25,5,-0.268718752) m`，初始RPY约为 `(−0.0884°,2.6588°,0°)`；对应地面高度为−0.251526112 m、−0.483718752 m，圆柱尾底到当地地面的最小法向间隙约4.77 mm。
 
 地形采用当前world的米制Z_UP、平移tile、单平铺实例DAE三角面，缺失、不支持或格点未被地形覆盖时启动报错；世界中心雷达保持在 `(0,0)`，出生点和镜头不会位于雷达杆内部。`GZ_IP=127.0.0.1` 只限制 Gazebo Transport 使用回环接口，不影响 MAVLink、吊仓 UDP 和 RTSP 的局域网访问。
+
+### 恒定风场
+
+`--wind-speed MPS` 设置恒定风速，单位为 `m/s`，默认 `0`，允许范围为 `0～100`；`0` 表示关闭风场。`--wind-direction DEG` 设置 Gazebo world ENU 坐标系中的水平空气流向角，默认 `0°`，允许范围为 `[0,360)`。该角度表示风“吹向哪里”，不是气象学中风“从哪里来”的来向角：`0°` 向东（`+X`）、`90°` 向北（`+Y`）、`180°` 向西（`-X`）、`270°` 向南（`-Y`）。任意角度对应的 world 风速向量为 `(speed*cos(direction), speed*sin(direction), 0)`；即使在零风速时指定方向也允许，但不会产生物理作用。
+
+风场只通过四种普通组合火箭机已经继承的 `AdvancedLiftDrag` 气动插件改变相对空速；不加载 `WindEffects` 的按质量近似外力，也不影响由场景插件直接设置位姿的靶机、固定雷达或静态场景。当前火箭机只配置了单个简化气动平面，没有独立尾翼气动力、完整三维失速模型或风洞辨识，因此该功能用于场景级抗风和控制链路验证，不能解释为真实火箭机的完整风场性能。
 
 ### 可选悬停抖动
 
@@ -394,7 +404,7 @@ GZ_PARTITION=px4_scenario_02_rocket_two_axis_pod GZ_IP=127.0.0.1 \
 
 接口测试需要资产仓已配置的地面站 Python 环境。`rocket_two_axis_pod` 分支验证双轴转动、逐机控制隔离、四端限位和独立光学/轴心真值，结束时回零，执行期间不要同时人工控制吊仓。`rocket_aisheng_seeker` 分支通过对应控制端口在同一 socket 收到连续二进制遥测，再执行地面站“发送艾晟报文”的实际发送路径，通过临时回环端口核对完整 JSON 字段和四目标数组；该分支不操纵导引头、不向 PX4 注入测试遥测。两轴视频身份与帧表绑定可复用资产仓的 `scenarios/geographic_rocket_two_axis_pod/check_rtsp_binding.py`，分别指定各机 ID、UDP 端口和输出目录；该工具只读取遥测与视频。
 
-启动场景后，可使用原生 MAVSDK 通过 `14580+i` 依次控制飞机完成 20 米见方的闭合航线，并验证实际水平位移、爬升、航线完成、返航和落地：
+启动场景后，可使用原生 MAVSDK 通过 `14580+i` 依次控制飞机完成 20 米见方的闭合航线，并验证实际水平位移、爬升、航线完成、返航和落地。场景以 `--wind-speed 10 --wind-direction 0` 等参数启动时，同一测试用于确认火箭机在该恒定风况下仍能完成航线、RTL、落地和解除解锁；现有通过条件不增加横向偏差或无风/有风性能对比阈值：
 
 ```bash
 # 从 192.168.1.100 测试 192.168.1.56 上的一架 SITL

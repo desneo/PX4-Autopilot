@@ -24,10 +24,12 @@ TRACKING_BACKEND=sim_truth
 ENABLE_COLLISION=0
 AIRCRAFT_MODEL=rocket_two_axis_pod
 FLIGHT_VIBRATION=off
+WIND_SPEED=0
+WIND_DIRECTION=0
 
 usage() {
 	cat <<'EOF'
-用法：start.sh [-n 架数] [--gui] [--offline] [--enable-collision] [--advertise-host 地址] [--encoder nvenc] [--tracking-backend sim_truth|csrt] [--aircraft-model 模型] [--flight-vibration off|afly5]
+用法：start.sh [-n 架数] [--gui] [--offline] [--enable-collision] [--advertise-host 地址] [--encoder nvenc] [--tracking-backend sim_truth|csrt] [--aircraft-model 模型] [--flight-vibration off|afly5] [--wind-speed m/s] [--wind-direction 度]
 
 在 geo_32_217857_119_105878 world 中启动火箭穿越机与顶部吊仓/导引头组合模型。
 默认启动 1 架、不开启 GUI，启动后等待 MAVSDK 和吊仓地面站控制。
@@ -47,6 +49,10 @@ usage() {
                            rocket_zhongke_d80 或 rocket_jielian_a2416a
       --flight-vibration PROFILE
                            悬停抖动配置：off（默认）或 afly5（实飞日志拟合）
+      --wind-speed MPS   均匀风速，单位 m/s，范围 0～100（默认：0）
+      --wind-direction DEG
+                           Gazebo world ENU 去向角，范围 [0,360)（默认：0）；
+                           0°向东(+X)、90°向北(+Y)，表示空气吹向
       --target-qgc-address HOST:PORT
                            轻量靶机 MAVLink 目标（默认：127.0.0.1:14550）
       --target-sysid ID   QGC 中的靶机 SYSID（默认：200）
@@ -64,6 +70,42 @@ require_value() {
 		echo "ERROR: 参数 $1 缺少值" >&2
 		exit 2
 	fi
+}
+
+# 仅用 Bash 内建操作校验非负十进制数，保证非法参数在调用任何外部工具前失败。
+decimal_within_upper_bound() {
+	local value=$1
+	local upper=$2
+	local inclusive=$3
+	local whole fraction
+	[[ $value =~ ^(([0-9]+([.][0-9]*)?)|([.][0-9]+))$ ]] || return 1
+	if [[ $value == .* ]]; then
+		whole=0
+		fraction=${value#.}
+	elif [[ $value == *.* ]]; then
+		whole=${value%%.*}
+		fraction=${value#*.}
+	else
+		whole=$value
+		fraction=
+	fi
+	while ((${#whole} > 1)) && [[ ${whole:0:1} == 0 ]]; do
+		whole=${whole:1}
+	done
+	if ((${#whole} > ${#upper})); then
+		return 1
+	fi
+	if ((${#whole} < ${#upper})) || ((10#$whole < 10#$upper)); then
+		return 0
+	fi
+	if ((10#$whole > 10#$upper)) || [[ $inclusive != 1 ]]; then
+		return 1
+	fi
+	[[ -z ${fraction//0/} ]]
+}
+
+decimal_is_zero() {
+	[[ -z ${1//[.0]/} ]]
 }
 
 while (($# > 0)); do
@@ -108,6 +150,16 @@ while (($# > 0)); do
 		--flight-vibration)
 			require_value "$@"
 			FLIGHT_VIBRATION=$2
+			shift 2
+			;;
+		--wind-speed)
+			require_value "$@"
+			WIND_SPEED=$2
+			shift 2
+			;;
+		--wind-direction)
+			require_value "$@"
+			WIND_DIRECTION=$2
 			shift 2
 			;;
 		--target-qgc-address)
@@ -156,6 +208,14 @@ if [[ ($AIRCRAFT_MODEL == rocket_zhongke_d80 || $AIRCRAFT_MODEL == rocket_jielia
 fi
 if [[ $FLIGHT_VIBRATION != off && $FLIGHT_VIBRATION != afly5 ]]; then
 	echo "ERROR: --flight-vibration 只接受 off 或 afly5" >&2
+	exit 2
+fi
+if ! decimal_within_upper_bound "$WIND_SPEED" 100 1; then
+	echo "ERROR: --wind-speed 必须是 0～100 的十进制数（单位 m/s）" >&2
+	exit 2
+fi
+if ! decimal_within_upper_bound "$WIND_DIRECTION" 360 0; then
+	echo "ERROR: --wind-direction 必须是 [0,360) 的十进制数（ENU 去向角）" >&2
 	exit 2
 fi
 if [[ $ADVERTISE_HOST == *[[:space:]]* ]]; then
@@ -494,6 +554,9 @@ prepare_world_command=(python3 "$SCRIPT_DIR/prepare_world.py"
 ((ENABLE_COLLISION)) && prepare_world_command+=(--enable-collision)
 if [[ $FLIGHT_VIBRATION != off ]]; then
 	prepare_world_command+=(--flight-vibration "$FLIGHT_VIBRATION")
+fi
+if ! decimal_is_zero "$WIND_SPEED"; then
+	prepare_world_command+=(--wind-speed "$WIND_SPEED" --wind-direction "$WIND_DIRECTION")
 fi
 "${prepare_world_command[@]}"
 gz sdf -k "$WORLD_FILE"
@@ -916,6 +979,11 @@ fi
 echo "飞机保持待命，不自动解锁或飞行。"
 if [[ $FLIGHT_VIBRATION != off ]]; then
 	echo "悬停抖动：      ${FLIGHT_VIBRATION}，已启用运行副本扰动；配置摘要 ${RUNTIME_DIR}/flight_vibration.json。"
+fi
+if decimal_is_zero "$WIND_SPEED"; then
+	echo "风场：          已关闭（0 m/s）。"
+else
+	echo "风场：          ${WIND_SPEED} m/s，ENU 去向角 ${WIND_DIRECTION}°（0°向东/+X，90°向北/+Y）。"
 fi
 if [[ $BRIDGE_KIND == two_axis ]]; then
 	echo "吊仓单目标跟踪：${TRACKING_BACKEND}。"

@@ -259,11 +259,58 @@ class UnifiedLauncherTests(unittest.TestCase):
         self.assertFalse(any('fetch' in argv or 'merge-base' in argv for argv in git_calls))
         self.assertFalse(self.calls('setsid'))
 
-    def test_help_lists_offline_without_probing_tools(self):
+    def test_help_lists_offline_and_wind_coordinates_without_probing_tools(self):
         result = self.run_script(argv=('--help',))
         self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
         self.assertIn('--offline', result.stdout)
+        self.assertIn('--wind-speed', result.stdout)
+        self.assertIn('--wind-direction', result.stdout)
+        self.assertIn('0°向东(+X)、90°向北(+Y)', result.stdout)
         self.assertFalse(self.calls())
+
+    def test_wind_defaults_to_off_without_prepare_arguments(self):
+        result = self.start()
+        prepare = self.commands('prepare_world.py')[0]
+        self.assertNotIn('--wind-speed', prepare)
+        self.assertNotIn('--wind-direction', prepare)
+        self.assertIn('风场：          已关闭（0 m/s）', result.stdout)
+
+    def test_wind_arguments_are_forwarded_for_every_aircraft_model(self):
+        for model in MODELS:
+            with self.subTest(model=model):
+                (self.root/'started').unlink(missing_ok=True)
+                (self.root/'stopping').unlink(missing_ok=True)
+                (self.root/'calls.jsonl').unlink(missing_ok=True)
+                result = self.start(
+                    model,
+                    extra=('--wind-speed', '12.5', '--wind-direction', '90.25'),
+                )
+                prepare = self.commands('prepare_world.py')[0]
+                self.assertEqual(self.option(prepare, '--wind-speed'), '12.5')
+                self.assertEqual(self.option(prepare, '--wind-direction'), '90.25')
+                self.assertIn(
+                    '风场：          12.5 m/s，ENU 去向角 90.25°',
+                    result.stdout,
+                )
+
+    def test_bad_or_missing_wind_values_fail_before_any_external_tool(self):
+        cases = (
+            ('--wind-speed',),
+            ('--wind-direction',),
+            ('--wind-speed', '-1'),
+            ('--wind-speed', '100.0001'),
+            ('--wind-speed', 'nan'),
+            ('--wind-speed', 'inf'),
+            ('--wind-direction', '-0.1'),
+            ('--wind-direction', '360'),
+            ('--wind-direction', '360.0'),
+            ('--wind-direction', 'nan'),
+        )
+        for argv in cases:
+            with self.subTest(argv=argv):
+                result = self.run_script(argv=argv)
+                self.assertEqual(result.returncode, 2, result.stdout+result.stderr)
+                self.assertFalse(self.calls())
 
     def test_vibration_defaults_to_off_without_optional_asset_dependency(self):
         self.start(extra=('--flight-vibration','off'))

@@ -50,6 +50,7 @@ class PrepareWorldTest(unittest.TestCase):
             "<visual name='body'><geometry><mesh>"
             f"<uri>model://{basename}/meshes/body.stl</uri>"
             "</mesh></geometry></visual></link>"
+            "<plugin name='gz::sim::systems::AdvancedLiftDrag' filename='gz-sim-advanced-lift-drag-system'/>"
             "<plugin name='two_axis::GimbalController' filename='lib.so'>"
             f"<command_topic>/uav_{aircraft_id}/pod/command</command_topic>"
             "</plugin></model></sdf>"
@@ -68,6 +69,7 @@ class PrepareWorldTest(unittest.TestCase):
             f"<sdf version='1.10'><model name='{basename}'><static>false</static>"
             "<link name='base_link'><collision name='body_collision'><geometry><box>"
             "<size>1 1 1</size></box></geometry></collision></link>"
+            "<plugin name='gz::sim::systems::AdvancedLiftDrag' filename='gz-sim-advanced-lift-drag-system'/>"
             "<plugin name='jielian_a2416a::StrapdownController' filename='lib.so'>"
             f"<command_topic>/uav_{aircraft_id}/pod/command</command_topic>"
             "<sim_truth_target_name>stale_target</sim_truth_target_name>"
@@ -95,6 +97,81 @@ class PrepareWorldTest(unittest.TestCase):
         ET.SubElement(mesh, "uri").text = str(path)
         tree.write(source)
         return source, path
+
+    def test_wind_cardinal_directions_use_enu_flow_vector_only(self):
+        model = self.make_model(1)
+        for direction, expected in (
+            (0, (10.0, 0.0, 0.0)),
+            (90, (0.0, 10.0, 0.0)),
+            (180, (-10.0, 0.0, 0.0)),
+            (270, (0.0, -10.0, 0.0)),
+        ):
+            with self.subTest(direction=direction):
+                output = self.root / f"run_{direction}" / "world.sdf"
+                MODULE.prepare(
+                    self.root / "world" / "world.sdf",
+                    output,
+                    [(1, model)],
+                    wind_speed=10,
+                    wind_direction=direction,
+                )
+                world = ET.parse(output).getroot().find("world")
+                self.assertEqual(len(world.findall("wind")), 1)
+                actual = tuple(map(float, world.findtext("wind/linear_velocity").split()))
+                self.assertEqual(actual, expected)
+                self.assertFalse(
+                    world.findall("plugin[@name='gz::sim::systems::WindEffects']")
+                )
+                self.assertFalse(world.findall(".//enable_wind"))
+
+    def test_zero_wind_removes_all_source_wind_elements(self):
+        source = self.root / "world" / "world.sdf"
+        tree = ET.parse(source)
+        world = tree.getroot().find("world")
+        for velocity in ("1 2 3", "4 5 6"):
+            wind = ET.SubElement(world, "wind")
+            ET.SubElement(wind, "linear_velocity").text = velocity
+        tree.write(source)
+
+        output = self.root / "run" / "world.sdf"
+        MODULE.prepare(source, output, [(1, self.make_model(1))], wind_speed=0,
+                       wind_direction=123.5)
+        self.assertFalse(ET.parse(output).getroot().findall("world/wind"))
+
+    def test_wind_values_must_be_finite_and_in_public_ranges(self):
+        source = self.root / "world" / "world.sdf"
+        output = self.root / "run" / "world.sdf"
+        model = self.make_model(1)
+        for speed in (-1, 100.0001, float("nan"), float("inf"), True):
+            with self.subTest(speed=speed), self.assertRaisesRegex(ValueError, "风速"):
+                MODULE.prepare(source, output, [(1, model)], wind_speed=speed)
+        for direction in (-1, 360, float("nan"), float("inf"), True):
+            with self.subTest(direction=direction), self.assertRaisesRegex(ValueError, "风向"):
+                MODULE.prepare(source, output, [(1, model)], wind_direction=direction)
+
+    def test_enabled_wind_requires_exactly_one_advanced_lift_drag_per_aircraft(self):
+        source = self.root / "world" / "world.sdf"
+        output = self.root / "run" / "world.sdf"
+        model = self.make_model(1)
+        tree = ET.parse(model)
+        root = tree.getroot().find("model")
+        root.remove(root.find(f"plugin[@name='{MODULE.AERODYNAMICS_PLUGIN}']"))
+        tree.write(model)
+        with self.assertRaisesRegex(ValueError, "必须且只能包含一个.*AdvancedLiftDrag"):
+            MODULE.prepare(source, output, [(1, model)], wind_speed=10)
+
+        model = self.make_model(1)
+        tree = ET.parse(model)
+        root = tree.getroot().find("model")
+        ET.SubElement(
+            root,
+            "plugin",
+            name=MODULE.AERODYNAMICS_PLUGIN,
+            filename="gz-sim-advanced-lift-drag-system",
+        )
+        tree.write(model)
+        with self.assertRaisesRegex(ValueError, "实际为 2 个"):
+            MODULE.prepare(source, output, [(1, model)], wind_speed=10)
 
     def test_ground_relative_spawn_and_marker_use_interpolated_absolute_height(self):
         source, _ = self.add_terrain_tile()
@@ -124,7 +201,10 @@ class PrepareWorldTest(unittest.TestCase):
         self.assertIsNotNone(world.find("model[@name='POD_LOCATION_MARKER_1']"))
         monitor = world.find("plugin[@name='scenario02::CollisionMonitor']")
         self.assertEqual(monitor.findtext("aircraft_prefix"), "rocket_aisheng_seeker_")
-        plugin = world.find("model[@name='rocket_aisheng_seeker_1']/plugin")
+        plugin = world.find(
+            "model[@name='rocket_aisheng_seeker_1']/"
+            "plugin[@name='two_axis::GimbalController']"
+        )
         self.assertEqual(plugin.findtext("tracking_backend"), "sim_truth")
         self.assertEqual(
             [item.text for item in plugin.findall("sim_truth_target_name")],
