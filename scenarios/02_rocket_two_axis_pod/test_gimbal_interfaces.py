@@ -289,11 +289,11 @@ def run_aisheng_interfaces(args, control_ports=None):
             control_port = control_ports[index] if control_ports is not None else 8001+index
             client = gcs.TelemetryClient(args.host, control_port)
             clients.append(client)
-            wait_for(lambda: client.forward_snapshot, f'飞机{index+1}同 socket 遥测')
+            wait_for(lambda: client.forward_snapshot, f'飞机{index+1} TCP 遥测')
             before = client.count
             wait_for(lambda: client.count > before+1, f'飞机{index+1}连续遥测')
-            if client.sock.getpeername()[1] != control_port:
-                raise ValueError('遥测 socket 必须连接对应飞机的控制端口')
+            if client.sock is None or client.sock.getpeername()[1] != control_port:
+                raise ValueError('遥测 TCP socket 必须连接对应飞机的控制端口')
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as receiver:
                 receiver.bind(('127.0.0.1', 0))
                 receiver.settimeout(3.)
@@ -301,25 +301,22 @@ def run_aisheng_interfaces(args, control_ports=None):
                 sender = gcs.GCS.__new__(gcs.GCS)
                 sender.client = client
                 sender.running = True
-                sender.forward_active = False
-                sender.forward_thread = None
-                sender.forward_count = 0
-                sender.forward_error = ''
+                sender.forwarder = gcs.TelemetryForwarder()
+                sender.binary_forwarder = gcs.TelemetryForwarder(binary=True)
                 sender.forward_inputs = dict(ip='127.0.0.1', port=str(receiver.getsockname()[1]))
-                sender.forward_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+                sender.binary_forward_inputs = dict(ip='127.0.0.1', port=str(9000+index))
                 try:
                     sender._toggle_forward()
                     packet = validate_aisheng_packet(json.loads(receiver.recvfrom(8192)[0]), schema)
-                    wait_for(lambda: sender.forward_count, '地面站真实 JSON 转发')
+                    wait_for(lambda: sender.forwarder.snapshot()['sent'], '地面站真实 JSON 转发')
                 finally:
                     sender.running = False
-                    if sender.forward_active:
-                        sender._toggle_forward()
-                    sender.forward_sock.close()
-            report['aircraft'].append(dict(aircraft_id=index+1, control_udp=control_port,
-                aisheng_udp=9000+index, local_udp=client.sock.getsockname()[1],
+                    sender.forwarder.close()
+                    sender.binary_forwarder.close()
+            report['aircraft'].append(dict(aircraft_id=index+1, control_tcp=control_port,
+                aisheng_udp=9000+index, local_tcp=client.sock.getsockname()[1],
                 telemetry_received=client.count, forwarded_fields=len(packet), packet=packet, passed=True))
-            print(f'PASS: 飞机{index+1}同 socket 控制/遥测与{len(packet)}字段 JSON 实际转发', flush=True)
+            print(f'PASS: 飞机{index+1} TCP 控制/遥测与{len(packet)}字段 JSON 实际转发', flush=True)
         report['passed'] = True
     except Exception as error:
         report['error'] = str(error)

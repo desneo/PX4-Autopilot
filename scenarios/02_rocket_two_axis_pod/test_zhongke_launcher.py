@@ -399,7 +399,9 @@ class UnifiedLauncherTests(unittest.TestCase):
                 self.assertFalse(self.calls('make'),'对应机型的PX4和遥测桥齐全时无需构建')
                 ports = [r['argv'][1] for r in self.calls('port_bind')]
                 self.assertIn(port, ports)
-                self.assertTrue(self.runtime.joinpath('interfaces.tsv').exists())
+                table = self.runtime.joinpath('interfaces.tsv').read_text()
+                if model == 'rocket_aisheng_seeker':
+                    self.assertIn('\tcontrol_tcp\t', table.splitlines()[0])
                 configs = list(self.runtime.rglob('*.ini'))
                 if model == MODELS[3]:
                     self.assertEqual(len(configs), 1)

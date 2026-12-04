@@ -296,7 +296,7 @@ PX4 与靶机碰撞后，PX4 关闭全部电机，靶机冻结在碰撞位置，
 - PX4 导引头遥测 UDP：`9000 + i - 1`；两轴接收 JSON，艾晟、捷联和中科接收原始二进制帧；
 - 厂家地面站 JSON 默认外发 UDP：`9100 + i - 1`，场景不启动该端口的接收端；
 - `rocket_two_axis_pod`：指令/遥测 UDP `8770 + i - 1`，共享 RTSP 端口 `8555`，视频路径 `/two_axis_pod_i`；
-- `rocket_aisheng_seeker`：指令/遥测共用 UDP `8001 + i - 1`，RTSP `rtsp://主机:(8554+i-1)/aisheng_seeker`（广角/长焦共用）；
+- `rocket_aisheng_seeker`：指令/遥测共用 TCP `8001 + i - 1`（网关作为服务端监听，客户端主动建连即推送遥测，与真实导引头一致），RTSP `rtsp://主机:(8554+i-1)/aisheng_seeker`（广角/长焦共用）；
 - `rocket_zhongke_d80`：指令/遥测共用 UDP `8880 + i - 1`，RTSP `rtsp://主机:(8566+i-1)/zhongke_d80_i`；
 - `rocket_jielian_a2416a`：指令/遥测共用 UDP `8001 + i - 1`，104字节原始遥测帧发送到飞控 UDP `9000 + i - 1`，H.264 RTSP `rtsp://主机:(8554+i-1)/jielian_a2416a`；
 - Gazebo 话题：`/uav_i/pod/*`。
@@ -315,7 +315,7 @@ PX4 与靶机碰撞后，PX4 关闭全部电机，靶机冻结在碰撞位置，
 `--aircraft-model rocket_aisheng_seeker` 时：
 
 ```text
-飞机1：指令/遥测 udp://192.168.1.56:8001
+飞机1：指令/遥测 tcp://192.168.1.56:8001
        艾晟原始帧 udp://192.168.1.56:9000
        JSON外发 udp://192.168.1.56:9100
        RTSP rtsp://192.168.1.56:8554/aisheng_seeker
@@ -436,7 +436,7 @@ A2416A组合使用 `assembledmodels/rocket_jielian_a2416a` 的动态生成器。
 双机接口示例：
 
 ```text
-飞机1：指令/遥测 udp://192.168.1.56:8001
+飞机1：指令/遥测 tcp://192.168.1.56:8001
        艾晟原始帧 udp://192.168.1.56:9000，JSON外发 udp://192.168.1.56:9100
        RTSP rtsp://192.168.1.56:8554/jielian_a2416a
 飞机2：指令/遥测 udp://192.168.1.56:8002
