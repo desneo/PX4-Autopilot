@@ -25,10 +25,6 @@ MIN_ELEVATION_DEG = -5.0
 MAX_ELEVATION_DEG = 60.0
 RATE_RANGE_HZ = (1.0, 2.0)
 PROFILE_RANGES_M = {
-    "rocket_two_axis_pod": 3000.0,
-    "rocket_aisheng_seeker": 3000.0,
-    "rocket_zhongke_d80": 3000.0,
-    "rocket_jielian_a2416a": 3000.0,
     "xiaomotuo": 5000.0,
     "xiaobianfu": 5000.0,
 }
@@ -76,14 +72,7 @@ def coordinate_offset(
 
 
 def profile_for_model(name: str) -> tuple[str, float] | None:
-    if name.startswith("rocket_two_axis_pod_"):
-        return "small_uav", PROFILE_RANGES_M["rocket_two_axis_pod"]
-    if name.startswith("rocket_aisheng_seeker_"):
-        return "small_uav", PROFILE_RANGES_M["rocket_aisheng_seeker"]
-    if name.startswith("rocket_zhongke_d80_"):
-        return "small_uav", PROFILE_RANGES_M["rocket_zhongke_d80"]
-    if name.startswith("rocket_jielian_a2416a_"):
-        return "small_uav", PROFILE_RANGES_M["rocket_jielian_a2416a"]
+    """仅为场景靶机提供探测参数，己方 PX4 飞机不进入雷达航迹。"""
     target_base = dynamic_target_base(name)
     if target_base is not None:
         return "small_target", PROFILE_RANGES_M[target_base]
@@ -431,6 +420,10 @@ class RadarManager:
             tracks.append(measured)
 
         for name in list(self.tracks):
+            # 不符合探测范围的实体也不能通过航迹保持继续发送。
+            if profile_for_model(name) is None:
+                del self.tracks[name]
+                continue
             if name in seen:
                 continue
             track = self.tracks[name]

@@ -8,11 +8,20 @@ from pathlib import Path
 import random
 import sys
 import threading
+from types import SimpleNamespace
 import unittest
 from unittest import mock
 
 
 HERE = Path(__file__).resolve().parent
+FRIENDLY_MODELS = tuple(
+    f"{base}_{index}"
+    for base in (
+        "rocket_two_axis_pod", "rocket_aisheng_seeker",
+        "rocket_zhongke_d80", "rocket_jielian_a2416a",
+    )
+    for index in range(1, 11)
+)
 SPEC = importlib.util.spec_from_file_location("radar_manager", HERE / "radar_manager.py")
 MODULE = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = MODULE
@@ -43,10 +52,7 @@ class RadarManagerTest(unittest.TestCase):
         manager.active_targets = set()
         return manager
 
-    def test_profiles_use_three_and_five_kilometre_nominal_ranges(self):
-        self.assertEqual(MODULE.profile_for_model("rocket_two_axis_pod_3"), ("small_uav", 3000.0))
-        self.assertEqual(MODULE.profile_for_model("rocket_aisheng_seeker_1"), ("small_uav", 3000.0))
-        self.assertEqual(MODULE.profile_for_model("rocket_jielian_a2416a_2"), ("small_uav", 3000.0))
+    def test_target_profiles_use_five_kilometre_nominal_ranges(self):
         self.assertEqual(MODULE.profile_for_model("xiaomotuo"), ("small_target", 5000.0))
         self.assertEqual(MODULE.profile_for_model("xiaobianfu"), ("small_target", 5000.0))
         self.assertEqual(MODULE.profile_for_model("xiaomotuo_4"), ("small_target", 5000.0))
@@ -54,8 +60,31 @@ class RadarManagerTest(unittest.TestCase):
         self.assertIsNone(MODULE.profile_for_model("xiaomotuo_5"))
         self.assertIsNone(MODULE.profile_for_model("terrain"))
 
-    def test_zhongke_mixed_aircraft_is_detectable(self):
-        self.assertEqual(MODULE.profile_for_model("rocket_zhongke_d80_3"), ("small_uav", 3000.0))
+    def test_friendly_aircraft_are_ignored_by_both_pose_sources(self):
+        manager = self.make_manager()
+        for name in FRIENDLY_MODELS:
+            with self.subTest(name=name):
+                manager.on_poses(SimpleNamespace(pose=[SimpleNamespace(
+                    name=name, position=SimpleNamespace(x=1000, y=0, z=100),
+                )]))
+                manager.on_target_pose(SimpleNamespace(data=f"POSE {name} 1000 0 100 35 0"))
+                self.assertNotIn(name, manager.observations)
+
+    def test_friendly_aircraft_do_not_create_or_coast_tracks(self):
+        manager = self.make_manager()
+        manager.observations = {
+            name: MODULE.Observation(1000, 0, 100) for name in FRIENDLY_MODELS
+        }
+        for index, name in enumerate(FRIENDLY_MODELS, start=1):
+            manager.tracks[name] = MODULE.Track(
+                index, hits=2, confidence=0.99,
+                last_measurement={"track_id": index, "state": "confirmed"},
+            )
+        for scan in range(1, 5):
+            packet, count = manager._build_scan(scan)
+            self.assertEqual(count, 0)
+            self.assertEqual(json.loads(packet)["tracks"], [])
+            self.assertEqual(manager.tracks, {})
 
     def test_zero_multiplier_removes_all_measurement_noise(self):
         manager = self.make_manager()
@@ -96,8 +125,11 @@ class RadarManagerTest(unittest.TestCase):
         manager = self.make_manager()
         manager.observations = {
             "xiaomotuo": MODULE.Observation(2000.0, 0.0, 100.0, -35.0, 0.0, 0.0, 1.0),
-            "rocket_two_axis_pod_1": MODULE.Observation(1000.0, 0.0, 100.0, 0.0, 10.0, 0.0, 1.0),
+            "xiaobianfu_2": MODULE.Observation(1000.0, 0.0, 100.0, 0.0, 10.0, 0.0, 1.0),
         }
+        manager.observations.update({
+            name: MODULE.Observation(500, 0, 100) for name in FRIENDLY_MODELS
+        })
         first, first_count = manager._build_scan(1.0)
         self.assertEqual(first_count, 0)
         second, second_count = manager._build_scan(2.0)
@@ -107,13 +139,16 @@ class RadarManagerTest(unittest.TestCase):
         self.assertEqual(payload["source"], "radar_center")
         self.assertEqual(len(payload["tracks"]), 2)
         self.assertNotIn("xiaomotuo", second.decode())
+        self.assertNotIn("xiaobianfu", second.decode())
         self.assertNotIn("rocket_two_axis_pod", second.decode())
+        self.assertEqual(set(manager.tracks), {"xiaomotuo", "xiaobianfu_2"})
         for track in payload["tracks"]:
             self.assertIn("track_id", track)
             self.assertIn("range_m", track)
             self.assertIn("radial_speed_m_s", track)
             self.assertIn("altitude_msl_m", track)
             self.assertEqual(track["state"], "confirmed")
+            self.assertEqual(track["classification"], "small_target")
 
     def test_target_outside_nominal_and_fade_zone_is_not_detected(self):
         manager = self.make_manager()
@@ -218,13 +253,11 @@ class RadarManagerTest(unittest.TestCase):
     def test_switching_target_ignores_late_pose_from_deleted_model(self):
         manager = self.make_manager()
         manager.observations["xiaobianfu"] = MODULE.Observation(1000, 0, 100)
-        manager.observations["rocket_zhongke_d80_3"] = MODULE.Observation(500, 0, 100)
         manager.on_target_status(type("Message", (), {"data": json.dumps({"state": "starting", "model": "xiaomotuo"})})())
         manager.on_target_pose(type("Message", (), {"data": "POSE xiaobianfu 2000 0 100 18 0"})())
         manager.on_target_pose(type("Message", (), {"data": "POSE xiaomotuo 1000 0 100 35 0"})())
         self.assertNotIn("xiaobianfu", manager.observations)
         self.assertIn("xiaomotuo", manager.observations)
-        self.assertIn("rocket_zhongke_d80_3", manager.observations)
 
     def test_group_status_keeps_each_active_target_and_removes_old_group(self):
         from types import SimpleNamespace

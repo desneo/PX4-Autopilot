@@ -15,6 +15,18 @@ import time
 
 WORLD = "scenario02_radar_test"
 PARTITION = f"scenario02_radar_test_{os.getpid()}"
+FRIENDLY_MODELS = (
+    "rocket_two_axis_pod_1", "rocket_aisheng_seeker_2",
+    "rocket_zhongke_d80_3", "rocket_jielian_a2416a_10",
+)
+FRIENDLY_SDF = "".join(f"""
+    <model name='{name}'>
+      <pose>1000 0 100 0 0 0</pose>
+      <link name='base_link'>
+        <inertial><mass>1</mass><inertia><ixx>1</ixx><iyy>1</iyy><izz>1</izz></inertia></inertial>
+      </link>
+    </model>
+""" for name in FRIENDLY_MODELS)
 
 
 WORLD_SDF = f"""<?xml version='1.0'?>
@@ -29,6 +41,7 @@ WORLD_SDF = f"""<?xml version='1.0'?>
         <inertial><mass>1</mass><inertia><ixx>1</ixx><iyy>1</iyy><izz>1</izz></inertia></inertial>
       </link>
     </model>
+    {FRIENDLY_SDF}
   </world>
 </sdf>
 """
@@ -101,7 +114,7 @@ def main() -> int:
                 packet, _address = receiver.recvfrom(65535)
                 payload = json.loads(packet)
                 packets.append(payload)
-                if payload.get("tracks"):
+                if sum(bool(value.get("tracks")) for value in packets) >= 4:
                     break
             if not packets or not packets[-1].get("tracks"):
                 raise RuntimeError("在超时前未收到已确认雷达航迹")
@@ -110,9 +123,14 @@ def main() -> int:
             assert value["type"] == "radar_tracks"
             assert value["source"] == "radar_center"
             assert "xiaomotuo" not in encoded
-            assert abs(value["tracks"][0]["range_m"] - 2000.0) < 100.0
+            assert sum(bool(payload.get("tracks")) for payload in packets) >= 4
+            for payload in packets:
+                assert len(payload["tracks"]) <= 1, "雷达输出包含己方飞机航迹"
+                for track in payload["tracks"]:
+                    assert track["classification"] == "small_target"
+                    assert abs(track["range_m"] - 2000.0) < 100.0
             print(json.dumps(value, ensure_ascii=False, indent=2))
-            print("雷达 Gazebo 冒烟测试通过")
+            print("雷达 Gazebo 冒烟测试通过：靶机正常输出，四种己方飞机均已过滤")
         finally:
             receiver.close()
             stop(manager)
