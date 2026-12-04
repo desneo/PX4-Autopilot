@@ -308,6 +308,9 @@ case "$AIRCRAFT_MODEL" in
 		BRIDGE_KIND=aisheng
 		PX4_UDP_BRIDGE=aisheng_udp_bridge
 		CONTROL_PORT_BASE=8001
+		if [[ -z ${GIMBAL_PYTHON:-} && -x "$ASSETS_ROOT/.venv-linux/bin/python" ]]; then
+			BRIDGE_PYTHON="$ASSETS_ROOT/.venv-linux/bin/python"
+		fi
 		;;
 	rocket_zhongke_d80)
 		MODEL_DIR="assembledmodels/rocket_zhongke_d80"
