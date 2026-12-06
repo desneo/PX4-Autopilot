@@ -88,12 +88,22 @@ elif name in ('python3','component-python'):
         source = sys.stdin.read()
         if 'import socket' not in source: sys.exit(0)
         class Probe:
-            def __init__(self, *values): self.values=values
+            def __init__(self, *values):
+                self.values=values
+                self.reuse_address=False
             def __enter__(self): return self
             def __exit__(self, *values): self.close()
-            def setsockopt(self, *values): pass
+            def setsockopt(self, level, option, value):
+                record('port_option', [self.values[1], level, option, value])
+                if (level, option) == (socket.SOL_SOCKET, socket.SO_REUSEADDR):
+                    self.reuse_address=bool(value)
             def bind(self, endpoint):
                 record('port_bind', list(endpoint))
+                time_wait_ports = os.environ.get('FIXTURE_TIME_WAIT_PORTS', '').split(',')
+                if self.values[1] == socket.SOCK_STREAM and str(endpoint[1]) in time_wait_ports:
+                    record('port_time_wait', [endpoint[1]])
+                    if not self.reuse_address:
+                        raise OSError('测试 TCP 端口处于 TIME_WAIT')
                 if str(endpoint[1]) == os.environ.get('FIXTURE_OCCUPIED_PORT'):
                     raise OSError('测试端口已被使用')
             def close(self): record('port_close', [])
@@ -558,14 +568,36 @@ class UnifiedLauncherTests(unittest.TestCase):
         self.assertFalse(self.calls('kill'))
         self.assertFalse(self.calls('setsid'))
 
+    def test_tcp_time_wait_allows_two_aircraft_and_closes_every_probe(self):
+        cases = ((MODELS[1], (8001, 8002, 8554, 8555)),
+                 (MODELS[2], (8566, 8567)),
+                 (MODELS[3], (8554, 8555)))
+        for model, ports in cases:
+            with self.subTest(model=model):
+                (self.root/'started').unlink(missing_ok=True)
+                (self.root/'calls.jsonl').unlink(missing_ok=True)
+                env = dict(self.env, FIXTURE_TIME_WAIT_PORTS=','.join(map(str, ports)))
+                result = self.run_script(argv=['--aircraft-model', model, '-n', '2'], env=env)
+                self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
+                self.assertEqual([row['argv'][0] for row in self.calls('port_time_wait')],
+                                 list(ports))
+                self.assertEqual(len(self.calls('port_bind')), len(self.calls('port_close')))
+                self.assertTrue(self.calls('setsid'))
+                # UDP 端口保持独占检查，不能启用地址复用。
+                self.assertFalse(any(row['argv'][0] == 2 for row in self.calls('port_option')))
+
     def test_occupied_port_rejects_before_start_and_closes_every_probe(self):
-        for port in ('8881','9001'):
-            with self.subTest(port=port):
+        cases = ((MODELS[2], '8881', 'UDP'), (MODELS[2], '9001', 'UDP'),
+                 (MODELS[1], '8001', 'TCP'), (MODELS[1], '8002', 'TCP'),
+                 (MODELS[1], '8555', 'TCP'), (MODELS[2], '8567', 'TCP'),
+                 (MODELS[3], '8555', 'TCP'), (MODELS[3], '8002', 'UDP'))
+        for model, port, protocol in cases:
+            with self.subTest(model=model, port=port, protocol=protocol):
                 (self.root/'calls.jsonl').unlink(missing_ok=True)
                 env = dict(self.env,FIXTURE_OCCUPIED_PORT=port)
-                result = self.run_script(argv=['--aircraft-model',MODELS[2],'-n','2'],env=env)
+                result = self.run_script(argv=['--aircraft-model',model,'-n','2'],env=env)
                 self.assertEqual(result.returncode,1,result.stdout+result.stderr)
-                self.assertIn(port,result.stdout+result.stderr)
+                self.assertIn(f'{protocol} 端口 {port} 已被使用', result.stderr)
                 self.assertEqual(len(self.calls('port_bind')),len(self.calls('port_close')))
                 self.assertFalse(self.calls('setsid'))
                 self.assertFalse(self.calls('kill'))

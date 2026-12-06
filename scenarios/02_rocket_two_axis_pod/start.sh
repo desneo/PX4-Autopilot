@@ -502,6 +502,9 @@ try:
         sock = socket.socket(socket.AF_INET, sock_kind)
         sockets.append(sock)
         try:
+            if sock_kind == socket.SOCK_STREAM:
+                # 允许复用处于 TIME_WAIT 的地址，避免停止后立即重启被误判为端口占用。
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             sock.bind(("0.0.0.0", port))
         except OSError as error:
             protocol = "UDP" if sock_kind == socket.SOCK_DGRAM else "TCP"
