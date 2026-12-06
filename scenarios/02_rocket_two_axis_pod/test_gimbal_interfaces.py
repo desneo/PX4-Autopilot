@@ -23,7 +23,7 @@ AISHENG_FIELDS = {'track_status', 'pitch_angle', 'yaw_angle', 'pitch_misalignmen
 LIMITS = {"yaw": (-60., 60.), "pitch": (-80., 30.)}
 BALL_CENTER = (.015, 0., .056)
 SENSOR_OFFSET = .0237
-AIRCRAFT_MODELS = ('rocket_two_axis_pod', 'rocket_aisheng_seeker')
+AIRCRAFT_MODELS = ('rocket_two_axis_pod', 'rocket_aisheng_d75')
 
 
 def detect_aircraft_model(world_file, count):
@@ -276,13 +276,13 @@ def runtime_model_check(world_file, count):
 
 def run_aisheng_interfaces(args, control_ports=None):
     """复用实际地面站收发和转发代码，验证当前二进制遥测到完整 JSON 链路。"""
-    model_root = args.assets_root.resolve()/'models/gimbals/aisheng-ASD-2-075-DD0'
+    model_root = args.assets_root.resolve()/'models/gimbals/aisheng-D75'
     sys.path.insert(0, str(model_root))
     spec = importlib.util.spec_from_file_location('aisheng_gcs_validation', model_root/'ground_station/main.py')
     gcs = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(gcs)
     schema = aisheng_schema(Path(__file__).resolve().parents[2]/'msg/DytAishengTelemetry.msg')
-    report = dict(passed=False, aircraft_model='rocket_aisheng_seeker', aircraft=[])
+    report = dict(passed=False, aircraft_model='rocket_aisheng_d75', aircraft=[])
     clients = []
     try:
         for index in range(args.n):
@@ -342,7 +342,7 @@ def main():
     if not 1 <= args.n <= 10:
         parser.error('-n 必须为1～10')
     aircraft_model = detect_aircraft_model(args.runtime_dir/'world.sdf', args.n)
-    if aircraft_model == 'rocket_aisheng_seeker':
+    if aircraft_model == 'rocket_aisheng_d75':
         return run_aisheng_interfaces(args)
     runtime_model_check(args.runtime_dir/'world.sdf', args.n)
     sys.path.insert(0, str(args.assets_root.resolve()/'models/gimbals/two_axis_pod/ground_station'))

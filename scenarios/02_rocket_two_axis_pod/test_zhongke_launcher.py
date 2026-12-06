@@ -15,7 +15,7 @@ import xml.etree.ElementTree as ET
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parents[1].parent / 'px4-gazebo-assets'
 WORLD = 'geo_32_217857_119_105878'
-MODELS = ('rocket_two_axis_pod', 'rocket_aisheng_seeker', 'rocket_zhongke_d80',
+MODELS = ('rocket_two_axis_pod', 'rocket_aisheng_d75', 'rocket_zhongke_d80',
           'rocket_jielian_a2416a')
 
 # 所有外部进程、端口检测及 kill 均被截获；shell 分支、参数和清理流程保持真实。
@@ -151,7 +151,7 @@ class UnifiedLauncherTests(unittest.TestCase):
             self.touch(self.assets/f'assembledmodels/{model}/tools/generate_dynamic_model.py')
         for model in ('xiaomotuo','xiaobianfu'):
             self.touch(self.assets/f'models/vehicles/{model}/model.sdf')
-        for component in ('two_axis_pod','aisheng-ASD-2-075-DD0','zhongke-d80'):
+        for component in ('two_axis_pod','aisheng-D75','zhongke-d80'):
             base = self.assets/f'models/gimbals/{component}'
             for file in ('controller/CMakeLists.txt','controller/service/gimbal_bridge.py',
                          'controller/service/rtsp_relay.py',
@@ -410,7 +410,7 @@ class UnifiedLauncherTests(unittest.TestCase):
                 ports = [r['argv'][1] for r in self.calls('port_bind')]
                 self.assertIn(port, ports)
                 table = self.runtime.joinpath('interfaces.tsv').read_text()
-                if model == 'rocket_aisheng_seeker':
+                if model == 'rocket_aisheng_d75':
                     self.assertIn('\tcontrol_tcp\t', table.splitlines()[0])
                 configs = list(self.runtime.rglob('*.ini'))
                 if model == MODELS[3]:

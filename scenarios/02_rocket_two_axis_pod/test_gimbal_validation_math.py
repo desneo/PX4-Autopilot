@@ -189,7 +189,7 @@ class AircraftInterfaceValidationTest(unittest.TestCase):
     def test_rejects_mixed_missing_and_ambiguous_aircraft(self):
         with tempfile.TemporaryDirectory() as directory:
             for models in (['rocket_two_axis_pod_1'],
-                           ['rocket_two_axis_pod_1', 'rocket_aisheng_seeker_2'],
+                           ['rocket_two_axis_pod_1', 'rocket_aisheng_d75_2'],
                            [f'{name}_{i}' for name in check.AIRCRAFT_MODELS for i in (1, 2)]):
                 world = self.world(directory, models)
                 with self.subTest(models=models), self.assertRaisesRegex(ValueError, '唯一组合机型'):

@@ -194,21 +194,21 @@ class PrepareWorldTest(unittest.TestCase):
         source, _ = self.add_terrain_tile()
         output = self.root / "run" / "world.sdf"
         MODULE.prepare(
-            source, output, [(1, self.make_model(1, "rocket_aisheng_seeker"))],
-            model_basename="rocket_aisheng_seeker")
+            source, output, [(1, self.make_model(1, "rocket_aisheng_d75"))],
+            model_basename="rocket_aisheng_d75")
         world = ET.parse(output).getroot().find("world")
-        self.assertIsNotNone(world.find("model[@name='rocket_aisheng_seeker_1']"))
+        self.assertIsNotNone(world.find("model[@name='rocket_aisheng_d75_1']"))
         self.assertIsNotNone(world.find("model[@name='POD_LOCATION_MARKER_1']"))
         monitor = world.find("plugin[@name='scenario02::CollisionMonitor']")
-        self.assertEqual(monitor.findtext("aircraft_prefix"), "rocket_aisheng_seeker_")
+        self.assertEqual(monitor.findtext("aircraft_prefix"), "rocket_aisheng_d75_")
         plugin = world.find(
-            "model[@name='rocket_aisheng_seeker_1']/"
+            "model[@name='rocket_aisheng_d75_1']/"
             "plugin[@name='two_axis::GimbalController']"
         )
         self.assertEqual(plugin.findtext("tracking_backend"), "sim_truth")
         self.assertEqual(
             [item.text for item in plugin.findall("sim_truth_target_name")],
-            ["rocket_aisheng_seeker_1", *MODULE.SIM_TRUTH_DYNAMIC_TARGETS])
+            ["rocket_aisheng_d75_1", *MODULE.SIM_TRUTH_DYNAMIC_TARGETS])
 
     def test_jielian_strapdown_targets_and_gui_prefix_follow_selected_model(self):
         output = self.root / "run" / "world.sdf"

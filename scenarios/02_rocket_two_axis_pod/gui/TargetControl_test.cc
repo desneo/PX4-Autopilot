@@ -32,7 +32,7 @@ void TargetControlTest::FollowsConfiguredAircraft_data()
   QTest::addColumn<int>("aircraftCount");
   QTest::addColumn<QString>("aircraftPrefix");
   QTest::newRow("single-default-model") << 1 << QString("rocket_two_axis_pod_");
-  QTest::newRow("single-aisheng-model") << 1 << QString("rocket_aisheng_seeker_");
+  QTest::newRow("single-aisheng-model") << 1 << QString("rocket_aisheng_d75_");
   QTest::newRow("single-zhongke-model") << 1 << QString("rocket_zhongke_d80_");
   QTest::newRow("single-jielian-model") << 1 << QString("rocket_jielian_a2416a_");
   QTest::newRow("multiple-configured-model") << 2 << QString("rocket_zhongke_d80_");

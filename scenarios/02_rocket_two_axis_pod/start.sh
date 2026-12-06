@@ -45,7 +45,7 @@ usage() {
       --tracking-backend TYPE
                            单目标跟踪后端：sim_truth（默认）或 csrt；中科和A2416A仅支持 sim_truth
       --aircraft-model NAME
-                           组合飞机模型：rocket_two_axis_pod（默认）、rocket_aisheng_seeker、
+                           组合飞机模型：rocket_two_axis_pod（默认）、rocket_aisheng_d75、
                            rocket_zhongke_d80 或 rocket_jielian_a2416a
       --flight-vibration PROFILE
                            悬停抖动配置：off（默认）或 afly5（实飞日志拟合）
@@ -196,9 +196,9 @@ if [[ $TRACKING_BACKEND != sim_truth && $TRACKING_BACKEND != csrt ]]; then
 	echo "ERROR: --tracking-backend 只接受 sim_truth 或 csrt" >&2
 	exit 2
 fi
-if [[ $AIRCRAFT_MODEL != rocket_two_axis_pod && $AIRCRAFT_MODEL != rocket_aisheng_seeker \
+if [[ $AIRCRAFT_MODEL != rocket_two_axis_pod && $AIRCRAFT_MODEL != rocket_aisheng_d75 \
 	&& $AIRCRAFT_MODEL != rocket_zhongke_d80 && $AIRCRAFT_MODEL != rocket_jielian_a2416a ]]; then
-	echo "ERROR: --aircraft-model 只接受 rocket_two_axis_pod、rocket_aisheng_seeker、rocket_zhongke_d80 或 rocket_jielian_a2416a" >&2
+	echo "ERROR: --aircraft-model 只接受 rocket_two_axis_pod、rocket_aisheng_d75、rocket_zhongke_d80 或 rocket_jielian_a2416a" >&2
 	exit 2
 fi
 if [[ ($AIRCRAFT_MODEL == rocket_zhongke_d80 || $AIRCRAFT_MODEL == rocket_jielian_a2416a) \
@@ -240,7 +240,7 @@ if pgrep -f '[/]build/px4_sitl[^/]*/bin/px4' >/dev/null \
 	|| pgrep -f '(^|[ /])gz sim([ ]|$)' >/dev/null \
 	|| pgrep -f '[g]imbal_bridge[.]py' >/dev/null \
 	|| pgrep -f '[z]hongke-d80/controller/service/rtsp_relay[.]py' >/dev/null \
-	|| pgrep -f '[a]isheng-ASD-2-075-DD0/gateway/(main|video_worker|rtsp_server)[.]py' >/dev/null \
+	|| pgrep -f '[a]isheng-D75/gateway/(main|video_worker|rtsp_server)[.]py' >/dev/null \
 	|| pgrep -f '[j]ielian-A2416A/(gateway/main|video/rtsp_server)[.]py' >/dev/null \
 	|| pgrep -f '[c]ollision_manager[.]py.*--aircraft-count' >/dev/null \
 	|| pgrep -f '[t]arget_manager[.]py.*--world geo_32_217857_119_105878' >/dev/null \
@@ -301,9 +301,9 @@ case "$AIRCRAFT_MODEL" in
 		PX4_UDP_BRIDGE=dyt_udp_bridge
 		CONTROL_PORT_BASE=8770
 		;;
-	rocket_aisheng_seeker)
-		MODEL_DIR="assembledmodels/rocket_aisheng_seeker"
-		CONTROLLER_DIR="${ASSETS_ROOT}/models/gimbals/aisheng-ASD-2-075-DD0/controller"
+	rocket_aisheng_d75)
+		MODEL_DIR="assembledmodels/rocket_aisheng_d75"
+		CONTROLLER_DIR="${ASSETS_ROOT}/models/gimbals/aisheng-D75/controller"
 		BRIDGE_SERVICE=""
 		BRIDGE_KIND=aisheng
 		PX4_UDP_BRIDGE=aisheng_udp_bridge
@@ -354,9 +354,9 @@ if [[ $BRIDGE_KIND == two_axis || $BRIDGE_KIND == zhongke ]]; then
 	fi
 elif [[ $BRIDGE_KIND == aisheng ]]; then
 	required+=(
-		"$ASSETS_ROOT/models/gimbals/aisheng-ASD-2-075-DD0/gateway/main.py"
-		"$ASSETS_ROOT/models/gimbals/aisheng-ASD-2-075-DD0/ground_station/main.py"
-		"$ASSETS_ROOT/models/gimbals/aisheng-ASD-2-075-DD0/common/protocol.py"
+		"$ASSETS_ROOT/models/gimbals/aisheng-D75/gateway/main.py"
+		"$ASSETS_ROOT/models/gimbals/aisheng-D75/ground_station/main.py"
+		"$ASSETS_ROOT/models/gimbals/aisheng-D75/common/protocol.py"
 	)
 else
 	required+=(
@@ -760,7 +760,7 @@ for ((i = 0; i < COUNT; i++)); do
 	elif [[ $BRIDGE_KIND == aisheng ]]; then
 		video_port=$((7001 + i))
 		rtsp_port=$((8554 + i))
-		rtsp_url="rtsp://${ADVERTISE_HOST}:${rtsp_port}/aisheng_seeker"
+		rtsp_url="rtsp://${ADVERTISE_HOST}:${rtsp_port}/aisheng_d75"
 	else
 		video_port=$((7001 + i))
 		rtsp_port=$((8554 + i))
@@ -813,13 +813,13 @@ for ((i = 0; i < COUNT; i++)); do
 			GZ_SIM_RESOURCE_PATH="$RESOURCE_PATH" GZ_SIM_SYSTEM_PLUGIN_PATH="$SYSTEM_PLUGIN_PATH"
 			GZ_SIM_SERVER_CONFIG_PATH="$SERVER_CONFIG_PATH"
 			"$BRIDGE_PYTHON" -u \
-			"$ASSETS_ROOT/models/gimbals/aisheng-ASD-2-075-DD0/gateway/main.py"
+			"$ASSETS_ROOT/models/gimbals/aisheng-D75/gateway/main.py"
 			--control-host 0.0.0.0 --control-port "$udp_port"
 			--topic-prefix "$topic_prefix"
 			--image-topic "$topic_prefix/image"
 			--tele-image-topic "$topic_prefix/image_tele"
 			--video --video-port "$video_port"
-			--rtsp-port "$rtsp_port" --rtsp-mount /aisheng_seeker
+			--rtsp-port "$rtsp_port" --rtsp-mount /aisheng_d75
 			--verbose)
 	else
 		bridge_command=(env GZ_PARTITION="$PARTITION" GZ_IP=127.0.0.1
@@ -898,7 +898,7 @@ for ((i = 0; i < COUNT; i++)); do
 		echo "  导引头视频：    ${rtsp_url}（广角/长焦共用）"
 		printf '  地面站 command: '
 		printf '%q ' "$BRIDGE_PYTHON" \
-			"$ASSETS_ROOT/models/gimbals/aisheng-ASD-2-075-DD0/ground_station/main.py" \
+			"$ASSETS_ROOT/models/gimbals/aisheng-D75/ground_station/main.py" \
 			--host "$ADVERTISE_HOST" --control-port "$udp_port" \
 			--forward-host "$ADVERTISE_HOST" --forward-port "$json_forward_port" \
 			--binary-forward-host "$ADVERTISE_HOST" --binary-forward-port "$dyt_udp_port" \

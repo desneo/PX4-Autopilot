@@ -1,6 +1,6 @@
 # 场景 02：火箭穿越机与两轴吊仓/艾晟/中科D80/A2416A
 
-在资产仓的 `geo_32_217857_119_105878` world 中启动火箭穿越机与顶部组合模型。`--aircraft-model` 选择 `rocket_two_axis_pod`（默认，两轴吊仓）、`rocket_aisheng_seeker`（艾晟导引头）、`rocket_zhongke_d80`（中科D80）或 `rocket_jielian_a2416a`（A2416A捷联导引头）。所有飞机使用同一个 world，默认启动一架、不开启 Gazebo GUI，启动后保持待命，不自动解锁或飞行。
+在资产仓的 `geo_32_217857_119_105878` world 中启动火箭穿越机与顶部组合模型。`--aircraft-model` 选择 `rocket_two_axis_pod`（默认，两轴吊仓）、`rocket_aisheng_d75`（艾晟导引头）、`rocket_zhongke_d80`（中科D80）或 `rocket_jielian_a2416a`（A2416A捷联导引头）。所有飞机使用同一个 world，默认启动一架、不开启 Gazebo GUI，启动后保持待命，不自动解锁或飞行。
 
 两轴吊仓与艾晟两种组合模型总长均为 `590 mm`、质量 `5.00 kg`。每次启动从资产仓原生模型生成运行副本，继承质量、惯量、动力配置，以及装配生成器派生的重心参考、控制分配和 IMU/GPS 位置参数。
 
@@ -13,7 +13,7 @@
 bash scenarios/02_rocket_two_axis_pod/start.sh
 
 # 切换为火箭机 + 艾晟导引头组合模型
-bash scenarios/02_rocket_two_axis_pod/start.sh --aircraft-model rocket_aisheng_seeker
+bash scenarios/02_rocket_two_axis_pod/start.sh --aircraft-model rocket_aisheng_d75
 
 # 两架中科D80，打开 Gazebo GUI
 bash scenarios/02_rocket_two_axis_pod/start.sh --aircraft-model rocket_zhongke_d80 --gui -n 2
@@ -51,7 +51,7 @@ bash scenarios/02_rocket_two_axis_pod/start.sh -n 2 \
 bash scenarios/02_rocket_two_axis_pod/stop.sh
 ```
 
-`-n` 支持 1～10，默认为 1。飞机在 world 中按 5 米间隔排列，首机平面位置为 ENU `(5.25,5) m`，后续飞机从该偏移按网格展开；格点避开当前地形三角面的对角共边，使尾底位于单一平面内。`--aircraft-model` 默认 `rocket_two_axis_pod`，可选 `rocket_aisheng_seeker`、`rocket_zhongke_d80` 或 `rocket_jielian_a2416a`；四个机型使用相同的 world、PX4 飞行接口和 `/uav_<id>/pod` 话题前缀，但各自使用独立的生成器、控制器、网关和地面站。
+`-n` 支持 1～10，默认为 1。飞机在 world 中按 5 米间隔排列，首机平面位置为 ENU `(5.25,5) m`，后续飞机从该偏移按网格展开；格点避开当前地形三角面的对角共边，使尾底位于单一平面内。`--aircraft-model` 默认 `rocket_two_axis_pod`，可选 `rocket_aisheng_d75`、`rocket_zhongke_d80` 或 `rocket_jielian_a2416a`；四个机型使用相同的 world、PX4 飞行接口和 `/uav_<id>/pod` 话题前缀，但各自使用独立的生成器、控制器、网关和地面站。
 
 吊仓/导引头单目标跟踪默认使用 `sim_truth`，用于优先验证后续导引算法；两轴吊仓或艾晟只有显式指定 `--tracking-backend csrt` 才使用 CSRT 图像跟踪；中科和A2416A仅支持 `sim_truth`，指定 `csrt` 会在启动前报错。`sim_truth` 的自动锁定从视野中选择最靠近画面中心的飞机，手动框选只在选框内的飞机中选择；锁定后绑定该 Gazebo 实体，不因多目标交叉而自动换锁。可锁定候选包含本场景全部所选机型的 `<aircraft-model>_<id>` 普通飞机，以及运行时动态出现的 `xiaomotuo` 和 `xiaobianfu`，不将地形或标志物当作候选。
 
@@ -159,7 +159,7 @@ world 中心固定放置一套无碰撞体的雷达外观，天线相位中心�
 - 标称距离内、满足视线和俯仰条件时稳定检出；标称距离外10%的过渡区按距离衰减，之后不检出；
 - 使用资产地形瓦片高度近似低空地形遮挡，并叠加随距离增大的距离/角度误差、径向速度误差以及 `120～200 ms` 的处理延迟抖动；
 - 连续两帧命中后确认航迹，短时丢失最多保持三帧；随机种子固定，便于重复验证；默认不生成虚警；
-- 雷达过滤全部己方 PX4 飞机，包括 `rocket_two_axis_pod_*`、`rocket_aisheng_seeker_*`、`rocket_zhongke_d80_*` 和 `rocket_jielian_a2416a_*`，不为它们建立或发送航迹。靶机输出只有稳定 `track_id` 和统一目标类别，不包含 Gazebo 模型名、飞机编号或敌我属性。
+- 雷达过滤全部己方 PX4 飞机，包括 `rocket_two_axis_pod_*`、`rocket_aisheng_d75_*`、`rocket_zhongke_d80_*` 和 `rocket_jielian_a2416a_*`，不为它们建立或发送航迹。靶机输出只有稳定 `track_id` 和统一目标类别，不包含 Gazebo 模型名、飞机编号或敌我属性。
 
 雷达航迹频率输入框下面会显示 `1.0～2.0 Hz` 范围。点击“停止雷达”后立即停止扫描和 UDP 输出，但 world 中的雷达外观保留。
 
@@ -320,7 +320,7 @@ PX4 与靶机碰撞后，PX4 关闭全部电机，靶机冻结在碰撞位置，
 - PX4 导引头遥测 UDP：`9000 + i - 1`；两轴接收 JSON，艾晟、捷联和中科接收原始二进制帧；
 - 厂家地面站 JSON 默认外发 UDP：`9100 + i - 1`，场景不启动该端口的接收端；
 - `rocket_two_axis_pod`：指令/遥测 UDP `8770 + i - 1`，共享 RTSP 端口 `8555`，视频路径 `/two_axis_pod_i`；
-- `rocket_aisheng_seeker`：指令/遥测共用 TCP `8001 + i - 1`（网关作为服务端监听，客户端主动建连即推送遥测，与真实导引头一致），RTSP `rtsp://主机:(8554+i-1)/aisheng_seeker`（广角/长焦共用）；
+- `rocket_aisheng_d75`：指令/遥测共用 TCP `8001 + i - 1`（网关作为服务端监听，客户端主动建连即推送遥测，与真实导引头一致），RTSP `rtsp://主机:(8554+i-1)/aisheng_d75`（广角/长焦共用）；
 - `rocket_zhongke_d80`：指令/遥测共用 UDP `8880 + i - 1`，RTSP `rtsp://主机:(8566+i-1)/zhongke_d80_i`；
 - `rocket_jielian_a2416a`：指令/遥测共用 UDP `8001 + i - 1`，104字节原始遥测帧发送到飞控 UDP `9000 + i - 1`，H.264 RTSP `rtsp://主机:(8554+i-1)/jielian_a2416a`；
 - Gazebo 话题：`/uav_i/pod/*`。
@@ -336,17 +336,17 @@ PX4 与靶机碰撞后，PX4 关闭全部电机，靶机冻结在碰撞位置，
        rtsp://192.168.1.56:8555/two_axis_pod_2
 ```
 
-`--aircraft-model rocket_aisheng_seeker` 时：
+`--aircraft-model rocket_aisheng_d75` 时：
 
 ```text
 飞机1：指令/遥测 tcp://192.168.1.56:8001
        艾晟原始帧 udp://192.168.1.56:9000
        JSON外发 udp://192.168.1.56:9100
-       RTSP rtsp://192.168.1.56:8554/aisheng_seeker
+       RTSP rtsp://192.168.1.56:8554/aisheng_d75
 飞机2：指令/遥测 udp://192.168.1.56:8002
        艾晟原始帧 udp://192.168.1.56:9001
        JSON外发 udp://192.168.1.56:9101
-       RTSP rtsp://192.168.1.56:8555/aisheng_seeker
+       RTSP rtsp://192.168.1.56:8555/aisheng_d75
 ```
 
 02 场景为每个 PX4 SITL 实例启动一个遥测桥：两轴使用 `dyt_udp_bridge` 接收 JSON；艾晟和A2416A复用 `aisheng_udp_bridge` 接收 `55 AA 68`、104字节原始帧；中科使用 `zhongke_udp_bridge` 接收 `EE 16`、32字节原始帧。PX4只监听 `9000+i`，不监听厂家JSON的 `9100+i`。`interfaces.tsv` 对两轴保留 `dyt_udp`，厂家机型记录 `aisheng_binary_udp` 或 `zhongke_binary_udp`，并另列 `json_forward_udp`。
@@ -355,7 +355,7 @@ PX4 与靶机碰撞后，PX4 关闭全部电机，靶机冻结在碰撞位置，
 
 吊仓/导引头网关、地面站与视频处理功能由资产仓提供，场景负责逐机启动网关并配置接口。`rocket_two_axis_pod` 打印的地面站命令调用资产仓 `run.sh`，由启动器选择并检查地面站 Python 环境；使用 `--decoder nvdec` 硬解，以及 `--no-manage-bridge` 连接场景已启动的网关，关闭地面站窗口不会停止场景网关。
 
-`rocket_aisheng_seeker` 地面站保留“发送艾晟报文”JSON输出，`--forward-host/--forward-port` 预置为 `9100+i`；新的“发送二进制报文”逐字节转发已校验原始帧，`--binary-forward-host/--binary-forward-port` 预置为PX4的 `9000+i`。两路独立且可同时开启，启动时均关闭；正常测试中机载自动转发与地面站备用二进制转发只启用一个来源。
+`rocket_aisheng_d75` 地面站保留“发送艾晟报文”JSON输出，`--forward-host/--forward-port` 预置为 `9100+i`；新的“发送二进制报文”逐字节转发已校验原始帧，`--binary-forward-host/--binary-forward-port` 预置为PX4的 `9000+i`。两路独立且可同时开启，启动时均关闭；正常测试中机载自动转发与地面站备用二进制转发只启用一个来源。
 
 艾晟完整 JSON 使用 `msg/DytAishengTelemetry.msg` 的 37 个字段，保留四个目标槽位；它只用于地面站外发，不进入 PX4 SITL。PX4 直接校验104字节原始帧并发布 `dyt_aisheng_telemetry`。
 
@@ -426,7 +426,7 @@ GZ_PARTITION=px4_scenario_02_rocket_two_axis_pod GZ_IP=127.0.0.1 \
   scenarios/02_rocket_two_axis_pod/test_gimbal_interfaces.py -n 2
 ```
 
-接口测试需要资产仓已配置的地面站 Python 环境。`rocket_two_axis_pod` 分支验证双轴转动、逐机控制隔离、四端限位和独立光学/轴心真值，结束时回零，执行期间不要同时人工控制吊仓。`rocket_aisheng_seeker` 分支通过对应控制端口在同一 socket 收到连续二进制遥测，再执行地面站“发送艾晟报文”的实际发送路径，通过临时回环端口核对完整 JSON 字段和四目标数组；该分支不操纵导引头、不向 PX4 注入测试遥测。两轴视频身份与帧表绑定可复用资产仓的 `scenarios/geographic_rocket_two_axis_pod/check_rtsp_binding.py`，分别指定各机 ID、UDP 端口和输出目录；该工具只读取遥测与视频。
+接口测试需要资产仓已配置的地面站 Python 环境。`rocket_two_axis_pod` 分支验证双轴转动、逐机控制隔离、四端限位和独立光学/轴心真值，结束时回零，执行期间不要同时人工控制吊仓。`rocket_aisheng_d75` 分支通过对应控制端口在同一 socket 收到连续二进制遥测，再执行地面站“发送艾晟报文”的实际发送路径，通过临时回环端口核对完整 JSON 字段和四目标数组；该分支不操纵导引头、不向 PX4 注入测试遥测。两轴视频身份与帧表绑定可复用资产仓的 `scenarios/geographic_rocket_two_axis_pod/check_rtsp_binding.py`，分别指定各机 ID、UDP 端口和输出目录；该工具只读取遥测与视频。
 
 启动场景后，可使用原生 MAVSDK 通过 `14580+i` 依次控制飞机完成 20 米见方的闭合航线，并验证实际水平位移、爬升、航线完成、返航和落地。场景以 `--wind-speed 10 --wind-direction 0` 等参数启动时，同一测试用于确认火箭机在该恒定风况下仍能完成航线、RTL、落地和解除解锁；现有通过条件不增加横向偏差或无风/有风性能对比阈值：
 
