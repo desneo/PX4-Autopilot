@@ -193,13 +193,19 @@ class TerrainMap:
         return maximum
 
 
-def validate_config(payload: dict, terrain: TerrainMap) -> TargetConfig:
+def validate_config(
+    payload: dict, terrain: TerrainMap, *, stationary: bool = False,
+) -> TargetConfig:
     model = str(payload.get("model", ""))
     if model not in MODEL_RULES:
         raise ValueError("靶机型号必须选择小摩托或小蝙蝠")
     mode = payload.get("mode", "center_pass")
     if mode not in ("center_pass", "continuous"):
         raise ValueError("靶机模式只支持 center_pass 或 continuous")
+    if stationary:
+        if mode != "center_pass":
+            raise ValueError("定点悬停必须使用 center_pass 模式或省略 mode")
+        payload = {"speed": 0.0, **payload}
     fields = ("speed", "altitude", "latitude", "longitude", "heading") if mode == "continuous" else (
         "speed", "altitude", "distance",
     )
@@ -213,7 +219,9 @@ def validate_config(payload: dict, terrain: TerrainMap) -> TargetConfig:
         raise ValueError("速度、海拔高度及航迹参数必须是有限数值")
     speed, altitude = values[:2]
     minimum_speed, maximum_speed = MODEL_RULES[model]["speed"]
-    if not minimum_speed <= speed <= maximum_speed:
+    if stationary and speed != 0.0:
+        raise ValueError("定点悬停速度必须为 0，或省略 speed")
+    if not stationary and not minimum_speed <= speed <= maximum_speed:
         raise ValueError(
             f"{MODEL_RULES[model]['display']}巡航速度必须在 "
             f"{minimum_speed:g}～{maximum_speed:g} m/s"
@@ -240,13 +248,13 @@ def validate_config(payload: dict, terrain: TerrainMap) -> TargetConfig:
     endpoint = -500.0 * unit[0], -500.0 * unit[1]
     minimum_altitude = (
         terrain.origin_elevation
-        + terrain.maximum_route_height(source, endpoint)
+        + terrain.maximum_route_height(source, source if stationary else endpoint)
         + 30.0
     )
     if altitude < minimum_altitude:
         raise ValueError(
             f"海拔高度至少应为 {minimum_altitude:.1f} m，"
-            "以高出整段航线最高地形30米"
+            + ("以高出悬停点地形30米" if stationary else "以高出整段航线最高地形30米")
         )
     return TargetConfig(model, speed, altitude, distance, direction)
 
@@ -268,6 +276,11 @@ def _group_path_points(config: TargetGroupConfig, lateral_offset: float) -> list
     """生成地形净空检查点，横向偏移始终相对当前航迹切线。"""
     start_x, start_y = config.source_xy
     yaw = math.radians(90.0 - config.heading)
+    if config.trajectory == "stationary":
+        return [(
+            start_x - math.sin(yaw) * lateral_offset,
+            start_y + math.cos(yaw) * lateral_offset,
+        )]
     if config.trajectory == "circle":
         turn = -1.0 if config.clockwise else 1.0
         center_x = start_x - turn * math.sin(yaw) * config.radius
@@ -336,15 +349,16 @@ def validate_group_config(
     trajectory = {"center_pass": "line", "straight": "line"}.get(
         trajectory, trajectory,
     )
-    if trajectory not in {"line", "continuous", "circle", "sine"}:
-        raise ValueError("轨迹类型必须选择直线、持续直飞、圆形或正弦")
+    if trajectory not in {"line", "continuous", "circle", "sine", "stationary"}:
+        raise ValueError("轨迹类型必须选择直线、持续直飞、圆形、正弦或定点悬停")
     formation_enabled = payload.get("formation_enabled", count > 1)
     if not isinstance(formation_enabled, bool):
         raise ValueError("编队开关必须是布尔值")
     if count > 1 and not formation_enabled:
         raise ValueError("多架靶机必须启用编队，避免靶机在同一位置重叠")
 
-    base = validate_config(payload, terrain)
+    stationary = trajectory == "stationary"
+    base = validate_config(payload, terrain, stationary=stationary)
     lateral_spacing = _finite_number(
         payload, "lateral_spacing", "横向间距",
     ) if count > 1 else 0.0
@@ -395,15 +409,18 @@ def validate_group_config(
         lateral_offset = index * lateral_spacing
         altitude = base.altitude + index * altitude_step
         points = _group_path_points(group, lateral_offset)
-        maximum_height = max(
-            terrain.maximum_route_height(first, second)
-            for first, second in zip(points, points[1:])
-        )
+        if stationary:
+            maximum_height = terrain.maximum_route_height(points[0], points[0])
+        else:
+            maximum_height = max(
+                terrain.maximum_route_height(first, second)
+                for first, second in zip(points, points[1:])
+            )
         minimum_altitude = terrain.origin_elevation + maximum_height + 30.0
         if altitude < minimum_altitude:
             raise ValueError(
                 f"第 {index + 1} 架靶机海拔至少应为 {minimum_altitude:.1f} m，"
-                "以高出整段航线最高地形30米"
+                + ("以高出悬停点地形30米" if stationary else "以高出整段航线最高地形30米")
             )
         source = points[0]
         entity_name = base.model if index == 0 else f"{base.model}_{index + 1}"
@@ -932,7 +949,8 @@ class TargetGroupSession:
         self._status(
             "running",
             f"{self.config.count} 架{MODEL_RULES[self.config.model]['display']}"
-            f"正在按{self.config.trajectory}轨迹飞行",
+            + ("正在定点悬停" if self.config.trajectory == "stationary"
+               else f"正在按{self.config.trajectory}轨迹飞行"),
         )
         endpoint_reported = False
         while not self.stop_event.wait(0.05):

@@ -25,7 +25,7 @@ class TargetTrajectory final : public gz::sim::System,
                                public gz::sim::ISystemConfigure,
                                public gz::sim::ISystemPreUpdate
 {
-  enum class Trajectory {Line, Continuous, Circle, Sine};
+  enum class Trajectory {Line, Continuous, Circle, Sine, Stationary};
 
   struct GroupConfig
   {
@@ -166,7 +166,10 @@ private:
   static bool Valid(const GroupConfig &_group)
   {
     if (_group.models.empty() || _group.models.size() > 4 ||
-        !Finite(_group) || _group.speed <= 0.0)
+        !Finite(_group))
+      return false;
+    if (_group.trajectory == Trajectory::Stationary ?
+        _group.speed != 0.0 : _group.speed <= 0.0)
       return false;
     std::unordered_set<std::string> names;
     for (const auto &model : _group.models)
@@ -194,6 +197,8 @@ private:
       _trajectory = Trajectory::Circle;
     else if (_value == "sine")
       _trajectory = Trajectory::Sine;
+    else if (_value == "stationary")
+      _trajectory = Trajectory::Stationary;
     else
       return false;
     return true;
@@ -377,6 +382,8 @@ private:
 
   void Advance(double _dt)
   {
+    if (this->current.trajectory == Trajectory::Stationary)
+      return;
     const double dx = this->current.endX - this->current.startX;
     const double dy = this->current.endY - this->current.startY;
     const double length = std::hypot(dx, dy);

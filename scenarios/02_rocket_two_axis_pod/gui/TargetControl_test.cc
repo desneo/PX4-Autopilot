@@ -322,6 +322,73 @@ void TargetControlTest::PublishesStartAndReceivesStatus()
   QCOMPARE(groupObject.value("altitude_step").toDouble(), 10.0);
   QVERIFY(!groupObject.contains(QStringLiteral("amplitude")));
 
+  // 通过实际 QML 按钮验证两种机型的全部轨迹和悬停切换。
+  auto *trajectory = plugin.PluginItem()->findChild<QQuickItem *>("trajectoryCombo");
+  auto *speedField = plugin.PluginItem()->findChild<QQuickItem *>("speedField");
+  auto *direction = plugin.PluginItem()->findChild<QQuickItem *>("directionCombo");
+  auto *distanceLabel = plugin.PluginItem()->findChild<QQuickItem *>("distanceLabel");
+  auto *directionLabel = plugin.PluginItem()->findChild<QQuickItem *>("directionLabel");
+  auto *startButton = plugin.PluginItem()->findChild<QQuickItem *>("startTargetButton");
+  QVERIFY(trajectory && speedField && direction && distanceLabel && directionLabel && startButton);
+  QCOMPARE(trajectory->property("count").toInt(), 5);
+  plugin.PluginItem()->setProperty("targetCollapsed", false);
+  const QStringList trajectories{"center_pass", "continuous", "circle", "sine", "stationary"};
+  for (int modelIndex : {1, 2})
+  {
+    targetModel->setProperty("currentIndex", modelIndex);
+    const QString cruiseSpeed = modelIndex == 1 ? QStringLiteral("40") : QStringLiteral("20");
+    speedField->setProperty("text", cruiseSpeed);
+    for (int trajectoryIndex = 0; trajectoryIndex < trajectories.size(); ++trajectoryIndex)
+    {
+      trajectory->setProperty("currentIndex", trajectoryIndex);
+      const bool stationary = trajectoryIndex == 4;
+      QTRY_COMPARE(speedField->property("visible").toBool(), !stationary);
+      QTRY_COMPARE(speedRange->property("visible").toBool(), !stationary);
+      QCOMPARE(speedField->property("text").toString(), cruiseSpeed);
+      if (stationary)
+      {
+        QCOMPARE(distanceLabel->property("text").toString(),
+            QStringLiteral("悬停距离（距地图中心，m）"));
+        QCOMPARE(directionLabel->property("text").toString(), QStringLiteral("悬停方位"));
+        direction->setProperty("currentIndex", 1);
+        QCOMPARE(direction->property("currentText").toString(), QStringLiteral("东北45°"));
+      }
+      plugin.busy = false;
+      command.clear();
+      QVERIFY(QMetaObject::invokeMethod(startButton, "clicked"));
+      QTRY_VERIFY_WITH_TIMEOUT(!command.isEmpty(), 2000);
+      const auto request = QJsonDocument::fromJson(command.toUtf8()).object();
+      QCOMPARE(request.value("trajectory").toString(), trajectories[trajectoryIndex]);
+      QCOMPARE(request.value("model").toString(),
+          modelIndex == 1 ? QStringLiteral("xiaomotuo") : QStringLiteral("xiaobianfu"));
+      QCOMPARE(request.value("speed").toDouble(), stationary ? 0.0 : cruiseSpeed.toDouble());
+      if (stationary)
+        QCOMPARE(request.value("direction").toString(), QStringLiteral("northeast_45"));
+    }
+    trajectory->setProperty("currentIndex", 0);
+    QTRY_VERIFY(speedField->property("visible").toBool());
+    QCOMPARE(speedField->property("text").toString(), cruiseSpeed);
+    QCOMPARE(distanceLabel->property("text").toString(), QStringLiteral("来源距离（m）"));
+  }
+
+  // 隐藏的巡航速度不参与悬停校验，切回运动轨迹后仍须校验。
+  speedField->setProperty("text", QStringLiteral("0"));
+  trajectory->setProperty("currentIndex", 4);
+  plugin.busy = false;
+  command.clear();
+  QVERIFY(QMetaObject::invokeMethod(startButton, "clicked"));
+  QTRY_VERIFY_WITH_TIMEOUT(!command.isEmpty(), 2000);
+  QCOMPARE(QJsonDocument::fromJson(command.toUtf8()).object().value("speed").toDouble(), 0.0);
+  trajectory->setProperty("currentIndex", 0);
+  plugin.busy = false;
+  command.clear();
+  QVERIFY(QMetaObject::invokeMethod(startButton, "clicked"));
+  QVERIFY(command.isEmpty());
+  auto *validation = plugin.PluginItem()->findChild<QQuickItem *>("validationMessage");
+  QVERIFY(validation);
+  QVERIFY(validation->property("text").toString().contains(QStringLiteral("巡航速度")));
+  speedField->setProperty("text", QStringLiteral("18"));
+
   plugin.StartRadar(1.5, "192.168.1.41:7790");
   QTRY_VERIFY_WITH_TIMEOUT(!radarCommand.isEmpty(), 2000);
   const auto radarObject = QJsonDocument::fromJson(

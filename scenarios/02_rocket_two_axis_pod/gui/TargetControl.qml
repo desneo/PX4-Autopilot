@@ -37,6 +37,7 @@ Item {
     if (trajectoryBox.currentIndex === 1) return "continuous"
     if (trajectoryBox.currentIndex === 2) return "circle"
     if (trajectoryBox.currentIndex === 3) return "sine"
+    if (trajectoryBox.currentIndex === 4) return "stationary"
     return "center_pass"
   }
   function targetDisplayName(model) {
@@ -104,7 +105,8 @@ Item {
     if (targetModel.currentIndex === 0)
       return "请先选择小摩托或小蝙蝠"
     var speed = Number(speedField.text)
-    if (!isFinite(speed) || speed < root.speedMinimum() || speed > root.speedMaximum())
+    if (root.selectedTrajectory() !== "stationary" &&
+        (!isFinite(speed) || speed < root.speedMinimum() || speed > root.speedMaximum()))
       return "巡航速度必须在 " + root.speedMinimum() + "～" + root.speedMaximum() + " m/s"
     var altitude = Number(altitudeField.text)
     if (!isFinite(altitude))
@@ -485,7 +487,7 @@ Item {
               id: trajectoryBox
               objectName: "trajectoryCombo"
               Layout.fillWidth: true
-              model: ["直线穿越", "持续直飞", "圆形盘旋", "正弦摆动"]
+              model: ["直线穿越", "持续直飞", "圆形盘旋", "正弦摆动", "定点悬停"]
               onCurrentIndexChanged: targetError.text = ""
             }
           }
@@ -495,15 +497,23 @@ Item {
             columnSpacing: 8
             rowSpacing: 5
             Layout.fillWidth: true
-            Label { text: "巡航速度（m/s）"; color: "#202124" }
+            Label {
+              text: "巡航速度（m/s）"; color: "#202124"
+              visible: root.selectedTrajectory() !== "stationary"
+            }
             TextField {
               id: speedField; objectName: "speedField"; Layout.fillWidth: true
+              visible: root.selectedTrajectory() !== "stationary"
               text: "35"; selectByMouse: true
               validator: DoubleValidator { bottom: 0; top: 1000; decimals: 2 }
             }
-            Label { text: "速度范围"; color: "#202124" }
+            Label {
+              text: "速度范围"; color: "#202124"
+              visible: root.selectedTrajectory() !== "stationary"
+            }
             Label {
               objectName: "speedRangeLabel"
+              visible: root.selectedTrajectory() !== "stationary"
               text: root.speedMinimum() + "～" + root.speedMaximum() + " m/s"
               color: "#607d8b"
             }
@@ -513,7 +523,14 @@ Item {
               text: TargetControl.defaultAltitudeM.toFixed(2); selectByMouse: true
               validator: DoubleValidator { bottom: -500; top: 10000; decimals: 3 }
             }
-            Label { text: "来源距离（m）"; color: "#202124" }
+            Label {
+              objectName: "distanceLabel"
+              text: root.selectedTrajectory() === "stationary" ?
+                    "悬停距离（距地图中心，m）" : "来源距离（m）"
+              color: "#202124"
+              Layout.maximumWidth: 155
+              wrapMode: Text.WordWrap
+            }
             TextField {
               id: distanceField; objectName: "distanceField"; Layout.fillWidth: true
               text: "2000"; selectByMouse: true
@@ -521,10 +538,15 @@ Item {
             }
             Label { text: "距离范围"; color: "#202124" }
             Label { objectName: "distanceRangeLabel"; text: "100～10000 m"; color: "#607d8b" }
-            Label { text: "来源方向"; color: "#202124" }
+            Label {
+              objectName: "directionLabel"
+              text: root.selectedTrajectory() === "stationary" ? "悬停方位" : "来源方向"
+              color: "#202124"
+            }
             ComboBox {
               id: directionBox; objectName: "directionCombo"; Layout.fillWidth: true
-              model: ["从东向西", "从东北45度"]
+              model: root.selectedTrajectory() === "stationary" ?
+                     ["东侧", "东北45°"] : ["从东向西", "从东北45度"]
             }
             Label {
               text: "盘旋半径（m）"
@@ -629,7 +651,8 @@ Item {
                 if (error.length === 0) {
                   TargetControl.StartTargetGroup(
                     root.selectedModel(), targetCountBox.currentIndex + 1,
-                    root.selectedTrajectory(), Number(speedField.text),
+                    root.selectedTrajectory(),
+                    root.selectedTrajectory() === "stationary" ? 0 : Number(speedField.text),
                     Number(altitudeField.text), Number(distanceField.text),
                     directionBox.currentIndex === 0 ? "east_west" : "northeast_45",
                     Number(radiusField.text), circleDirectionBox.currentIndex === 0,

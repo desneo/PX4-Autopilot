@@ -68,6 +68,95 @@ class TargetManagerTest(unittest.TestCase):
         value.update(changes)
         return value
 
+    def stationary_payload(self, **changes):
+        value = self.payload(trajectory="stationary", distance=500)
+        del value["speed"]
+        value.update(changes)
+        return value
+
+    def test_stationary_models_directions_and_formation_geometry(self):
+        for model in MODULE.MODEL_RULES:
+            for direction in MODULE.DIRECTIONS:
+                for count in (1, 4):
+                    with self.subTest(model=model, direction=direction, count=count):
+                        config = MODULE.validate_group_config(self.stationary_payload(
+                            model=model, direction=direction, count=count,
+                            lateral_spacing=30, altitude_step=5,
+                        ), FakeTerrain())
+                        self.assertEqual(config.speed, 0)
+                        self.assertAlmostEqual(math.hypot(*config.source_xy), 500)
+                        for index, member in enumerate(config.members):
+                            offset = tuple(member.source_xy[axis] - config.source_xy[axis]
+                                           for axis in (0, 1))
+                            self.assertAlmostEqual(offset[0], -math.sin(member.yaw) * index * 30)
+                            self.assertAlmostEqual(offset[1], math.cos(member.yaw) * index * 30)
+                            self.assertEqual(member.altitude, config.altitude + index * 5)
+                            self.assertEqual(member.system_id, 200 + index)
+                            self.assertEqual(member.model_name, model if index == 0 else f"{model}_{index + 1}")
+                            # 基准机机头朝向中心；编队成员保持相同朝向。
+                            self.assertAlmostEqual(
+                                math.cos(member.yaw) * config.source_xy[0]
+                                + math.sin(member.yaw) * config.source_xy[1], -500,
+                            )
+
+    def test_stationary_speed_and_distance_validation(self):
+        for speed in (0, 0.0):
+            self.assertEqual(MODULE.validate_group_config(
+                self.stationary_payload(speed=speed), FakeTerrain(),
+            ).speed, 0)
+        for speed in (1, -1, 35, True, False, None, "bad", math.nan, math.inf):
+            with self.subTest(speed=speed), self.assertRaises(ValueError):
+                MODULE.validate_group_config(self.stationary_payload(speed=speed), FakeTerrain())
+        for distance in (100, 10000):
+            self.assertEqual(MODULE.validate_group_config(
+                self.stationary_payload(distance=distance), FakeTerrain(),
+            ).distance, distance)
+        for field, value in (("distance", 99), ("distance", 10001),
+                             ("distance", True), ("distance", math.nan),
+                             ("altitude", math.inf), ("direction", "bad"),
+                             ("mode", "continuous")):
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                MODULE.validate_group_config(self.stationary_payload(**{field: value}), FakeTerrain())
+        for trajectory in ("line", "continuous", "circle", "sine"):
+            with self.subTest(trajectory=trajectory), self.assertRaises(ValueError):
+                MODULE.validate_group_config(self.group_payload(trajectory=trajectory, speed=0), FakeTerrain())
+
+    def test_stationary_checks_only_member_points_and_clearance(self):
+        terrain = MODULE.TerrainMap.__new__(MODULE.TerrainMap)
+        terrain.origin_elevation = FakeTerrain.origin_elevation
+        # 只有悬停点附近有地形覆盖，通向中心的航线不在地图内。
+        terrain.tiles = [{"center_enu_m": [500, 0], "size_m": [20, 20], "terrain_z_max_m": 2}]
+        minimum_altitude = terrain.origin_elevation + 32
+        MODULE.validate_group_config(self.stationary_payload(altitude=minimum_altitude), terrain)
+        with self.assertRaisesRegex(ValueError, "悬停点地形30米"):
+            MODULE.validate_group_config(self.stationary_payload(altitude=minimum_altitude - .01), terrain)
+        with self.assertRaisesRegex(ValueError, "超出地形范围"):
+            MODULE.validate_group_config(self.stationary_payload(
+                count=2, lateral_spacing=30, altitude_step=0,
+            ), terrain)
+        terrain.tiles.append({"center_enu_m": [500, -30], "size_m": [20, 20], "terrain_z_max_m": 100})
+        with self.assertRaisesRegex(ValueError, "第 2 架.*"):
+            MODULE.validate_group_config(self.stationary_payload(
+                count=2, lateral_spacing=30, altitude_step=0,
+            ), terrain)
+
+    def test_stationary_qgc_reports_zero_velocity_and_fixed_position(self):
+        config = MODULE.validate_group_config(self.stationary_payload(), FakeTerrain()).members[0]
+        with mock.patch.object(MODULE.socket, "socket") as socket, mock.patch.object(
+            MODULE.time, "monotonic", side_effect=(100.0, 100.0, 101.0),
+        ):
+            proxy = MODULE.MavlinkTargetProxy(("127.0.0.1", 14550), 200)
+            for _ in range(2):
+                proxy.update(config, (500, 0, 100, 0, False),
+                             FakeTerrain.center_latitude, FakeTerrain.center_longitude,
+                             FakeTerrain.origin_elevation)
+        positions = [struct.unpack("<IiiiihhhH", call.args[0][10:-2])
+                     for call in socket.return_value.sendto.call_args_list if call.args[0][7] == 33]
+        self.assertEqual(len(positions), 2)
+        self.assertEqual(positions[0][1:], positions[1][1:])
+        self.assertEqual(positions[0][5:8], (0, 0, 0))
+        self.assertEqual(positions[0][-1], 27000)
+
     def test_group_config_assigns_unique_names_sysids_and_offsets(self):
         config = MODULE.validate_group_config(self.group_payload(), FakeTerrain(), 200)
         self.assertEqual(config.count, 4)

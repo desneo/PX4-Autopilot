@@ -11,6 +11,7 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <unordered_map>
 
 #include <gz/msgs/stringmsg.pb.h>
 #include <gz/sim/Server.hh>
@@ -122,6 +123,8 @@ public:
       return;
     std::lock_guard<std::mutex> guard(this->mutex);
     this->latest = value;
+    this->members[value.model] = value;
+    ++this->counts[value.model];
   }
 
   bool WaitFor(const std::function<bool(const Status &)> &predicate)
@@ -140,9 +143,37 @@ public:
     return false;
   }
 
+  std::size_t Count(const std::string &model)
+  {
+    std::lock_guard<std::mutex> guard(this->mutex);
+    return this->counts[model];
+  }
+
+  bool WaitForMember(const std::string &model,
+                     const std::function<bool(const Status &)> &predicate,
+                     std::size_t afterCount = 0)
+  {
+    const auto deadline = std::chrono::steady_clock::now() +
+        std::chrono::seconds(5);
+    while (std::chrono::steady_clock::now() < deadline)
+    {
+      {
+        std::lock_guard<std::mutex> guard(this->mutex);
+        const auto member = this->members.find(model);
+        if (member != this->members.end() && this->counts[model] > afterCount &&
+            predicate(member->second))
+          return true;
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    return false;
+  }
+
 private:
   std::mutex mutex;
   Status latest;
+  std::unordered_map<std::string, Status> members;
+  std::unordered_map<std::string, std::size_t> counts;
 };
 
 void Run()
@@ -418,6 +449,112 @@ void Run()
   step(10);
   Near((observation->pose.Pos() - stoppedGroup.Pos()).Length(), 0.0,
       "STOP_ALL 后基准机仍在移动");
+
+  // 定点悬停保持初始朝向和编队偏移，不把零速度误报为航迹完成。
+  const std::string stationary =
+      "START_GROUP stationary 2 500 -200 120 -500 0 0 0.713 0 0 40 -5 target target_2";
+  send(stationary);
+  step(2);
+  const auto stationaryLeader = observation->pose;
+  const auto stationaryMember = observation->secondPose;
+  const auto stationaryNose = observation->nose;
+  const auto stationaryTail = observation->tail;
+  const double stationaryTime = observation->simTime;
+  Near(stationaryLeader.X(), 500.0, "悬停起点 X 错误");
+  Near(stationaryLeader.Y(), -200.0, "悬停起点 Y 错误");
+  Near(stationaryLeader.Z(), 120.0, "悬停高度错误");
+  Near(stationaryLeader.Rot().Yaw(), yaw, "悬停朝向错误");
+  Near(stationaryMember.X(), 500.0 - 40.0 * std::sin(yaw),
+      "悬停编队横向 X 偏移错误");
+  Near(stationaryMember.Y(), -200.0 + 40.0 * std::cos(yaw),
+      "悬停编队横向 Y 偏移错误");
+  Near(stationaryMember.Z(), 115.0, "悬停编队高度差错误");
+  auto stationaryStatus = [](const Status &value)
+  {
+    return value.speed == 0.0 && value.done == 0 &&
+        std::abs(value.yaw - 0.713) < 1e-9;
+  };
+  for (const std::string model : {"target", "target_2"})
+    Require(status.WaitForMember(model, stationaryStatus),
+        "悬停 POSE 未持续报告零速运行状态：" + model);
+  const auto stationaryLeaderCount = status.Count("target");
+  const auto stationaryMemberCount = status.Count("target_2");
+  step(310);
+  Require(observation->simTime - stationaryTime >= 30.0,
+      "悬停检验未推进至少30秒仿真时间");
+  auto sameStationaryPoses = [&]
+  {
+    Near((observation->pose.Pos() - stationaryLeader.Pos()).Length(), 0.0,
+        "悬停基准机位置发生漂移");
+    Near((observation->secondPose.Pos() - stationaryMember.Pos()).Length(), 0.0,
+        "悬停编队成员位置发生漂移");
+    Near(observation->pose.Rot().Yaw(), stationaryLeader.Rot().Yaw(),
+        "悬停基准机朝向改变");
+    Near(observation->secondPose.Rot().Yaw(), stationaryMember.Rot().Yaw(),
+        "悬停编队成员朝向改变");
+    SameVisualPoints(*observation, stationaryNose, stationaryTail,
+        "悬停机头和机尾没有保持原位");
+  };
+  sameStationaryPoses();
+  Require(status.WaitForMember("target", stationaryStatus,
+      stationaryLeaderCount + 1), "悬停基准机停止发布 POSE");
+  Require(status.WaitForMember("target_2", stationaryStatus,
+      stationaryMemberCount + 1), "悬停编队成员停止发布 POSE");
+
+  // 重发启动、暂停和恢复都不能改变悬停姿态。
+  send(stationary);
+  step(10);
+  const double stationaryPauseTime = observation->simTime;
+  step(100, true);
+  Near(observation->simTime, stationaryPauseTime, "悬停暂停时仿真时间推进");
+  sameStationaryPoses();
+  step(20);
+  sameStationaryPoses();
+
+  // 只有 stationary 接受零速，并且 stationary 不能接受非零速度。
+  for (const std::string command : {
+      "START target 999 999 999 1000 999 0 0",
+      "START_CONTINUOUS target 999 999 999 0 0",
+      "START_GROUP line 1 999 999 999 1000 999 0 0 0 0 0 0 target",
+      "START_GROUP continuous 1 999 999 999 0 0 0 0 0 0 0 0 target",
+      "START_GROUP circle 1 999 999 999 0 0 0 0 50 1 0 0 target",
+      "START_GROUP sine 1 999 999 999 1000 999 0 0 20 100 0 0 target",
+      "START_GROUP stationary 1 999 999 999 0 0 1 0 0 0 0 0 target",
+      "START_GROUP stationary 1 999 999 999 0 0 -1 0 0 0 0 0 target"})
+  {
+    send(command);
+    step(2);
+    sameStationaryPoses();
+  }
+
+  // 碰撞冻结只改变对应成员状态，其他悬停成员仍持续运行。
+  send("FREEZE target_2");
+  step(10);
+  sameStationaryPoses();
+  Require(status.WaitForMember("target_2", [](const Status &value)
+      { return value.speed == 0.0 && value.done == 1; }),
+      "悬停成员冻结状态错误");
+  Require(status.WaitForMember("target", stationaryStatus),
+      "冻结成员导致悬停基准机停止");
+  send("STOP target_2");
+  step(10);
+  std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  const auto stoppedStationaryMemberCount = status.Count("target_2");
+  const auto runningStationaryLeaderCount = status.Count("target");
+  step(20);
+  Require(status.WaitForMember("target", stationaryStatus,
+      runningStationaryLeaderCount), "停止成员导致悬停基准机停止发布状态");
+  Require(status.Count("target_2") == stoppedStationaryMemberCount,
+      "已停止的悬停成员仍在发布 POSE");
+  send("STOP_ALL");
+  step(10);
+  std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  const auto stoppedStationaryLeaderCount = status.Count("target");
+  step(20);
+  std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  Require(status.Count("target") == stoppedStationaryLeaderCount,
+      "停止全部悬停靶机后仍在发布 POSE");
+  sameStationaryPoses();
 }
 }  // namespace
 
@@ -426,7 +563,7 @@ int main()
   try
   {
     Run();
-    std::cout << "连续航迹与有限航迹 Gazebo 集成测试通过\n";
+    std::cout << "运动航迹与定点悬停 Gazebo 集成测试通过\n";
     return EXIT_SUCCESS;
   }
   catch (const std::exception &error)
