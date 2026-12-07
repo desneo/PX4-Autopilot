@@ -3,5 +3,5 @@ menuconfig MODULES_SIMULATION_AISHENG_UDP_BRIDGE
 	default n
 	depends on PLATFORM_POSIX
 	---help---
-		在 SITL 中通过 UDP 接收并校验 104 字节 aisheng-D75 / A2416A 原始遥测。
+		在 SITL 中通过 UDP 接收并校验 104 字节 aisheng-d75 / A2416A 原始遥测。
 		两轴导引头继续使用独立的 dyt_udp_bridge。

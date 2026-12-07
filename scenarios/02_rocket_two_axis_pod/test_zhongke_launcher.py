@@ -151,7 +151,7 @@ class UnifiedLauncherTests(unittest.TestCase):
             self.touch(self.assets/f'assembledmodels/{model}/tools/generate_dynamic_model.py')
         for model in ('xiaomotuo','xiaobianfu'):
             self.touch(self.assets/f'models/vehicles/{model}/model.sdf')
-        for component in ('two_axis_pod','aisheng-D75','zhongke-d80'):
+        for component in ('two_axis_pod','aisheng-d75','zhongke-d80'):
             base = self.assets/f'models/gimbals/{component}'
             for file in ('controller/CMakeLists.txt','controller/service/gimbal_bridge.py',
                          'controller/service/rtsp_relay.py',

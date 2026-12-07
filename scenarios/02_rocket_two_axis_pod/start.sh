@@ -240,7 +240,7 @@ if pgrep -f '[/]build/px4_sitl[^/]*/bin/px4' >/dev/null \
 	|| pgrep -f '(^|[ /])gz sim([ ]|$)' >/dev/null \
 	|| pgrep -f '[g]imbal_bridge[.]py' >/dev/null \
 	|| pgrep -f '[z]hongke-d80/controller/service/rtsp_relay[.]py' >/dev/null \
-	|| pgrep -f '[a]isheng-D75/gateway/(main|video_worker|rtsp_server)[.]py' >/dev/null \
+	|| pgrep -f '[a]isheng-d75/gateway/(main|video_worker|rtsp_server)[.]py' >/dev/null \
 	|| pgrep -f '[j]ielian-A2416A/(gateway/main|video/rtsp_server)[.]py' >/dev/null \
 	|| pgrep -f '[c]ollision_manager[.]py.*--aircraft-count' >/dev/null \
 	|| pgrep -f '[t]arget_manager[.]py.*--world geo_32_217857_119_105878' >/dev/null \
@@ -303,7 +303,7 @@ case "$AIRCRAFT_MODEL" in
 		;;
 	rocket_aisheng_d75)
 		MODEL_DIR="assembledmodels/rocket_aisheng_d75"
-		CONTROLLER_DIR="${ASSETS_ROOT}/models/gimbals/aisheng-D75/controller"
+		CONTROLLER_DIR="${ASSETS_ROOT}/models/gimbals/aisheng-d75/controller"
 		BRIDGE_SERVICE=""
 		BRIDGE_KIND=aisheng
 		PX4_UDP_BRIDGE=aisheng_udp_bridge
@@ -354,9 +354,9 @@ if [[ $BRIDGE_KIND == two_axis || $BRIDGE_KIND == zhongke ]]; then
 	fi
 elif [[ $BRIDGE_KIND == aisheng ]]; then
 	required+=(
-		"$ASSETS_ROOT/models/gimbals/aisheng-D75/gateway/main.py"
-		"$ASSETS_ROOT/models/gimbals/aisheng-D75/ground_station/main.py"
-		"$ASSETS_ROOT/models/gimbals/aisheng-D75/common/protocol.py"
+		"$ASSETS_ROOT/models/gimbals/aisheng-d75/gateway/main.py"
+		"$ASSETS_ROOT/models/gimbals/aisheng-d75/ground_station/main.py"
+		"$ASSETS_ROOT/models/gimbals/aisheng-d75/common/protocol.py"
 	)
 else
 	required+=(
@@ -813,7 +813,7 @@ for ((i = 0; i < COUNT; i++)); do
 			GZ_SIM_RESOURCE_PATH="$RESOURCE_PATH" GZ_SIM_SYSTEM_PLUGIN_PATH="$SYSTEM_PLUGIN_PATH"
 			GZ_SIM_SERVER_CONFIG_PATH="$SERVER_CONFIG_PATH"
 			"$BRIDGE_PYTHON" -u \
-			"$ASSETS_ROOT/models/gimbals/aisheng-D75/gateway/main.py"
+			"$ASSETS_ROOT/models/gimbals/aisheng-d75/gateway/main.py"
 			--control-host 0.0.0.0 --control-port "$udp_port"
 			--topic-prefix "$topic_prefix"
 			--image-topic "$topic_prefix/image"
@@ -898,7 +898,7 @@ for ((i = 0; i < COUNT; i++)); do
 		echo "  导引头视频：    ${rtsp_url}（广角/长焦共用）"
 		printf '  地面站 command: '
 		printf '%q ' "$BRIDGE_PYTHON" \
-			"$ASSETS_ROOT/models/gimbals/aisheng-D75/ground_station/main.py" \
+			"$ASSETS_ROOT/models/gimbals/aisheng-d75/ground_station/main.py" \
 			--host "$ADVERTISE_HOST" --control-port "$udp_port" \
 			--forward-host "$ADVERTISE_HOST" --forward-port "$json_forward_port" \
 			--binary-forward-host "$ADVERTISE_HOST" --binary-forward-port "$dyt_udp_port" \

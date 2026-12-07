@@ -276,7 +276,7 @@ def runtime_model_check(world_file, count):
 
 def run_aisheng_interfaces(args, control_ports=None):
     """复用实际地面站收发和转发代码，验证当前二进制遥测到完整 JSON 链路。"""
-    model_root = args.assets_root.resolve()/'models/gimbals/aisheng-D75'
+    model_root = args.assets_root.resolve()/'models/gimbals/aisheng-d75'
     sys.path.insert(0, str(model_root))
     spec = importlib.util.spec_from_file_location('aisheng_gcs_validation', model_root/'ground_station/main.py')
     gcs = importlib.util.module_from_spec(spec)
