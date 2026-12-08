@@ -17,7 +17,7 @@ PX4 / CJ / Gazebo 代码范围与分支基线
   scenarios/02_rocket_two_axis_pod/start.sh
     场景启动、四种组合选择、多机生成、PX4与吊舱进程生命周期。
     当前允许资产main，或PX4与资产均为simulink-sim；离线不获取远程提交。
-    后续动力学模式、进程和时钟协调的入口在此范围。
+    已提供默认false的--simulink；true分派至未就绪安全入口，正式进程和时钟协调待接入。
   scenarios/02_rocket_two_axis_pod/prepare_world.py
     场景风、地形高度、初始位姿、模型内联、碰撞及吊舱配置。
     后续可选CJ驱动的安装与原载机动力学插件选择在此范围。
@@ -72,6 +72,8 @@ PX4 / CJ / Gazebo 代码范围与分支基线
     命令方式，原始探针不作为运动学基座入口。
   Tools/simulation/simulink_cj/kinematic/：独立运动学基座实现。完整实现文件
     见运动学基座文件清单.txt；构建、状态契约、运行和验收见该目录README.txt。
+  Tools/simulation/simulink_cj/runtime/：正式模式入口。当前仅安全占位，true启停均明确拒绝；
+    缺省/false继续旧路径，正式CJ运行能力尚未接通。见runtime/README.txt。
   Tools/simulation/simulink_cj/evidence/：已固化试验报告、原始数据和源快照。
   外部文件导入映射.json逐文件记录来源SHA256、目标、初始复制SHA256或排除原因。
   缓存、旧编译库、锁文件和重复交付ZIP不导入；原件仍保留在原路径。
@@ -90,7 +92,7 @@ PX4 / CJ / Gazebo 代码范围与分支基线
   原分支提交保持不变，但同一个checkout的文件、build、runtime和端口并非
     天然隔离。现有正式start/stop仍为共享规则，不能与主场景并行调用。
   运动学基座验证继续采用独立夹具，不停止或控制正在运行的主场景。
-  正式新增启动参数及默认/false模式回归尚未实现。
+  正式--simulink开关与安全占位入口已实现；true尚不启动或停止任何正式CJ进程。
 
 七、完整文件核对入口
   代码基线总索引.json：两个仓库精确提交、tree、子模块、外部来源根。
@@ -106,8 +108,8 @@ PX4 / CJ / Gazebo 代码范围与分支基线
   工作区.ini：工作分支、代码基线及当前入口。
 
 八、当前验证结论
-  场景启动分支兼容回归31项通过；分支检查工具11项通过。
+  场景启动/开关保护回归38项通过、无跳过；分支检查工具已有11项通过。
   仓内当前生成代码可独立重建.so；两组Normal/Linux对照及零风数值回归均75/75通过。
   运动学基座已有后端、状态桥、driver、独立CJ进程和隔离场景入口。
   当前验收结果和数据路径见kinematic目录的验收结果.txt。
-  真实PX4 UDP联调、正式启动参数和完整主场景飞行回归尚未执行。
+  正式开关已提供，真实PX4 UDP联调和完整主场景飞行回归尚未执行。

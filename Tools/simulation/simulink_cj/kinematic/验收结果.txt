@@ -78,6 +78,6 @@
   实时CJ实测采用D75固定名义CG；其他载荷需核对参考点外参后再验证CJ输出。
   wind/terrain来自参考输入文件；Gazebo风矢量及地形实时查询尚未接入。
   PX4四电机编号映射、传感器反馈、UDP及PX4参与的锁步闭环尚未联调。
-  正式新增启动布尔参数尚未接入；本实现不进入默认启动流程。
+  正式入口已提供默认false的--simulink及true未就绪占位；CJ能力仍不进入默认启动流程。
   支持暂停/恢复；world reset/倒带需要重建独立运行。
   不扩大GUI验收，剩余正式接入步骤见scenarios/02_rocket_two_axis_pod/docs/simulink-sim/正式场景接入计划.txt。

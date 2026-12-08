@@ -7,6 +7,10 @@ CJ / Simulink 集成目录
   该检查只核对分支及记录版本，允许开发期有未提交修改。
   私有 ACCELERATION 运动学基座与独立验证入口已实现，见 kinematic/README.txt。
   CJ 独立进程可按Gazebo请求逐步调用.so；PX4 UDP飞控闭环尚未接通。
+  正式场景 start/stop 已提供 --simulink true|false 开关，省略为 false。
+  true 当前只进入“正式链路尚未就绪”的占位入口并以 1 退出，不能启动完整仿真。
+  启动占位不查 CJ 库、不启动或清理；停止占位不读 PID、不发信号。
+  参数规则、默认全局停止语义及支持边界见 runtime/README.txt。
   GUI范围已收口，正式接入待实施方案见scenarios/02_rocket_two_axis_pod/docs/simulink-sim/正式场景接入计划.txt。
 
 目录及入口
@@ -27,6 +31,7 @@ CJ / Simulink 集成目录
     不依赖正在运行场景或 /tmp 中的生成模型。
   kinematic/：私有物理后端、状态桥、driver 与独立场景验证。
     构建、CSV/CJ进程输入、GUI定位及物理边界见kinematic/README.txt。
+  runtime/：正式场景开关的独立占位入口，尚未接通 UDP 或启动正式 CJ 链路。
   evidence/：G3 原始数据、报告、源快照，以及集成验证清单。
   inventory_project.py：重新生成完整仓库、子模块和外部来源清单。
 
@@ -43,8 +48,10 @@ CJ / Simulink 集成目录
   它们不复用旧 /home/aeroarx/lyh/CJ_G2_Results 或 CJ_G3_Results 的构建目录。
   G3 吊舱插件使用专属构建目录，不覆盖资产仓源目录内的 controller/build。
   既有 evidence 和数值基准不覆盖，新运行使用新名称及独立 partition。
-  Git 分支不隔离端口、正在运行的进程或系统库；正式场景 start/stop 目前
+  Git 分支不隔离端口、正在运行的进程或系统库；正式场景省略开关或指定 false
     仍使用原共享运行目录与全局进程规则，不用于并行启动隔离试验。
+  无参数 stop.sh 及 --simulink false 仍执行原有全局停止，不能用作 CJ 定向停止。
+  --simulink true 的停止入口尚未具备进程登记及定向停止能力，只报未就绪。
   不修改或替换系统安装的 Gazebo/DART 库，不停止现有主场景。
 
 MATLAB 工作方式

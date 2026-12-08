@@ -17,6 +17,9 @@ ASSETS = HERE.parents[1].parent / 'px4-gazebo-assets'
 WORLD = 'geo_32_217857_119_105878'
 MODELS = ('rocket_two_axis_pod', 'rocket_aisheng_d75', 'rocket_zhongke_d80',
           'rocket_jielian_a2416a')
+RUNTIME_ENTRIES = HERE.parents[1] / 'Tools/simulation/simulink_cj/runtime'
+PASSTHROUGH_TOOLS = ('dirname', 'realpath', 'find', 'rm', 'mkdir', 'cat', 'sort')
+LEGACY_BASELINE = '883925eba2'
 
 # 所有外部进程、端口检测及 kill 均被截获；shell 分支、参数和清理流程保持真实。
 TOOL = r'''import json, os, pathlib, sys, time, types
@@ -31,6 +34,18 @@ def record(tool, argv):
            'system_plugin_path':os.environ.get('GZ_SIM_SYSTEM_PLUGIN_PATH')}
     with log.open('a') as stream:
         stream.write(json.dumps(row, ensure_ascii=False)+'\n')
+passthrough = json.loads(os.environ.get('FIXTURE_REAL_TOOLS', '{}'))
+if name in passthrough:
+    if os.environ.get('FIXTURE_RECORD_EXTERNAL'):
+        record(name, args)
+    if name == 'rm':
+        for argument in args:
+            if argument.startswith('-'): continue
+            target=pathlib.Path(argument).resolve()
+            if not target.is_relative_to(root):
+                print('测试拒绝删除隔离目录外路径', file=sys.stderr)
+                sys.exit(99)
+    os.execv(passthrough[name], [passthrough[name], *args])
 record(name, args)
 def value(flag):
     return args[args.index(flag)+1]
@@ -61,6 +76,9 @@ elif name == 'kill':
     if args[0] in ('-TERM','-KILL'):
         if args[0] == '-KILL' or not os.environ.get('FIXTURE_STUBBORN'):
             alive.unlink(missing_ok=True)
+elif name in ('pkill','killall','pidof','ps'):
+    # 即使待测脚本误进入额外进程管理路径，也只能操作替身。
+    sys.exit(0)
 elif name == 'sleep':
     time.sleep(0.01)
 elif name == 'setsid':
@@ -84,7 +102,13 @@ elif name == 'make':
     bridge.write_bytes(pathlib.Path(sys.argv[0]).read_bytes())
     bridge.chmod(0o755)
 elif name in ('python3','component-python'):
-    if args and args[0] == '-':
+    allowed_entries = {root/'PX4-Autopilot/Tools/simulation/simulink_cj/runtime'/filename
+                       for filename in ('launcher.py','stop.py')}
+    if len(args) >= 2 and args[0] == '-B' and pathlib.Path(args[1]).resolve() in allowed_entries:
+        # 仅这两个实际安全入口交给真解释器；不能吞掉 true 分支造成虚假通过。
+        interpreter=os.environ['FIXTURE_REAL_PYTHON']
+        os.execv(interpreter, [interpreter, *args])
+    elif args and args[0] == '-':
         source = sys.stdin.read()
         if 'import socket' not in source: sys.exit(0)
         class Probe:
@@ -137,10 +161,14 @@ class UnifiedLauncherTests(unittest.TestCase):
         (self.assets/'.git').mkdir(parents=True)
         for name in ('start.sh','stop.sh'):
             shutil.copy2(HERE/name, self.scene/name)
+        self.cj_runtime = self.px4/'Tools/simulation/simulink_cj/runtime'
+        self.cj_runtime.mkdir(parents=True)
+        for name in ('launcher.py','stop.py'):
+            shutil.copy2(RUNTIME_ENTRIES/name, self.cj_runtime/name)
         self.runtime = self.root/'tmp/px4-scenarios/02_rocket_two_axis_pod'
         self.runtime.parent.mkdir(parents=True)
-        for name in ('python3','component-python','git','pgrep','kill','sleep','setsid',
-                     'gz','cmake','make'):
+        for name in ('python3','component-python','git','pgrep','kill','pkill','killall',
+                     'pidof','ps','sleep','setsid','gz','cmake','make',*PASSTHROUGH_TOOLS):
             self.executable(self.bin/name, '#!'+sys.executable+'\n'+TOOL)
         self.touch(self.scene/'prepare_world.py')
         for name in ('collision_manager.py','target_manager.py','radar_manager.py'):
@@ -174,6 +202,9 @@ class UnifiedLauncherTests(unittest.TestCase):
                         BASH_ENV=str(bash_env), TMPDIR=str(self.root/'tmp'),
                         PX4_GAZEBO_ASSETS_ROOT=str(self.assets),
                         GIMBAL_PYTHON=str(self.bin/'component-python'),
+                        FIXTURE_REAL_PYTHON=sys.executable,
+                        FIXTURE_REAL_TOOLS=json.dumps({name: shutil.which(name)
+                                                       for name in PASSTHROUGH_TOOLS}),
                         PATH=str(self.bin)+os.pathsep+os.environ['PATH'])
 
     def tearDown(self):
@@ -210,6 +241,186 @@ class UnifiedLauncherTests(unittest.TestCase):
     @staticmethod
     def option(argv, flag):
         return argv[argv.index(flag)+1]
+
+    def reset_invocation(self):
+        for name in ('started', 'stopping', 'alive', 'failed_pid', 'calls.jsonl'):
+            (self.root/name).unlink(missing_ok=True)
+        shutil.rmtree(self.runtime, ignore_errors=True)
+
+    def public_snapshot(self, result):
+        # 异步替身的实际PID、就绪轮询次数不属于公开启动协议。
+        calls = [row for row in self.calls() if row['tool'] not in ('kill', 'sleep')]
+        files = {}
+        if self.runtime.exists():
+            for path in sorted(self.runtime.rglob('*')):
+                relative = path.relative_to(self.runtime)
+                if relative.parts[0] in ('pids', 'logs'):
+                    continue
+                if path.is_symlink():
+                    files[str(relative)] = ('symlink', os.readlink(path))
+                elif path.is_file():
+                    files[str(relative)] = ('bytes', path.read_bytes())
+        return {'calls': sorted(json.dumps(row, sort_keys=True) for row in calls),
+                'files': files, 'stdout': result.stdout, 'stderr': result.stderr}
+
+    def baseline_script(self, name):
+        # 仅只读Git取出行为基准；旧脚本也只能在同一隔离工具夹具中执行。
+        result = subprocess.run(
+            ['git', '-C', str(HERE.parents[1]), 'show',
+             f'{LEGACY_BASELINE}:scenarios/02_rocket_two_axis_pod/{name}'],
+            text=True, capture_output=True, timeout=10)
+        if result.returncode:
+            self.skipTest('当前checkout缺少旧路径行为基准，不能作基线对照')
+        return result.stdout
+
+    def seed_protected_runtime(self):
+        self.runtime.mkdir(parents=True, exist_ok=True)
+        (self.runtime/'pids').mkdir(exist_ok=True)
+        (self.runtime/'pids/protected.pid').write_text('990001\n')
+        (self.runtime/'保留.txt').write_text('已有运行目录必须保持')
+
+    def test_explicit_false_matches_default_for_all_four_models_without_cj_dependencies(self):
+        # 连安全入口都不存在时，缺省和false仍须使用完整旧链路。
+        shutil.rmtree(self.cj_runtime)
+        for model in MODELS:
+            expected = None
+            for mode in ((), ('--simulink', 'false'), ('--simulink=false',)):
+                with self.subTest(model=model, mode=mode):
+                    self.reset_invocation()
+                    result = self.start(model, extra=('--offline', '--gui', '-n', '2',
+                        '--enable-collision', '--wind-speed', '12.5', '--wind-direction', '90', *mode))
+                    snapshot = self.public_snapshot(result)
+                    self.assertFalse(any('--simulink' in part for row in self.calls()
+                                         for part in row['argv'] if isinstance(part, str)))
+                    if expected is None:
+                        expected = snapshot
+                    else:
+                        self.assertEqual(snapshot, expected)
+                    self.assertFalse((self.px4/'Tools/simulation/simulink_cj/g2').exists())
+                    self.assertFalse((self.px4/'Tools/simulation/simulink_cj/kinematic').exists())
+
+    def test_false_start_matches_pinned_legacy_script_for_all_four_models(self):
+        baseline = self.baseline_script('start.sh')
+        path = self.scene/'start.sh'
+        current = path.read_text()
+        for model in MODELS:
+            with self.subTest(model=model):
+                self.reset_invocation()
+                path.write_text(baseline)
+                try:
+                    original = self.start(model, extra=('--offline', '--gui', '-n', '2'))
+                    expected = self.public_snapshot(original)
+                finally:
+                    path.write_text(current)
+                self.reset_invocation()
+                actual = self.start(model, extra=('--simulink=false', '--offline', '--gui', '-n', '2'))
+                self.assertEqual(self.public_snapshot(actual), expected)
+
+    def test_start_true_executes_actual_safe_entry_and_preserves_original_argv(self):
+        self.seed_protected_runtime()
+        shutil.rmtree(self.assets)
+        for model in MODELS:
+            for mode in (('--simulink', 'true'), ('--simulink=true',)):
+                with self.subTest(model=model, mode=mode):
+                    (self.root/'calls.jsonl').unlink(missing_ok=True)
+                    argv = ['--aircraft-model', model, '--offline', '--gui', '-n', '2',
+                            *mode, '--wind-speed', '12.5', '--wind-direction', '90']
+                    result = self.run_script(argv=argv,
+                        env=dict(self.env, FIXTURE_RECORD_EXTERNAL='1', FIXTURE_EXISTING='1'))
+                    self.assertEqual(result.returncode, 1, result.stdout+result.stderr)
+                    self.assertEqual(result.stdout, '')
+                    self.assertIn('正式链路尚未就绪', result.stderr)
+                    self.assertEqual([row['argv'] for row in self.calls('python3')],
+                        [['-B', str(self.cj_runtime/'launcher.py'), *argv]])
+                    self.assertTrue(all(row['tool'] in ('dirname', 'python3') for row in self.calls()))
+                    self.assertEqual((self.runtime/'保留.txt').read_text(), '已有运行目录必须保持')
+                    self.assertTrue((self.runtime/'pids/protected.pid').exists())
+                    self.assertFalse((self.root/'started').exists())
+
+    def test_invalid_simulink_mode_is_rejected_without_any_external_tool(self):
+        invalid = [('--simulink',), ('--simulink', ''), ('--simulink=',),
+                   ('--simulink', '--offline'), ('--simulink', '-n')]
+        for value in ('True', 'FALSE', 'TRUE', 'False', 'yes', 'no', '1', '0',
+                      ' true', 'false ', 'true=false'):
+            invalid.extend([('--simulink', value), ('--simulink=' + value,)])
+        for first in (('--simulink', 'false'), ('--simulink=true',)):
+            for second in (('--simulink=false',), ('--simulink', 'true')):
+                invalid.append((*first, *second))
+        self.seed_protected_runtime()
+        for script in ('start.sh', 'stop.sh'):
+            for argv in invalid:
+                with self.subTest(script=script, argv=argv):
+                    (self.root/'calls.jsonl').unlink(missing_ok=True)
+                    result = self.run_script(script, argv,
+                        env=dict(self.env, FIXTURE_RECORD_EXTERNAL='1', FIXTURE_EXISTING='1'))
+                    self.assertEqual(result.returncode, 2, result.stdout+result.stderr)
+                    self.assertFalse(self.calls())
+                    self.assertTrue((self.runtime/'保留.txt').exists())
+
+    def test_true_still_validates_all_existing_start_parameters_before_dispatch(self):
+        invalid = [('-n', '0'), ('--encoder', 'cpu'), ('--wind-speed', 'nan'),
+                   ('--wind-direction', '360'), ('--flight-vibration', 'bad'),
+                   ('--aircraft-model', 'bad'), ('--target-sysid', '0'),
+                   ('--aircraft-model', MODELS[2], '--tracking-backend', 'csrt')]
+        for argv in invalid:
+            with self.subTest(argv=argv):
+                result = self.run_script(argv=('--simulink=true', *argv),
+                    env=dict(self.env, FIXTURE_RECORD_EXTERNAL='1'))
+                self.assertEqual(result.returncode, 2, result.stdout+result.stderr)
+                self.assertFalse(self.calls())
+                self.assertFalse(self.runtime.exists())
+
+    def test_stop_true_executes_actual_safe_entry_without_search_or_cleanup(self):
+        self.seed_protected_runtime()
+        (self.root/'alive').touch()
+        for argv in (('--simulink', 'true'), ('--simulink=true',)):
+            with self.subTest(argv=argv):
+                (self.root/'calls.jsonl').unlink(missing_ok=True)
+                result = self.run_script('stop.sh', argv,
+                    env=dict(self.env, FIXTURE_RECORD_EXTERNAL='1', FIXTURE_EXISTING='1'))
+                self.assertEqual(result.returncode, 1, result.stdout+result.stderr)
+                self.assertEqual(result.stdout, '')
+                self.assertIn('尚未就绪', result.stderr)
+                self.assertIn('未停止任何进程', result.stderr)
+                self.assertEqual([row['argv'] for row in self.calls('python3')],
+                    [['-B', str(self.cj_runtime/'stop.py'), *argv]])
+                self.assertTrue(all(row['tool'] in ('dirname', 'python3') for row in self.calls()))
+                self.assertTrue((self.root/'alive').exists())
+                self.assertTrue((self.runtime/'pids/protected.pid').exists())
+                self.assertTrue((self.runtime/'保留.txt').exists())
+
+    def test_false_and_default_stop_match_legacy_with_and_without_processes(self):
+        baseline = self.baseline_script('stop.sh')
+        path = self.scene/'stop.sh'
+        current = path.read_text()
+        shutil.rmtree(self.cj_runtime)
+        for running in (False, True):
+            expected = None
+            variants = [('baseline', ()), ('default', ()), ('false', ('--simulink', 'false')),
+                        ('equals', ('--simulink=false',))]
+            for variant, argv in variants:
+                with self.subTest(running=running, variant=variant):
+                    self.reset_invocation()
+                    self.seed_protected_runtime()
+                    if running:
+                        (self.root/'started').touch()
+                        (self.root/'alive').touch()
+                    else:
+                        shutil.rmtree(self.runtime/'pids')
+                    path.write_text(baseline if variant == 'baseline' else current)
+                    try:
+                        result = self.run_script('stop.sh', argv,
+                            env=dict(self.env, FIXTURE_STOP='1', FIXTURE_STUBBORN='1'))
+                    finally:
+                        path.write_text(current)
+                    self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
+                    snapshot = (result.stdout, result.stderr, self.calls(), self.runtime.exists(),
+                                (self.root/'alive').exists())
+                    if expected is None:
+                        expected = snapshot
+                    else:
+                        self.assertEqual(snapshot, expected)
+                    self.assertFalse(self.runtime.exists())
 
     def test_online_fetch_failure_stops_before_build_or_launch(self):
         result = self.run_script(env=dict(self.env, FIXTURE_FETCH_FAIL='1'))

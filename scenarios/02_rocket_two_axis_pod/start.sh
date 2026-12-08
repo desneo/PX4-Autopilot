@@ -1,15 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-PX4_DIR=$(cd -- "${SCRIPT_DIR}/../.." && pwd)
-PX4_BIN="${PX4_DIR}/build/px4_sitl_default/bin/px4"
-PX4_ETC="${PX4_DIR}/build/px4_sitl_default/etc"
-RUNTIME_DIR="${TMPDIR:-/tmp}/px4-scenarios/02_rocket_two_axis_pod"
-ASSETS_ROOT="${PX4_GAZEBO_ASSETS_ROOT:-${PX4_DIR}/../px4-gazebo-assets}"
-ASSETS_URL="${PX4_GAZEBO_ASSETS_URL:-https://github.com/desneo/px4-gazebo-assets.git}"
-BRIDGE_PYTHON="${GIMBAL_PYTHON:-python3}"
-SCENARIO_GUI_DIR="${SCRIPT_DIR}/gui"
 COUNT=1
 GUI=0
 OFFLINE=0
@@ -26,10 +17,13 @@ AIRCRAFT_MODEL=rocket_two_axis_pod
 FLIGHT_VIBRATION=off
 WIND_SPEED=0
 WIND_DIRECTION=0
+SIMULINK_MODE=false
+SIMULINK_MODE_SET=0
+SIMULINK_ARGV=("$@")
 
 usage() {
 	cat <<'EOF'
-用法：start.sh [-n 架数] [--gui] [--offline] [--enable-collision] [--advertise-host 地址] [--encoder nvenc] [--tracking-backend sim_truth|csrt] [--aircraft-model 模型] [--flight-vibration off|afly5] [--wind-speed m/s] [--wind-direction 度]
+用法：start.sh [-n 架数] [--gui] [--offline] [--simulink true|false] [--enable-collision] [--advertise-host 地址] [--encoder nvenc] [--tracking-backend sim_truth|csrt] [--aircraft-model 模型] [--flight-vibration off|afly5] [--wind-speed m/s] [--wind-direction 度]
 
 在 geo_32_217857_119_105878 world 中启动火箭穿越机与顶部吊仓/导引头组合模型。
 默认启动 1 架、不开启 GUI，启动后等待 MAVSDK 和吊仓地面站控制。
@@ -39,6 +33,8 @@ usage() {
   -n, --count COUNT       飞机数量，1～10（默认：1）
       --gui               启动 Gazebo GUI
       --offline           使用已有本地资产，跳过远程版本检查
+      --simulink BOOL     仅接受 true 或 false，默认 false；false 沿用原流程
+                           true 进入独立 CJ 入口，当前正式链路尚未就绪，不启动场景
       --enable-collision  启用飞机之间的刚体碰撞和互相致损（默认关闭）
       --advertise-host IP 打印给远程客户端使用的本机地址
       --encoder TYPE      吊仓视频编码器：nvenc（默认：nvenc）
@@ -108,8 +104,29 @@ decimal_is_zero() {
 	[[ -z ${1//[.0]/} ]]
 }
 
+set_simulink_mode() {
+	if ((SIMULINK_MODE_SET)); then
+		echo "ERROR: --simulink 只能指定一次" >&2
+		exit 2
+	fi
+	case "$1" in
+		true|false) SIMULINK_MODE=$1 ;;
+		*) echo "ERROR: --simulink 只接受小写 true 或 false" >&2; exit 2 ;;
+	esac
+	SIMULINK_MODE_SET=1
+}
+
 while (($# > 0)); do
 	case "$1" in
+		--simulink)
+			require_value "$@"
+			set_simulink_mode "$2"
+			shift 2
+			;;
+		--simulink=*)
+			set_simulink_mode "${1#*=}"
+			shift
+			;;
 		-n|--count)
 			require_value "$@"
 			COUNT=$2
@@ -234,6 +251,22 @@ fi
 if ((TARGET_MAVLINK_SYSID <= COUNT)); then
 	echo "ERROR: 靶机 SYSID ${TARGET_MAVLINK_SYSID} 与普通飞机 SYSID 1～${COUNT} 冲突" >&2
 	exit 2
+fi
+
+# 路径解析放在纯Bash校验之后，非法参数不先调用dirname等外部工具。
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+PX4_DIR=$(cd -- "${SCRIPT_DIR}/../.." && pwd)
+PX4_BIN="${PX4_DIR}/build/px4_sitl_default/bin/px4"
+PX4_ETC="${PX4_DIR}/build/px4_sitl_default/etc"
+RUNTIME_DIR="${TMPDIR:-/tmp}/px4-scenarios/02_rocket_two_axis_pod"
+ASSETS_ROOT="${PX4_GAZEBO_ASSETS_ROOT:-${PX4_DIR}/../px4-gazebo-assets}"
+ASSETS_URL="${PX4_GAZEBO_ASSETS_URL:-https://github.com/desneo/px4-gazebo-assets.git}"
+BRIDGE_PYTHON="${GIMBAL_PYTHON:-python3}"
+SCENARIO_GUI_DIR="${SCRIPT_DIR}/gui"
+
+# CJ入口在旧流程的进程探测、联网、构建及清理之前分派；false不读取CJ文件。
+if [[ $SIMULINK_MODE == true ]]; then
+	exec python3 -B "$PX4_DIR/Tools/simulation/simulink_cj/runtime/launcher.py" "${SIMULINK_ARGV[@]}"
 fi
 
 if pgrep -f '[/]build/px4_sitl[^/]*/bin/px4' >/dev/null \

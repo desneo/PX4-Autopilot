@@ -405,6 +405,11 @@
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/plot_tool/logo.png
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/plot_tool/logo_fig.m
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/tool/DCM_b2struc.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/runtime/.gitignore
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/runtime/README.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/runtime/launcher.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/runtime/stop.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/runtime/入口验证结果.txt
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/test_check_workspace.py
 /home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/CJ_G2_Results_全部外部文件.json
 /home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/CJ_G3_Results_全部外部文件.json

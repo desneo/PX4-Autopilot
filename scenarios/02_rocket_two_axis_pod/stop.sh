@@ -1,9 +1,48 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if (($# > 0)); then
-	echo "ERROR: 用法：stop.sh；全局停止当前 PX4 SITL/Gazebo/吊仓场景进程" >&2
-	exit 2
+SIMULINK_MODE=false
+SIMULINK_MODE_SET=0
+SIMULINK_ARGV=("$@")
+
+set_simulink_mode() {
+	if ((SIMULINK_MODE_SET)); then
+		echo "ERROR: --simulink 只能指定一次" >&2
+		exit 2
+	fi
+	case "$1" in
+		true|false) SIMULINK_MODE=$1 ;;
+		*) echo "ERROR: --simulink 只接受小写 true 或 false" >&2; exit 2 ;;
+	esac
+	SIMULINK_MODE_SET=1
+}
+
+while (($# > 0)); do
+	case "$1" in
+		--simulink)
+			if (($# < 2)) || [[ -z $2 || $2 == --* ]]; then
+				echo "ERROR: 参数 --simulink 缺少值" >&2
+				exit 2
+			fi
+			set_simulink_mode "$2"
+			shift 2
+			;;
+		--simulink=*)
+			set_simulink_mode "${1#*=}"
+			shift
+			;;
+		*)
+			echo "ERROR: 用法：stop.sh [--simulink true|false]；缺省/false全局停止当前 PX4 SITL/Gazebo/吊仓场景进程" >&2
+			exit 2
+			;;
+	esac
+done
+
+# 当前尚无正式CJ进程登记，不允许新模式落入下方旧全局停止路径。
+if [[ $SIMULINK_MODE == true ]]; then
+	SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+	PX4_DIR=$(cd -- "${SCRIPT_DIR}/../.." && pwd)
+	exec python3 -B "$PX4_DIR/Tools/simulation/simulink_cj/runtime/stop.py" "${SIMULINK_ARGV[@]}"
 fi
 
 RUNTIME_DIR="${TMPDIR:-/tmp}/px4-scenarios/02_rocket_two_axis_pod"

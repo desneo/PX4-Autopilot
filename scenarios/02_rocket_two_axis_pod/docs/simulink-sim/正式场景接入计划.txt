@@ -1,21 +1,24 @@
 正式场景接入：剩余步骤与默认关闭保护方案
 
-状态：待实施方案；本文中的新参数、runtime目录和新增文件尚未实现。
+状态：正式入口开关与安全占位已实现；true仍明确拒绝，正式CJ仿真和定向停止链路未就绪。
+本文区分现有入口与后续待实现文件，不能据开关存在认定真实闭环已接通。
 当前工作分支：两仓均为simulink-sim。GUI范围已收口，不安排新增GUI验收轮次。
 
 目标与已具备能力
   CJ独立动态库进程计算机身六自由度，Gazebo保留组合装配、动态吊舱、传感器和渲染。
   已有私有DART运动学后端、C ABI状态桥、逐步driver、独立CJ进程及自动验证数据。
   已人工确认D75飞机和相机可见、没有报错；其他人工项未确认，不标为通过，亦不作为主线阻塞。
-  正式启动开关、真实PX4 UDP闭环、运行时风/地形供给和正式多机生命周期尚未接通。
+  正式启动开关已提供；真实PX4 UDP闭环、运行时风/地形供给和正式多机生命周期尚未接通。
 
-一、拟新增入口及不可破坏的默认行为
-  参数建议：start.sh --simulink true|false，省略时为false。
-  stop.sh拟增加同名模式选择；无参数或false保留现有停止语义，true只清理CJ登记进程。
+一、已提供入口及默认保护约束
+  当前参数：start.sh --simulink true|false，也支持等号形式，省略时为false；严格小写且不得重复。
+  stop.sh已提供同名模式选择；无参数或false保留现有全局停止语义。
+  true停止入口因尚无正式CJ登记机制而报未就绪、退出1，不读PID、不发信号。
   参数不是根据.so存在、环境变量、上次运行配置或资产分支自动开启的功能。
   参数非法时在构建、联网、删目录或启动进程前失败。
   false路径继续执行当前start.sh内的完整旧流程；不作大范围公共启动框架重构。
-  true尽早委托独立runtime入口，复用既有生成器、prepare_world及业务服务可执行入口。
+  true在旧流程副作用前委托独立runtime入口；当前只提示未就绪、退出1，不查库、不启停。
+  后续正式launcher复用既有生成器、prepare_world及业务服务可执行入口。
   本轮不增加旧模式与CJ模式并行共存能力：已有正式场景运行时明确拒绝冲突启动，不自动停止旧场景。
 
   缺省与false必须同时满足：
@@ -29,11 +32,11 @@
     7. true失败处理不得调用当前具有全局停止语义的stop.sh旧路径，不增加通杀Python规则。
 
 二、现有文件的改动范围
-  必改入口：
+  已接入的入口及待完善职责：
     scenarios/02_rocket_two_axis_pod/start.sh
-      布尔参数解析；false保留原路径；true委托专用launcher。
+      已提供布尔参数解析；false保留原路径；true委托安全占位launcher。
     scenarios/02_rocket_two_axis_pod/stop.sh
-      布尔模式分派；true按登记的PID/进程组和身份信息清理，保留持久日志。
+      已提供布尔模式分派；true目前只拒绝，登记/定向清理与持久日志属于后续工作。
     scenarios/02_rocket_two_axis_pod/README.md
       参数、切换方式、端口、运行记录和支持边界。
   必增回归：
@@ -51,15 +54,17 @@
     scenarios/02_rocket_two_axis_pod/target_manager.py、radar_manager.py及gui/
       复用原服务入口、实体名和话题，不替换业务实现。
 
-三、拟新增文件（统一置于Tools/simulation/simulink_cj/runtime/）
-  config.ini
+三、runtime现有入口与待新增能力（Tools/simulation/simulink_cj/runtime/）
+  config.ini（待新增）
     带注释的CJ模式配置：库/引擎路径、UDP端点、时间步、超时、实例及坐标参考。
     生效配置另写每次运行快照；false不读取此文件。
-  launcher.py
-    创建运行目录，调用原组合生成器及prepare_world，再进行CJ专用后处理。
+  launcher.py（已存在安全占位；以下能力待实现）
+    当前仅输出未就绪并退出1，不创建运行目录、不启动、不回退。
+    待实现：创建运行目录，调用原组合生成器及prepare_world，再进行CJ专用后处理。
     构建true专属库、创建逐机配置、启动及监督进程、执行自举握手、归档日志。
-  stop.py
-    只清理本次登记且身份匹配的进程组，回收socket，保存异常和退出原因。
+  stop.py（已存在安全占位；以下能力待实现）
+    当前仅输出未就绪并退出1，不查PID、不搜索进程、不发信号。
+    待实现：只清理本次登记且身份匹配的进程组，回收socket，保存异常和退出原因。
   prepare_runtime_world.py
     仅后处理已生成的world运行副本，不修改源SDF、原prepare或资产生成器。
     显式指定私有物理引擎；精确移除受控飞机的4个MotorModel和AdvancedLiftDrag。
@@ -99,8 +104,8 @@
     保持作为生成产物；仅在必要模型导出后整体更新并核对兼容性。
 
 五、按依赖执行的剩余步骤
-  1. 先实现开关及默认路径保护。
-     证明缺省/false不进入CJ路径；未完成的true不能以旧动力学假装启动成功。
+  1. 开关及安全占位入口已实现，38项回归通过、无跳过，详见runtime/入口验证结果.txt及_local/entry_step_20261208/。
+     缺省/false走旧路径；true未就绪不假装启动，不进行任何旧路径启停。
   2. 建立正式CJ初始化与实时worker。
      对齐出生位姿、地理/海拔参考、各组合名义CG与IMU/GPS参考点，持续运行替代2秒CSV。
      SDF外参不会自动改变CJ质量/惯量；CJ物理参数沿用选定模型，不自动用SDF覆写校准值。

@@ -53,6 +53,25 @@ bash scenarios/02_rocket_two_axis_pod/stop.sh
 
 `-n` 支持 1～10，默认为 1。飞机在 world 中按 5 米间隔排列，首机平面位置为 ENU `(5.25,5) m`，后续飞机从该偏移按网格展开；格点避开当前地形三角面的对角共边，使尾底位于单一平面内。`--aircraft-model` 默认 `rocket_two_axis_pod`，可选 `rocket_aisheng_d75`、`rocket_zhongke_d80` 或 `rocket_jielian_a2416a`；四个机型使用相同的 world、PX4 飞行接口和 `/uav_<id>/pod` 话题前缀，但各自使用独立的生成器、控制器、网关和地面站。
 
+### Simulink 正式入口开关（占位）
+
+`start.sh` 和 `stop.sh` 均接受 `--simulink true|false` 或 `--simulink=true|false`，省略时为 `false`。值必须严格使用小写 `true`、`false`；不接受其他大小写、数字或缺失值，同一命令也不能重复指定，包括混用两种写法。省略或显式 `false` 时，启动和停止保留原有规则。
+
+```bash
+# 原有仿真启动流程，与省略 --simulink 一致
+bash scenarios/02_rocket_two_axis_pod/start.sh --simulink=false
+
+# 正式 CJ 启动占位：stderr 提示“正式链路尚未就绪”，退出码为 1
+bash scenarios/02_rocket_two_axis_pod/start.sh --simulink true
+
+# 正式 CJ 停止占位：同样提示未就绪并以 1 退出，不停止任何进程
+bash scenarios/02_rocket_two_axis_pod/stop.sh --simulink=true
+```
+
+当前 `true` 入口尚未提供正式 Simulink 仿真：启动占位不检查 CJ 库、不启动或清理进程；停止占位不读取 PID、不发送信号。正式 CJ 进程登记及定向停止机制尚未实现。该开关尚未接通 UDP，也不修改 SDF、ROMFS、飞控或模型。
+
+**无参数 `stop.sh` 及 `stop.sh --simulink false` 仍执行原有全局停止**：按 PID 文件和全局进程搜索停止 PX4 SITL、Gazebo 及吊舱场景进程，不能作为 CJ 定向停止命令。独立运动学验证的进程管理仍由其自身入口负责；正式入口的当前边界见 [runtime/README.txt](../../Tools/simulation/simulink_cj/runtime/README.txt)。
+
 吊仓/导引头单目标跟踪默认使用 `sim_truth`，用于优先验证后续导引算法；两轴吊仓或艾晟只有显式指定 `--tracking-backend csrt` 才使用 CSRT 图像跟踪；中科和A2416A仅支持 `sim_truth`，指定 `csrt` 会在启动前报错。`sim_truth` 的自动锁定从视野中选择最靠近画面中心的飞机，手动框选只在选框内的飞机中选择；锁定后绑定该 Gazebo 实体，不因多目标交叉而自动换锁。可锁定候选包含本场景全部所选机型的 `<aircraft-model>_<id>` 普通飞机，以及运行时动态出现的 `xiaomotuo` 和 `xiaobianfu`，不将地形或标志物当作候选。
 
 每机出生绝对 Z 取对应静态地形碰撞三角面的插值高度，加该机生成目录 `parameters.json` 中 `simulation.spawn_pose` 的 Z（当前0.215 m）；`prepare_world.py --altitude` 可显式覆盖这一竖直相对高度。初始yaw为0，roll/pitch将机体+Z对齐该三角面的向上单位法线，吊仓相对机体的安装保持继承，实体随后按正常刚体物理演化。当前双机默认坐标约为 `(5.25,5,-0.036526112) m`、`(10.25,5,-0.268718752) m`，初始RPY约为 `(−0.0884°,2.6588°,0°)`；对应地面高度为−0.251526112 m、−0.483718752 m，圆柱尾底到当地地面的最小法向间隙约4.77 mm。
