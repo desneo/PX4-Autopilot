@@ -50,6 +50,10 @@
 #include <uORB/topics/vehicle_thrust_setpoint.h>
 #include <uORB/topics/trajectory_setpoint.h>
 #include <uORB/topics/dyt_aisheng_telemetry.h>
+#include <uORB/topics/hover_thrust_estimate.h>
+#include <uORB/topics/vehicle_angular_velocity.h>
+#include <uORB/topics/terminal_guidance_status.h>
+#include <uORB/topics/terminal_guidance_command.h>
 class StrikeModeAPP : public ModuleBase<StrikeModeAPP>, public ModuleParams, public px4::ScheduledWorkItem
 {
 public:
@@ -76,18 +80,25 @@ private:
 	uORB::Subscription _vehicle_local_position_sub{ORB_ID(vehicle_local_position)};
 	uORB::Subscription _vehicle_thrust_sp_sub{ORB_ID(vehicle_thrust_setpoint)};
 	uORB::Subscription _dyt_aisheng_telemetry_sub{ORB_ID(dyt_aisheng_telemetry)};
+	uORB::Subscription _hover_thrust_sub{ORB_ID(hover_thrust_estimate)};
+	uORB::Subscription _vehicle_angular_velocity_sub{ORB_ID(vehicle_angular_velocity)};
+	uORB::Subscription _terminal_guidance_command_sub{ORB_ID(terminal_guidance_command)};
 
 	vehicle_status_s	  _vehicle_status{};
 	vehicle_attitude_s        _vehicle_attitude{};
 	vehicle_local_position_s  _vehicle_local_position{};
 	vehicle_thrust_setpoint_s _vehicle_thrust_sp{};
 	dyt_aisheng_telemetry_s   _dyt_aisheng{};
+	hover_thrust_estimate_s   _hover_thrust{};
+	vehicle_angular_velocity_s   _vehicle_angular_velocity{};
+	terminal_guidance_command_s _terminal_guidance_command{};
 
 	uORB::Publication<strike_mode_status_s> _strike_mode_status_pub{ORB_ID(strike_mode_status)};
 	uORB::Publication<vehicle_command_s> _vehicle_command_pub{ORB_ID(vehicle_command)};
 	uORB::Publication<vehicle_attitude_setpoint_s> _att_sp_pub{ORB_ID(vehicle_attitude_setpoint)};
 	uORB::Publication<offboard_control_mode_s> _offboard_mode_pub{ORB_ID(offboard_control_mode)};
 	uORB::Publication<trajectory_setpoint_s> _trajectory_sp_pub{ORB_ID(trajectory_setpoint)};
+	uORB::Publication<terminal_guidance_status_s> _terminal_guidance_status_pub{ORB_ID(terminal_guidance_status)};
 	// ---- 打击模式参数 ----
 	param_t _param_bool_search{PARAM_INVALID};
 	param_t _param_bool_request{PARAM_INVALID};
@@ -115,4 +126,6 @@ private:
 	float  _param3{0.0f};
 	float  _param4{0.0f};
 	float  _param5{0.0f};
+
+	uint8_t _prev_guided_state{0};
 };

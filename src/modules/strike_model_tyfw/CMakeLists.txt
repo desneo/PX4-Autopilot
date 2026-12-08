@@ -52,4 +52,10 @@ set_source_files_properties(
     user_mbd_strike_model/Intercepe_Strike_Model_Without_Rader.c
     PROPERTIES COMPILE_OPTIONS "-Wno-float-equal;-Wno-double-promotion"
 )
+# Simulink generated code may contain set-but-unused temporaries (e.g. reset flags)
+set_source_files_properties(
+    user_mbd_strike_model/Intercepe_Strike_Model_AS.c
+    user_mbd_strike_model/Intercepe_Strike_Model_AS_data.c
+    PROPERTIES COMPILE_OPTIONS "-Wno-unused-but-set-variable;-Wno-float-equal;-Wno-double-promotion"
+)
 #endif()

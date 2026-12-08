@@ -25,6 +25,10 @@ float32 current_pose
 float32 current_posd
 float32 current_thr
 float32 current_vel_mag
+float32 houver_thr
+float32 p
+float32 q
+float32 r
 float32 time_gate
 uint8   guided_state
 uint64  cmd_timestamp
@@ -37,3 +41,7 @@ float32 cmd_param5
 float32 cmd_param6
 float32 cmd_param7
 float32 cmd_valid
+uint8 desired_state # 0 = Stop、1 = Start
+uint8 ready      # 0 = NoReady、1 = ready
+uint8 ready_msg  #
+uint8 state      # 0 = NotStarted、1 = Striking、 2 = Succeeded、 3 = Failed
