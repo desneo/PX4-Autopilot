@@ -13,6 +13,7 @@ PX4 / CJ / Gazebo 代码范围与分支基线
     子模块分支，不下载未初始化且与当前路线无关的子模块。
 
 二、正式场景的集成入口
+  正式场景接入计划.txt列出待实施步骤、拟新增文件及缺省/false保护约束。
   scenarios/02_rocket_two_axis_pod/start.sh
     场景启动、四种组合选择、多机生成、PX4与吊舱进程生命周期。
     当前允许资产main，或PX4与资产均为simulink-sim；离线不获取远程提交。

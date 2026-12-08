@@ -1,0 +1,159 @@
+正式场景接入：剩余步骤与默认关闭保护方案
+
+状态：待实施方案；本文中的新参数、runtime目录和新增文件尚未实现。
+当前工作分支：两仓均为simulink-sim。GUI范围已收口，不安排新增GUI验收轮次。
+
+目标与已具备能力
+  CJ独立动态库进程计算机身六自由度，Gazebo保留组合装配、动态吊舱、传感器和渲染。
+  已有私有DART运动学后端、C ABI状态桥、逐步driver、独立CJ进程及自动验证数据。
+  已人工确认D75飞机和相机可见、没有报错；其他人工项未确认，不标为通过，亦不作为主线阻塞。
+  正式启动开关、真实PX4 UDP闭环、运行时风/地形供给和正式多机生命周期尚未接通。
+
+一、拟新增入口及不可破坏的默认行为
+  参数建议：start.sh --simulink true|false，省略时为false。
+  stop.sh拟增加同名模式选择；无参数或false保留现有停止语义，true只清理CJ登记进程。
+  参数不是根据.so存在、环境变量、上次运行配置或资产分支自动开启的功能。
+  参数非法时在构建、联网、删目录或启动进程前失败。
+  false路径继续执行当前start.sh内的完整旧流程；不作大范围公共启动框架重构。
+  true尽早委托独立runtime入口，复用既有生成器、prepare_world及业务服务可执行入口。
+  本轮不增加旧模式与CJ模式并行共存能力：已有正式场景运行时明确拒绝冲突启动，不自动停止旧场景。
+
+  缺省与false必须同时满足：
+    1. 仍为当前资产SDF、原机身电机/气动插件、系统DART、gz_bridge传感器/执行器链。
+    2. PX4启动环境、机体参数、端口、机数、实例编号和原runtime/rootfs规则不变。
+    3. 不加载CJ配置或Python运行模块，不检查CJ.so/私有后端，不新增其构建、下载或UDP端口探测。
+       旧场景已经需要的依赖检查仍保留，不能误写成旧场景完全不需要NumPy/Gazebo绑定。
+    4. 不向默认进程注入CJ插件搜索路径、私有物理引擎或PX4专用启动环境。
+    5. 同输入/同路径条件下，默认world、airframe、启动命令和业务话题与当前基准等价。
+    6. true启动失败明确报错并清理本次进程，不自动退回SDF动力学。
+    7. true失败处理不得调用当前具有全局停止语义的stop.sh旧路径，不增加通杀Python规则。
+
+二、现有文件的改动范围
+  必改入口：
+    scenarios/02_rocket_two_axis_pod/start.sh
+      布尔参数解析；false保留原路径；true委托专用launcher。
+    scenarios/02_rocket_two_axis_pod/stop.sh
+      布尔模式分派；true按登记的PID/进程组和身份信息清理，保留持久日志。
+    scenarios/02_rocket_two_axis_pod/README.md
+      参数、切换方式、端口、运行记录和支持边界。
+  必增回归：
+    scenarios/02_rocket_two_axis_pod/test_zhongke_launcher.py
+      缺省/false调用等价、CJ依赖缺失不阻塞旧模式、true分派与参数非法处理。
+    scenarios/02_rocket_two_axis_pod/test_prepare_world.py
+      旧world基准保持；新后处理器只改运行副本，外观/吊舱/传感器/目标/碰撞节点受保护。
+    scenarios/02_rocket_two_axis_pod/test_collision_manager.py
+      保留已有致损逻辑的回归；CJ模式验证其电机关闭结果进入真实CJ输入。
+  优先保持源码不改：
+    scenarios/02_rocket_two_axis_pod/prepare_world.py
+      继续原样生成完整世界；CJ变换放在新后处理器。地形查询逻辑可只读复用。
+    scenarios/02_rocket_two_axis_pod/collision_manager.py
+      继续通过PX4 failure motor off致损；新链路需消费真实电机输出，必要适配放CJ侧。
+    scenarios/02_rocket_two_axis_pod/target_manager.py、radar_manager.py及gui/
+      复用原服务入口、实体名和话题，不替换业务实现。
+
+三、拟新增文件（统一置于Tools/simulation/simulink_cj/runtime/）
+  config.ini
+    带注释的CJ模式配置：库/引擎路径、UDP端点、时间步、超时、实例及坐标参考。
+    生效配置另写每次运行快照；false不读取此文件。
+  launcher.py
+    创建运行目录，调用原组合生成器及prepare_world，再进行CJ专用后处理。
+    构建true专属库、创建逐机配置、启动及监督进程、执行自举握手、归档日志。
+  stop.py
+    只清理本次登记且身份匹配的进程组，回收socket，保存异常和退出原因。
+  prepare_runtime_world.py
+    仅后处理已生成的world运行副本，不修改源SDF、原prepare或资产生成器。
+    显式指定私有物理引擎；精确移除受控飞机的4个MotorModel和AdvancedLiftDrag。
+    保留地形、靶机、雷达、碰撞过滤/Contact、吊舱控制器、关节、相机及其他传感器。
+    添加逐机状态driver，显式关闭验证用disturbance；不得照搬G3的广泛插件/传感器裁剪。
+  px4-rc.simulink
+    true专用启动模板，复制到本次runtime/etc；启动simulator_mavlink UDP路径。
+    在本次runtime的px4-rc.simulator副本中设置专用优先分支，避免SIM_GZ_EN=1仍选gz。
+    本次airframe副本配置PWM_MAIN_FUNC*及必要仿真参数，不修改共享ROMFS或源airframe。
+  cj_worker.py
+    每机独立进程、一次初始化；从实时电机指令和环境输入持续计算，不依赖有限CSV。
+    复用既有坐标转换及状态帧契约，显式传各组合CG，不采用D75缺省作为所有组合外参。
+  hil.py
+    标准MAVLink UDP编解码、peer握手、HIL传感器合成、四电机映射、解锁/失联处理。
+  environment.py
+    复用正式场景的同一风配置和真实地形网格；缓存地形，随飞机位置查询高度。
+    管理ENU/NED、导航原点、海拔及参考点转换，避免逐步重读整份DAE。
+  cj_model_api.c、cj_model_api.h、CMakeLists.txt
+    正式初始化/主步/输出/版本接口，使用既有生成代码作为构建输入。
+    单独构建正式库，保留当前G2验证适配层与结果；不把测试seed函数当生产初始化。
+  tests/test_hil.py、tests/test_environment.py、tests/test_runtime.py
+    仅覆盖新接口、单位/映射、启动时序、时间保持、生命周期与失败处理。
+
+四、直接复用及条件改动
+  Tools/simulation/simulink_cj/kinematic/backend/、bridge.cc、include/cj_kinematic.h
+    原则上直接复用，不重做已通过的机体权威和停止速度刷新工作。
+  Tools/simulation/simulink_cj/kinematic/driver.cc、CMakeLists.txt
+    首先复用source_socket及disturbance=false配置；只有正式接口确有缺口才扩展可选能力。
+    如需旋翼转速显示，仅显示CJ输出的RPM，不为动画保留重复施力的电机模型。
+  Tools/simulation/simulink_cj/kinematic/cj_playback.py、cj_worker.py
+    保留现有验证入口；正式worker优先复用纯坐标/杆臂计算，不把CSV流程直接当正式调度器。
+  Tools/simulation/simulink_cj/g2/wind_current/G2_CJ_Plant_Export.slx及配套初始化文件
+    必须补齐正式出生姿态/位置/导航参考初始化能力；当前只平移的anchor/offset不足以覆盖坡面姿态。
+    先确定初始化API能否安全完成；确需模型调整时仅做必要初始化导出并由MATLAB重生成。
+    不手改生成代码，不重做电机标定，不设计在线调参平台。
+  Tools/simulation/simulink_cj/g2/wind_code/
+    保持作为生成产物；仅在必要模型导出后整体更新并核对兼容性。
+
+五、按依赖执行的剩余步骤
+  1. 先实现开关及默认路径保护。
+     证明缺省/false不进入CJ路径；未完成的true不能以旧动力学假装启动成功。
+  2. 建立正式CJ初始化与实时worker。
+     对齐出生位姿、地理/海拔参考、各组合名义CG与IMU/GPS参考点，持续运行替代2秒CSV。
+     SDF外参不会自动改变CJ质量/惯量；CJ物理参数沿用选定模型，不自动用SDF覆写校准值。
+  3. 接PX4标准UDP/HIL，先打通单机自举和真实四电机输入。
+     UDP首包只识别peer；随后先提供有效初始化HIL_SENSOR，解除PX4启动阻塞。
+     再完成受限安全输入的自举推进、PX4模块就绪和执行器输入；不能先等首电机包。
+     PWM_MAIN输出归一化含义与电机编号需明确，不能直接拿SIM_GZ_EC_FUNC当HIL输出配置。
+     当前编号映射候选为CJ输入controls[0,3,1,2]，须结合实际PWM_MAIN_FUNC逐通道核对力矩方向。
+  4. 接入正式world与环境、传感器闭环。
+     先原样生成完整world，再CJ后处理，因此原风校验仍在移除AdvancedLiftDrag之前执行。
+     CJ风由同一场景风速/风向转换；地形由真实网格随位置查询，不用出生点常量替代。
+     HIL_SENSOR提供IMU/磁场/气压等；HIL_GPS提供GPS；HIL_STATE_QUATERNION仅为真值。
+     CJ的Accb是惯性加速度，合成IMU需转换为比力并考虑实际传感器杆臂，不能直接照抄。
+     true不启动gz_bridge作为飞控数据源，避免两套IMU、GPS或时钟同时驱动PX4。
+     吊舱相机、机械链和业务接口继续保留，不依赖重新开发吊舱控制器。
+  5. 完成统一时间、多机与正式生命周期。
+     优先保留正式world的4ms物理步；CJ仍1ms内部积分，每外层步4个子步。
+     Gazebo物理时间是场景步进依据，每机独立worker/UDP/rootfs/日志，帧按同一时间区间推进。
+     标准HIL执行器包不是每1ms控制器完成ACK；明确PX4控制周期内命令采样保持与超时。
+     不在顺序执行的单机PreUpdate回调里等待其他飞机的同一请求，避免人为多机屏障死锁。
+     首先复用标准SITL时序；仅在确需精确控制完成ACK时评估可选PX4扩展。
+     协调进程必须持续监督Gazebo/PX4/worker，暂停不推进CJ，异常不继续用旧帧飞行。
+  6. 做单机闭环，再做必要多机/组合兼容检查。
+     单机目标：启动、估计器就绪、解锁、起飞、悬停、降落、正常停机的完整链路。
+     双机目标：独立控制、同一仿真时间、命令不串机、故障和停止范围正确。
+     其余组合做必要接口与启动兼容检查，不扩大人工GUI清单。
+
+六、拟定UDP与坐标契约
+  PX4接收端建议：14660+i；CJ固定本地端建议：14680+i，i为从0开始的PX4 instance。
+  端口写入INI、启动前预检，不视为当前已占用或已提供服务；保留原MAVSDK/吊舱/视频端口。
+  PX4→CJ：HIL_ACTUATOR_CONTROLS。非可逆电机是0..1归一化输出，不是1000..2000us。
+  CJ→PX4：HIL_SENSOR、HIL_GPS及需要的真值/状态消息，时间戳取统一仿真时间。
+  Gazebo→CJ计算触发：沿用本机逐步请求与状态桥；PX4通信本身使用UDP。
+  启动和失联采用明确协议状态，解锁前安全输入、断链停止/退出，不无限保持失联前油门。
+  world风ENU=(E,N,U)转NED=(N,E,-U)，方向沿用当前场景的空气吹向定义。
+  CJ气压、温度和密度仍由模型内部计算，不增加Gazebo大气覆盖接口。
+
+七、需要明确保留的边界
+  CJ当前地形端口虽15维，生成代码实际只消费terrain[0]；不能宣称已支持坡面法线/建筑刚体响应。
+  机身单向权威不接受DART反弹；保留碰撞检测/致损事件，验证PX4关电机真正传入CJ。
+  true下afly5原机身力矩/IMU注入不能悄悄失效或重复叠加；首版若未适配则预检明确拒绝。
+  false的afly5、风、碰撞和所有吊舱组合仍按原规则处理。
+  原生PX4无需为基本UDP改simulator_mavlink、pwm_out_sim、gz_bridge、控制分配或board配置。
+  原共享ROMFS启动脚本不改，使用true本次runtime/etc副本；原生成airframe不改。
+  资产四组合tools/generate_dynamic_model.py、基础SDF/参数/网格、controller/gateway/ground_station不改。
+  若以后发现基础资产真实缺口，需按资产仓AGENTS列明具体文件与影响范围后再确认，不提前扩大范围。
+
+八、最小必要验证及日志
+  缺省与false：相同启动命令/环境/端口/生成物；CJ依赖缺失仍可走旧路径；true后重启false无污染。
+  true后处理：源文件SHA不变；只关闭重复机身动力学，保护吊舱/相机/目标/碰撞配置。
+  true新接口：四电机方向、比力/GPS/气压单位与原点、bootstrap无死锁、时钟/采样保持。
+  true运行：单机闭环、双机隔离、暂停/恢复、UDP超时及子进程退出、停止不误杀和日志保留。
+  不重跑电机性能标定，不重复已通过的独立物理工况，不增加GUI验收轮次。
+  true使用独立runtime目录与partition；当前默认/tmp/px4-scenarios/02_rocket_two_axis_pod保持原规则。
+  临时rootfs与持久日志分开；模型/库/配置SHA、逐机指令/环境/状态/时序/失败原因在本地固化。
+  当前已有正式场景不停止；需要切换运行做全链路联调时再明确安排，不能先执行全局stop。

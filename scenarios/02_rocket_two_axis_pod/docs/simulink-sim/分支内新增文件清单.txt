@@ -439,4 +439,5 @@
 /home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/子模块_src__modules__mavlink__mavlink__pymavlink.json
 /home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/子模块_src__modules__uxrce_dds_client__Micro-XRCE-DDS-Client.json
 /home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/工作区.ini
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/正式场景接入计划.txt
 /home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/运动学基座文件清单.txt

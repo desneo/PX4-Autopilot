@@ -7,6 +7,7 @@ CJ / Simulink 集成目录
   该检查只核对分支及记录版本，允许开发期有未提交修改。
   私有 ACCELERATION 运动学基座与独立验证入口已实现，见 kinematic/README.txt。
   CJ 独立进程可按Gazebo请求逐步调用.so；PX4 UDP飞控闭环尚未接通。
+  GUI范围已收口，正式接入待实施方案见scenarios/02_rocket_two_axis_pod/docs/simulink-sim/正式场景接入计划.txt。
 
 目录及入口
   model_source/：CJ 原工程源码、模型和数据的仓内副本。
