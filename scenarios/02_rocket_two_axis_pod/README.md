@@ -53,7 +53,7 @@ bash scenarios/02_rocket_two_axis_pod/stop.sh
 
 `-n` 支持 1～10，默认为 1。飞机在 world 中按 5 米间隔排列，首机平面位置为 ENU `(5.25,5) m`，后续飞机从该偏移按网格展开；格点避开当前地形三角面的对角共边，使尾底位于单一平面内。`--aircraft-model` 默认 `rocket_two_axis_pod`，可选 `rocket_aisheng_d75`、`rocket_zhongke_d80` 或 `rocket_jielian_a2416a`；四个机型使用相同的 world、PX4 飞行接口和 `/uav_<id>/pod` 话题前缀，但各自使用独立的生成器、控制器、网关和地面站。
 
-### Simulink 正式入口开关（占位）
+### Simulink 正式入口开关
 
 `start.sh` 和 `stop.sh` 均接受 `--simulink true|false` 或 `--simulink=true|false`，省略时为 `false`。值必须严格使用小写 `true`、`false`；不接受其他大小写、数字或缺失值，同一命令也不能重复指定，包括混用两种写法。省略或显式 `false` 时，启动和停止保留原有规则。
 
@@ -61,14 +61,14 @@ bash scenarios/02_rocket_two_axis_pod/stop.sh
 # 原有仿真启动流程，与省略 --simulink 一致
 bash scenarios/02_rocket_two_axis_pod/start.sh --simulink=false
 
-# 正式 CJ 启动占位：stderr 提示“正式链路尚未就绪”，退出码为 1
+# 正式 CJ 启动：需兼容的统一环境模型 ABI2 和私有 Gazebo 库
 bash scenarios/02_rocket_two_axis_pod/start.sh --simulink true
 
-# 正式 CJ 停止占位：同样提示未就绪并以 1 退出，不停止任何进程
+# 正式 CJ 定向停止：只处理已登记的本次进程，保留日志
 bash scenarios/02_rocket_two_axis_pod/stop.sh --simulink=true
 ```
 
-当前 `true` 入口尚未提供正式 Simulink 仿真：启动占位不检查 CJ 库、不启动或清理进程；停止占位不读取 PID、不发送信号。正式 CJ 进程登记及定向停止机制尚未实现。该开关尚未接通 UDP，也不修改 SDF、ROMFS、飞控或模型。
+`true` 使用独立运行目录、逐机 CJ 进程和 UDP/HIL；Gazebo 供给风、地形、重力及大气真值，CJ 计算机身动力学，Gazebo 保留吊舱与相机。启动先检查新模型 ABI2，缺失或不匹配时在创建目录或启动进程前报错，不自动回退。运行 world 和 ROMFS 仅修改本次副本；已有正式场景运行时拒绝冲突启动。当前已完成独立环境和 UDP 探针，统一模型导出与完整飞行闭环仍待验收；构建、配置与证据见 runtime 说明。
 
 **无参数 `stop.sh` 及 `stop.sh --simulink false` 仍执行原有全局停止**：按 PID 文件和全局进程搜索停止 PX4 SITL、Gazebo 及吊舱场景进程，不能作为 CJ 定向停止命令。独立运动学验证的进程管理仍由其自身入口负责；正式入口的当前边界见 [runtime/README.txt](../../Tools/simulation/simulink_cj/runtime/README.txt)。
 
@@ -82,7 +82,7 @@ bash scenarios/02_rocket_two_axis_pod/stop.sh --simulink=true
 
 `--wind-speed MPS` 设置恒定风速，单位为 `m/s`，默认 `0`，允许范围为 `0～100`；`0` 表示关闭风场。`--wind-direction DEG` 设置 Gazebo world ENU 坐标系中的水平空气流向角，默认 `0°`，允许范围为 `[0,360)`。该角度表示风“吹向哪里”，不是气象学中风“从哪里来”的来向角：`0°` 向东（`+X`）、`90°` 向北（`+Y`）、`180°` 向西（`-X`）、`270°` 向南（`-Y`）。任意角度对应的 world 风速向量为 `(speed*cos(direction), speed*sin(direction), 0)`；即使在零风速时指定方向也允许，但不会产生物理作用。
 
-风场只通过四种普通组合火箭机已经继承的 `AdvancedLiftDrag` 气动插件改变相对空速；不加载 `WindEffects` 的按质量近似外力，也不影响由场景插件直接设置位姿的靶机、固定雷达或静态场景。当前火箭机只配置了单个简化气动平面，没有独立尾翼气动力、完整三维失速模型或风洞辨识，因此该功能用于场景级抗风和控制链路验证，不能解释为真实火箭机的完整风场性能。
+缺省／`--simulink false` 的风场通过四种普通组合火箭机已经继承的 `AdvancedLiftDrag` 气动插件改变相对空速；不加载 `WindEffects` 的按质量近似外力，也不影响由场景插件直接设置位姿的靶机、固定雷达或静态场景。当前火箭机只配置了单个简化气动平面，没有独立尾翼气动力、完整三维失速模型或风洞辨识，因此该功能用于场景级抗风和控制链路验证，不能解释为真实火箭机的完整风场性能。
 
 ### 可选悬停抖动
 

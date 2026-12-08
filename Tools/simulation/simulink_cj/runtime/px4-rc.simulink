@@ -1,0 +1,17 @@
+#!/bin/sh
+# 仅复制到本次 CJ runtime/etc；共享 ROMFS 不使用此文件。
+param set-default IMU_INTEG_RATE 250
+param set-default COM_MODE_ARM_CHK 1
+param set-default EKF2_GPS_DELAY 10
+param set-default EKF2_MULTI_IMU 3
+param set-default SENS_IMU_MODE 0
+
+case "${PX4_CJ_UDP_PORT}" in
+    ''|*[!0-9]*) echo "ERROR [init] CJ UDP端口无效"; return 1 ;;
+esac
+if [ "${PX4_CJ_UDP_PORT}" -lt 1 ] || [ "${PX4_CJ_UDP_PORT}" -gt 65535 ]; then
+    echo "ERROR [init] CJ UDP端口超出范围"
+    return 1
+fi
+# 标准 simulator_mavlink 的 UDP server；pwm_out_sim 继续由原 rcS 启动。
+simulator_mavlink start -u "${PX4_CJ_UDP_PORT}"

@@ -1,15 +1,516 @@
-"""正式CJ启动入口；链路未就绪时明确拒绝，不执行任何启动或回退。"""
+"""正式 CJ 专属启动器；旧模型在运行目录、构建或进程副作用前被拒绝。"""
 from __future__ import annotations
-
+import argparse
+import configparser
+import csv
+from datetime import datetime, timezone
+import fcntl
+import hashlib
+import importlib.util
+import json
+import math
+import os
+from pathlib import Path
+import shutil
+import signal
+import socket
+import subprocess
 import sys
+import time
+import uuid
+
+ROOT = Path(__file__).resolve().parent
+PX4_ROOT = ROOT.parents[3]
+SCENE = PX4_ROOT / 'scenarios/02_rocket_two_axis_pod'
+LOCAL = ROOT / '_local'
+WORLD = 'geo_32_217857_119_105878'
+MODELS = {
+ 'rocket_two_axis_pod': ('two_axis_pod','controller','gz-two-axis-pod-controller','dyt_udp_bridge',8770),
+ 'rocket_aisheng_d75': ('aisheng-d75','controller','gz-aisheng-d75-controller','aisheng_udp_bridge',8001),
+ 'rocket_zhongke_d80': ('zhongke-d80','controller','gz-zhongke-d80-controller','zhongke_udp_bridge',8880),
+ 'rocket_jielian_a2416a': ('jielian-A2416A','','gz-jielian-a2416a-controller','aisheng_udp_bridge',8001),
+}
+sys.path.insert(0, str(ROOT.parent))
+from check_workspace import assert_workspace
+try:
+    from .lifecycle import Registry, write_json
+except ImportError:
+    from lifecycle import Registry, write_json
 
 
-def main(argv: list[str] | None = None) -> int:
-    # 参数已由正式场景入口校验。本入口不导入CJ、Gazebo或模型依赖。
-    print('ERROR: Simulink/CJ 正式链路尚未就绪；未启动场景，未切换到旧动力学。',
-          file=sys.stderr)
-    return 1
+def digest(path):
+    with Path(path).open('rb') as source:
+        return hashlib.file_digest(source, 'sha256').hexdigest()
 
 
-if __name__ == '__main__':
+def argument_parser():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--simulink',choices=['true'],default='true')
+    p.add_argument('--config',type=Path,default=Path(os.environ.get('CJ_RUNTIME_CONFIG',ROOT/'config.ini')))
+    p.add_argument('-n','--count',type=int,choices=range(1,11),default=1)
+    for flag in ('gui','offline','enable-collision'): p.add_argument('--'+flag,action='store_true')
+    p.add_argument('--advertise-host',default='')
+    p.add_argument('--encoder',choices=['nvenc'],default='nvenc')
+    p.add_argument('--tracking-backend',choices=['sim_truth','csrt'],default='sim_truth')
+    p.add_argument('--aircraft-model',choices=MODELS,default='rocket_two_axis_pod')
+    p.add_argument('--flight-vibration',choices=['off','afly5'],default='off')
+    p.add_argument('--wind-speed',type=float,default=0.)
+    p.add_argument('--wind-direction',type=float,default=0.)
+    p.add_argument('--target-qgc-address',default='127.0.0.1:14550')
+    p.add_argument('--target-sysid',type=int,default=200)
+    return p
+
+
+def load_config(path):
+    config=configparser.ConfigParser(interpolation=None)
+    if not config.read(path,encoding='utf-8'):
+        raise ValueError(f'正式链路尚未就绪：缺少CJ配置 {path}')
+    paths={}
+    for key in ('library','backend','driver','px4_bin','px4_etc','assets_root'):
+        value=Path(config.get('paths',key)).expanduser()
+        paths[key]=(value if value.is_absolute() else PX4_ROOT/value).resolve()
+    if os.environ.get('PX4_GAZEBO_ASSETS_ROOT'):
+        paths['assets_root']=Path(os.environ['PX4_GAZEBO_ASSETS_ROOT']).resolve()
+    run_root=Path(config.get('runtime','root'))
+    paths['run_root']=(run_root if run_root.is_absolute() else PX4_ROOT/run_root).resolve()
+    if not paths['run_root'].is_relative_to(LOCAL.resolve()):
+        raise ValueError('CJ运行目录必须位于runtime/_local，禁止复用旧场景/tmp目录')
+    step=config.getfloat('simulation','step_s')
+    if not math.isfinite(step) or step not in (.001,.004): raise ValueError('正式物理步只支持1ms或4ms')
+    for key in ('startup_timeout_s','shutdown_timeout_s'):
+        value=config.getfloat('runtime',key)
+        if not math.isfinite(value) or value<=0: raise ValueError(key+'必须为有限正数')
+    if config.getint('model','required_abi')!=2: raise ValueError('正式运行只接受统一环境ABI2')
+    return config,paths
+
+
+def existing_scene_processes():
+    """只读冲突检查；发现旧场景时拒绝启动，绝不调用其全局stop。"""
+    found=[]
+    for proc in Path('/proc').iterdir():
+        if not proc.name.isdigit() or int(proc.name)==os.getpid(): continue
+        try:
+            argv=[item.decode(errors='replace') for item in (proc/'cmdline').read_bytes().split(b'\0') if item]
+        except OSError: continue
+        if not argv: continue
+        executable=Path(argv[0]).name
+        services={'gimbal_bridge.py','target_manager.py','radar_manager.py','collision_manager.py'}
+        if (('/build/px4_sitl' in argv[0] and '/bin/px4' in argv[0]) or
+            any(Path(item).name=='gz' and argv[i+1]=='sim' for i,item in enumerate(argv[:-1])) or
+            ((executable.startswith('python') or executable in services) and
+             any(Path(item).name in services for item in argv[:4]))):
+            found.append({'pid':int(proc.name),'command':argv})
+    return found
+
+
+def port_plan(config,args):
+    base={key:config.getint('network',key+'_port_base') for key in ('px4','cj')}
+    ports=[]
+    for i in range(args.count):
+        ports.extend([('udp',base['px4']+i),('udp',base['cj']+i),('udp',9000+i),
+                      ('udp',14580+i),('udp',18570+i),('udp',14280+i),('udp',13030+i)])
+        ports.append(('tcp' if args.aircraft_model=='rocket_aisheng_d75' else 'udp',MODELS[args.aircraft_model][4]+i))
+        if args.aircraft_model=='rocket_two_axis_pod':
+            if i==0: ports.append(('tcp',8555))
+        else: ports.extend([('udp',7001+i),('tcp',(8566 if args.aircraft_model=='rocket_zhongke_d80' else 8554)+i)])
+    if any(not 1<=port<=65535 for _,port in ports) or len(set(ports))!=len(ports):
+        raise ValueError('CJ端口范围无效或与既有接口冲突')
+    return ports
+
+
+def preflight(args):
+    config,paths=load_config(args.config)
+    try:
+        from .model import inspect_model
+    except ImportError:
+        from model import inspect_model
+    # 此处只查询ABI元数据，不initialize；先于端口绑定、mkdir和任何构建。
+    try: model=inspect_model(paths['library'])
+    except (OSError,ValueError,AttributeError) as error:
+        raise ValueError(f'正式链路尚未就绪：CJ统一环境模型预检失败：{error}') from error
+    workspace=assert_workspace(px4_root=PX4_ROOT,assets_root=paths['assets_root'])
+    if args.flight_vibration!='off': raise ValueError('CJ模式尚未适配afly5，请使用off')
+    if args.aircraft_model in ('rocket_zhongke_d80','rocket_jielian_a2416a') and args.tracking_backend!='sim_truth':
+        raise ValueError('该组合只支持sim_truth')
+    if (not math.isfinite(args.wind_speed) or not 0<=args.wind_speed<=100 or
+        not math.isfinite(args.wind_direction) or not 0<=args.wind_direction<360): raise ValueError('风速/方向无效')
+    if not args.count<args.target_sysid<=251: raise ValueError('靶机SYSID范围无效或冲突')
+    conflicts=existing_scene_processes()
+    if conflicts: raise RuntimeError('已有PX4/Gazebo或场景业务服务运行，拒绝冲突启动；未停止任何进程：'+json.dumps(conflicts,ensure_ascii=False))
+    if not paths['px4_bin'].is_file() or not paths['px4_etc'].is_dir():
+        raise ValueError('请先独立构建PX4 SITL；CJ入口不修改共享构建或ROMFS')
+    bridge=paths['px4_bin'].parent/('px4-'+MODELS[args.aircraft_model][3])
+    if not bridge.is_file() or not os.access(bridge,os.X_OK):
+        raise ValueError('缺少选定组合的PX4载荷业务模块：'+str(bridge))
+    if any(char.isspace() for char in args.advertise_host): raise ValueError('advertise-host不能含空白')
+    for command in ('gz','cmake'):
+        if shutil.which(command) is None: raise ValueError('缺少true所需命令：'+command)
+    probes=[]
+    try:
+        for protocol,port in port_plan(config,args):
+            item=socket.socket(socket.AF_INET,socket.SOCK_DGRAM if protocol=='udp' else socket.SOCK_STREAM)
+            probes.append(item)
+            if protocol=='tcp': item.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+            item.bind(('0.0.0.0',port))
+    finally:
+        for item in probes: item.close()
+    return config,paths,model,workspace
+
+
+def copy_px4_etc(source,destination,generated_model,model_name,world_meta=None):
+    """仅修改runtime副本；CA编号与CJ已标定的1/3/4/2物理顺序一致。"""
+    shutil.copytree(source,destination)
+    init=destination/'init.d-posix'
+    original=init/'px4-rc.simulator'
+    original.write_text('#!/bin/sh\n# CJ本次运行优先分支。\nif [ "${PX4_SIMULATOR}" = "simulink" ]; then\n'
+                        '    . px4-rc.simulink\n    return $?\nfi\n'+original.read_text())
+    shutil.copyfile(ROOT/'px4-rc.simulink',init/'px4-rc.simulink')
+    candidates=list((generated_model/'px4').glob(f'*_gz_{model_name}'))
+    if len(candidates)!=1: raise ValueError('生成机体文件必须唯一')
+    for old in (init/'airframes').glob(f'*_gz_{model_name}'): old.unlink()
+    output=init/'airframes'/candidates[0].name
+    output.write_bytes(candidates[0].read_bytes())
+    # 沿用CJ物理参数而不是把资产对称几何或惯量倒灌模型。
+    positions=((.2087025664672095,.208151023177884,.09095),
+               (-.20849043443285356,-.20904197772217906,.09095),
+               (.2087025664672095,-.20904197772217906,.09095),
+               (-.20849043443285356,.208151023177884,.09095))
+    with output.open('a',encoding='utf-8') as stream:
+        stream.write('\n# CJ本次HIL运行；不启动gz飞控桥。\nparam set SIM_GZ_EN 0\nparam set EKF2_HGT_REF 1\nparam set CA_ROTOR_COUNT 4\n')
+        # HIL传递实际电机signal。原SDF的开方补偿及最小推力不能套用CJ标定表。
+        # .153来自5kg/标准海平面/J=0推力平衡，仅作固定接口初值，非电机重标定。
+        stream.write('param set THR_MDL_FAC 0\nparam set MPC_THR_HOVER 0.153\n'
+                     'param set MPC_THR_MIN 0.05\nparam set MPC_USE_HTE 0\n')
+        if world_meta is not None:
+            east,north,up=world_meta['magnetic_enu_tesla']
+            if not all(math.isfinite(value) for value in (east,north,up)) or math.hypot(east,north)<=0:
+                raise ValueError('World磁场缺少有效水平分量，不能确定同源磁偏角')
+            # HIL磁场来自World；不能再以另一地磁模型的偏角解释该测量。
+            declination=math.degrees(math.atan2(east,north))
+            stream.write(f'param set EKF2_DECL_TYPE 0\nparam set EKF2_MAG_DECL {declination:.17g}\n')
+        for i,(position,sign) in enumerate(zip(positions,(1,1,-1,-1))):
+            stream.write(f'param set PWM_MAIN_FUNC{i+1} {101+i}\n')
+            for axis,value in zip(('PX','PY','PZ'),position): stream.write(f'param set CA_ROTOR{i}_{axis} {value:.17g}\n')
+            for axis,value in (('AX',0),('AY',0),('AZ',-1),('CT',1),('KM',sign*.029591855617967313)):
+                stream.write(f'param set CA_ROTOR{i}_{axis} {value:.17g}\n')
+    return output
+
+
+def load_script(name,path):
+    spec=importlib.util.spec_from_file_location(name,path)
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    return module
+
+
+def business_python(args,assets):
+    if os.environ.get('GIMBAL_PYTHON'): return os.environ['GIMBAL_PYTHON']
+    if args.aircraft_model=='rocket_zhongke_d80':
+        candidate=assets/'models/gimbals/.venv-zhongke-d80/bin/python'
+    elif args.aircraft_model in ('rocket_aisheng_d75','rocket_jielian_a2416a'):
+        candidate=assets/'.venv-linux/bin/python'
+    else: return sys.executable
+    return str(candidate) if os.access(candidate,os.X_OK) else sys.executable
+
+
+def advertise_host(value):
+    if value: return value
+    # 沿用原入口：查询主默认路由接口，不向公网地址发包选择代理虚拟接口。
+    try:
+        route=subprocess.run(['ip','-o','-4','route','show','to','default'],capture_output=True,text=True,timeout=2)
+        fields=route.stdout.splitlines()[0].split()
+        interface=fields[fields.index('dev')+1]
+        addresses=subprocess.run(['ip','-o','-4','addr','show','dev',interface,'scope','global'],capture_output=True,text=True,timeout=2)
+        parts=addresses.stdout.splitlines()[0].split()
+        return parts[parts.index('inet')+1].split('/')[0]
+    except (OSError,ValueError,IndexError,subprocess.TimeoutExpired): return '127.0.0.1'
+
+
+def write_instance_config(path,config,paths,metadata,index,endpoints,run):
+    entry=metadata['models'][index]
+    # CJ Ground以CG高度比较支撑面，名义底部参考需由装配定义，不能用实际出生高度替代。
+    parameters=json.loads((Path(entry['generated_model_dir'])/'parameters.json').read_text())
+    spawn_pose=[float(value) for value in parameters['simulation']['spawn_pose'].split()]
+    if len(spawn_pose)!=6 or not all(math.isfinite(value) for value in spawn_pose) or spawn_pose[2]<=0:
+        raise ValueError('装配名义支撑高度无效')
+    spawn_z=spawn_pose[2]
+    values=configparser.ConfigParser(interpolation=None)
+    values['model']={'library':str(paths['library']),'cg_flu_m':','.join(map(str,entry['cg_model_flu_m'])),
+                     'sensor_flu_m':','.join(map(str,entry['imu']['position_base_flu'])),
+                     'ground_reference_flu_m':f'0,0,{-spawn_z:.17g}',
+                     'gps_flu_m':','.join(map(str,entry['gps']['position_base_flu']))}
+    values['instance']={'index':str(index),'model_name':entry['model'],'socket':str(endpoints[index]),
+                       'log':str(run/'logs'/f'cj_{index+1}.jsonl'),'ready_file':str(run/f'worker_{index+1}.ready.json'),
+                       'px4_host':'127.0.0.1','px4_port':str(config.getint('network','px4_port_base')+index),
+                       'udp_host':config.get('network','bind_host'),'udp_port':str(config.getint('network','cj_port_base')+index),
+                       'platform_metadata_path':str(run/'world_metadata.json')}
+    values['environment']={'world_path':str(run/'world.sdf'),'platform_metadata_path':str(run/'world_metadata.json')}
+    if config.has_section('hil'): values['hil']=dict(config['hil'])
+    with path.open('x',encoding='utf-8') as output:
+        output.write('# 本次逐机运行配置。\n');values.write(output)
+
+
+def prepare_run(args,config,paths,registry):
+    run,assets=registry.directory,paths['assets_root']
+    component,subdir,target,_,_=MODELS[args.aircraft_model]
+    gimbal_source=assets/'models/gimbals'/component/subdir
+    gimbal_build,scenario_build=run/'build/gimbal',run/'build/scenario'
+    registry.run('configure_gimbal',['cmake','-S',gimbal_source,'-B',gimbal_build,'-DCMAKE_BUILD_TYPE=Release','-DBUILD_TESTING=OFF'])
+    registry.run('build_gimbal',['cmake','--build',gimbal_build,'--target',target,'-j2'])
+    registry.run('configure_services',['cmake','-S',SCENE/'gui','-B',scenario_build,'-DBUILD_TESTING=OFF',
+                                      '-DSCENARIO02_BUILD_GUI='+('ON' if args.gui else 'OFF')])
+    command=['cmake','--build',scenario_build,'-j2']
+    if not args.gui: command.extend(['--target','CollisionMonitor','TargetTrajectory'])
+    registry.run('build_services',command)
+    if args.gui:
+        registry.run('configure_world_gui',['cmake','-S',assets/'worlds'/WORLD/'gui','-B',run/'build/world_gui','-DCMAKE_BUILD_TYPE=Release'])
+        registry.run('build_world_gui',['cmake','--build',run/'build/world_gui','-j2'])
+    for key in ('backend','driver'):
+        if not paths[key].is_file(): raise ValueError('请先独立构建私有后端：'+str(paths[key]))
+    environment_plugin=paths['driver'].parent/'libcj-gazebo-environment.so'
+    if not environment_plugin.is_file(): raise ValueError('缺少Gazebo环境插件：'+str(environment_plugin))
+    original=load_script('cj_original_prepare',SCENE/'prepare_world.py')
+    target_names=[*(f'{args.aircraft_model}_{i+1}' for i in range(args.count)),*original.SIM_TRUTH_DYNAMIC_TARGETS]
+    generated,aircraft,endpoints=[],[],[]
+    for index in range(args.count):
+        ident=index+1;directory=run/'generated'/str(ident)/args.aircraft_model
+        command=[business_python(args,assets) if args.aircraft_model=='rocket_zhongke_d80' else sys.executable,
+                 '-B',assets/'assembledmodels'/args.aircraft_model/'tools/generate_dynamic_model.py',
+                 '--output-dir',directory,'--topic-prefix',f'/uav_{ident}/pod']
+        if args.aircraft_model=='rocket_zhongke_d80':
+            command.extend(['--config',assets/'models/gimbals/zhongke-d80/parameters.ini','--model',f'{args.aircraft_model}_{ident}',
+              '--aircraft-id',str(ident),'--world',WORLD,
+              '--udp-bind','0.0.0.0','--udp-port',str(8880+index),'--rtsp-bind','0.0.0.0',
+              '--rtsp-port',str(8566+index),'--rtsp-mount',f'/zhongke_d80_{ident}'])
+            for name in target_names: command.extend(['--target-name',name])
+        registry.run(f'generate_{ident}',command);generated.append(directory)
+        endpoint=LOCAL/'sockets'/f'{registry.token[:10]}_{ident}.sock'
+        if len(str(endpoint).encode())>107 or endpoint.exists(): raise ValueError('CJ socket路径过长或已存在：'+str(endpoint))
+        endpoint.parent.mkdir(parents=True,exist_ok=True);endpoints.append(endpoint)
+        aircraft.append({'id':ident,'model':f'{args.aircraft_model}_{ident}','generated_model_dir':directory,
+                         'source_socket':endpoint,'log':run/f'states_{ident}.csv',
+                         'observer':run/f'observer_{ident}.json','schema':run/f'schema_{ident}.json'})
+    original.prepare(assets/'worlds'/WORLD/'world.sdf',run/'world_original.sdf',
+                     [(i+1,p/'model.sdf') for i,p in enumerate(generated)],target_control=args.gui,
+                     tracking_backend=args.tracking_backend,enable_aircraft_collision=args.enable_collision,
+                     model_basename=args.aircraft_model,wind_speed=args.wind_speed,wind_direction=args.wind_direction)
+    try:
+        from .prepare_runtime_world import prepare_runtime_world
+    except ImportError:
+        from prepare_runtime_world import prepare_runtime_world
+    metadata=prepare_runtime_world(run/'world_original.sdf',run/'world.sdf',aircraft,
+      engine_path=paths['backend'],driver_path=paths['driver'],environment_plugin_path=environment_plugin,
+      step_s=config.getfloat('simulation','step_s'),metadata_path=run/'world_metadata.json',assets_root=assets)
+    airframe=copy_px4_etc(paths['px4_etc'],run/'etc',generated[0],args.aircraft_model,metadata['world_meta'])
+    for index in range(args.count): write_instance_config(run/f'instance_{index+1}.ini',config,paths,metadata,index,endpoints,run)
+    return metadata,endpoints,airframe,gimbal_build,scenario_build
+
+
+def write_interfaces(args,run,assets):
+    """保留原端口与地面站入口；仅生成本次运行文件，不自动启动地面站。"""
+    (run/'ground_station').mkdir(exist_ok=True)
+    with (run/'interfaces.tsv').open('x',newline='',encoding='utf-8') as output:
+        writer=csv.writer(output,delimiter='\t',lineterminator='\n')
+        prefix=['aircraft_id','model','mavsdk_udp']
+        if args.aircraft_model=='rocket_two_axis_pod': columns=['gimbal_udp','dyt_udp','rtsp_url']
+        elif args.aircraft_model=='rocket_zhongke_d80': columns=['control_udp','zhongke_binary_udp','json_forward_udp','rtsp_url']
+        else: columns=['control_udp' if args.aircraft_model=='rocket_jielian_a2416a' else 'control_tcp',
+                       'aisheng_binary_udp','json_forward_udp','rtsp_url']
+        if args.aircraft_model=='rocket_jielian_a2416a': columns.append('ground_station_config')
+        writer.writerow(prefix+columns)
+        for i in range(args.count):
+            ident=i+1;host=args.advertise_host
+            control=MODELS[args.aircraft_model][4]+i
+            if args.aircraft_model=='rocket_two_axis_pod':
+                url=f'rtsp://{host}:8555/two_axis_pod_{ident}'
+                gcs=['bash',str(assets/'models/gimbals/two_axis_pod/ground_station/run.sh'),'--no-manage-bridge',
+                     '--udp-host',host,'--udp-port',str(control),'--aircraft-id',str(ident),
+                     '--rtsp-port','8555','--mount','/two_axis_pod','--decoder','nvdec']
+            elif args.aircraft_model=='rocket_zhongke_d80':
+                url=f'rtsp://{host}:{8566+i}/zhongke_d80_{ident}'
+                gcs=[business_python(args,assets),str(assets/'models/gimbals/zhongke-d80/ground_station/ground_station.py'),
+                     '--config',str(assets/'models/gimbals/zhongke-d80/parameters.ini'),'--udp-host',host,'--udp-port',str(control),
+                     '--forward-host',host,'--forward-port',str(9100+i),'--binary-forward-host',host,
+                     '--binary-forward-port',str(9000+i),'--rtsp-url',url]
+            elif args.aircraft_model=='rocket_aisheng_d75':
+                url=f'rtsp://{host}:{8554+i}/aisheng_d75'
+                gcs=[business_python(args,assets),str(assets/'models/gimbals/aisheng-d75/ground_station/main.py'),
+                     '--host',host,'--control-port',str(control),'--forward-host',host,'--forward-port',str(9100+i),
+                     '--binary-forward-host',host,'--binary-forward-port',str(9000+i),'--rtsp-url',url]
+            else:
+                url=f'rtsp://{host}:{8554+i}/jielian_a2416a'
+                ini=configparser.ConfigParser(interpolation=None)
+                ini['network']={'host':host,'port':str(control)}
+                ini['forward']={'ip':host,'port':str(9100+i)}
+                ini['binary_forward']={'ip':host,'port':str(9000+i)}
+                ini['video']={'rtsp_url':url,'width':'1920','height':'1080','fps':'25'}
+                ini['display']={'width':'960','height':'540','window_title':f'A2416A 捷联导引头地面站 · 飞机 {ident}'}
+                station=run/'ground_station'/f'aircraft_{ident}.ini'
+                with station.open('x',encoding='utf-8') as config_out:
+                    config_out.write('# 本次CJ运行的地面站网络配置；原资产配置不变。\n');ini.write(config_out)
+                gcs=['bash',str(assets/'models/gimbals/jielian-A2416A/ground_station/run.sh'),'--config',str(station)]
+            config_path=str(run/'ground_station'/f'aircraft_{ident}.ini') if args.aircraft_model=='rocket_jielian_a2416a' else ''
+            endpoint=f'{"tcp" if args.aircraft_model=="rocket_aisheng_d75" else "udp"}://{host}:{control}'
+            row=[ident,f'{args.aircraft_model}_{ident}',14580+i,control,9000+i]
+            if args.aircraft_model!='rocket_two_axis_pod': row.append(9100+i)
+            row.append(url)
+            if args.aircraft_model=='rocket_jielian_a2416a': row.append(config_path)
+            writer.writerow(row)
+            write_json(run/'ground_station'/f'command_{ident}.json',{'command':gcs,'rtsp_url':url})
+            print(f'飞机{ident}：MAVSDK udpout://{host}:{14580+i}；控制 {endpoint}；视频 {url}',flush=True)
+
+
+def start_services(args,config,paths,registry,metadata,endpoints,airframe,gimbal_build,scenario_build):
+    run,assets=registry.directory,paths['assets_root']
+    env=dict(os.environ,GZ_PARTITION=registry.data['partition'],GZ_IP='127.0.0.1',
+      GZ_SIM_RESOURCE_PATH=':'.join([str(run/'generated'/str(i+1)) for i in range(args.count)]+
+        [str(assets/p) for p in ('assembledmodels','models/vehicles','models/gimbals')]),
+      GZ_SIM_SYSTEM_PLUGIN_PATH=':'.join(map(str,[paths['driver'].parent,gimbal_build/'lib',scenario_build/'target-system-plugins'])))
+    server_config=run/'server.config';server_config.write_text('<server_config><plugins/></server_config>\n')
+    env['GZ_SIM_SERVER_CONFIG_PATH']=str(server_config)
+    startup=config.getfloat('runtime','startup_timeout_s')
+    for i in range(args.count): registry.spawn(f'worker_{i+1}',[sys.executable,'-B',ROOT/'cj_worker.py','--instance-config',run/f'instance_{i+1}.ini'],env)
+    for i in range(args.count): registry.wait_file(run/f'worker_{i+1}.ready.json',startup)
+    for i in range(args.count):
+        rootfs=run/f'rootfs_{i+1}';rootfs.mkdir()
+        px4env=dict(env,PX4_SIMULATOR='simulink',PX4_SIM_MODEL=f'gz_{args.aircraft_model}',
+                   PX4_SYS_AUTOSTART=airframe.name.split('_',1)[0],
+                   PX4_CJ_UDP_PORT=str(config.getint('network','px4_port_base')+i))
+        registry.spawn(f'px4_{i+1}',[paths['px4_bin'],'-d',run/'etc','-i',str(i),'-w',rootfs],px4env)
+    registry.spawn('gazebo',['gz','sim','-r','-s','--headless-rendering','-v2',run/'world.sdf'],env)
+    # 首Gazebo环境请求触发bootstrap HIL，不能先等首电机包或PX4完整启动。
+    for i in range(args.count): registry.wait_file(run/f'observer_{i+1}.json',startup)
+    for i in range(args.count): registry.wait_log(f'px4_{i+1}','Startup script returned successfully',startup)
+    component,subdir,_,udp_bridge,control_base=MODELS[args.aircraft_model]
+    controller=assets/'models/gimbals'/component/subdir
+    python=business_python(args,assets)
+    original=load_script('cj_targets_prepare',SCENE/'prepare_world.py')
+    target_names=[*(f'{args.aircraft_model}_{i+1}' for i in range(args.count)),*original.SIM_TRUTH_DYNAMIC_TARGETS]
+    for i in range(args.count):
+        ident=i+1;prefix=f'/uav_{ident}/pod'
+        bridge_env=dict(env)
+        registry.run(f'payload_px4_{ident}',[paths['px4_bin'].parent/('px4-'+udp_bridge),'--instance',str(i),'start','-p',str(9000+i)],env=env)
+        marker=('listening for Aisheng JSON on UDP 0.0.0.0:' if args.aircraft_model=='rocket_two_axis_pod' else
+                '中科原始遥测接收已就绪 UDP 0.0.0.0:' if args.aircraft_model=='rocket_zhongke_d80' else
+                '艾晟原始遥测接收已就绪 UDP 0.0.0.0:')+str(9000+i)
+        registry.wait_log(f'px4_{ident}',marker,startup)
+        registry.run(f'payload_status_{ident}',[paths['px4_bin'].parent/('px4-'+udp_bridge),'--instance',str(i),'status'],env=env)
+        if args.aircraft_model=='rocket_two_axis_pod':
+            bridge_env['GIMBAL_RUNDIR']=str(run/f'gimbal_{ident}')
+            command=[python,'-u',controller/'service/gimbal_bridge.py','--world',WORLD,'--gimbal-model',f'{args.aircraft_model}_{ident}',
+                     '--topic-prefix',prefix,'--image-topic',prefix+'/image','--udp-port',str(control_base+i),
+                     '--rtsp-port','8555','--mount','/two_axis_pod','--aircraft-id',str(ident),'--encoder','nvenc']
+        elif args.aircraft_model=='rocket_zhongke_d80':
+            command=[python,'-u',controller/'service/gimbal_bridge.py','--config',assets/'models/gimbals/zhongke-d80/parameters.ini',
+                     '--model',f'{args.aircraft_model}_{ident}','--aircraft-id',str(ident),'--world',WORLD,
+                     '--topic-prefix',prefix,'--image-topic',prefix+'/image',
+                     '--udp-bind','0.0.0.0','--udp-port',str(control_base+i),'--rtsp-bind','0.0.0.0',
+                     '--rtsp-port',str(8566+i),'--rtsp-mount',f'/zhongke_d80_{ident}']
+            for name in target_names: command.extend(['--target-name',name])
+        elif args.aircraft_model=='rocket_aisheng_d75':
+            command=[python,'-u',assets/'models/gimbals/aisheng-d75/gateway/main.py','--control-host','0.0.0.0',
+                     '--control-port',str(control_base+i),'--topic-prefix',prefix,'--image-topic',prefix+'/image',
+                     '--tele-image-topic',prefix+'/image_tele','--video','--video-port',str(7001+i),
+                     '--rtsp-port',str(8554+i),'--rtsp-mount','/aisheng_d75','--verbose']
+        else:
+            bridge_env['PYTHONPATH']=str(controller)
+            registry.spawn(f'rtsp_{ident}',[python,'-u',controller/'video/rtsp_server.py','--rtp-port',str(7001+i),
+                                           '--rtsp-port',str(8554+i),'--mount','/jielian_a2416a'],bridge_env)
+            command=[python,'-u',controller/'gateway/main.py','--host','0.0.0.0','--port',str(control_base+i),
+                     '--topic-prefix',prefix,'--image-topic',prefix+'/image','--rtp-host','127.0.0.1',
+                     '--rtp-port',str(7001+i),'--verbose']
+        payload=registry.spawn(f'payload_{ident}',command,bridge_env)
+        if args.aircraft_model=='rocket_aisheng_d75':
+            # 原网关允许切换镜头时重建video_worker；有界宽限期间不误判正常切换。
+            registry.watch_child_module(payload,'gateway.video_worker')
+            registry.watch_child_module(payload,'gateway.rtsp_server')
+        markers={'rocket_two_axis_pod':('遥测/指令服务','RTSP 服务已启动'),
+                 'rocket_zhongke_d80':('中科网关启动','中科RTSP已启动'),
+                 'rocket_aisheng_d75':('网关启动','RTSP 服务已启动'),
+                 'rocket_jielian_a2416a':('A2416A网关：','A2416A H.264视频：')}
+        if args.aircraft_model=='rocket_jielian_a2416a':
+            registry.wait_log(f'rtsp_{ident}','A2416A RTSP服务：',startup)
+        for marker in markers[args.aircraft_model]: registry.wait_log(f'payload_{ident}',marker,startup)
+    registry.spawn('target_manager',[sys.executable,'-u',SCENE/'target_manager.py','--world',WORLD,'--runtime-dir',run,
+                    '--assets-root',assets,'--qgc-address',args.target_qgc_address,'--mavlink-system-id',str(args.target_sysid)],env)
+    registry.wait_log('target_manager','靶机管理服务已就绪',startup)
+    collision=[sys.executable,'-u',SCENE/'collision_manager.py','--aircraft-count',str(args.count),'--px4-bin',paths['px4_bin'],
+               '--metadata',assets/'worlds'/WORLD/'metadata.json','--event-log',run/'logs/collision-events.jsonl']
+    if args.enable_collision: collision.append('--enable-collision')
+    registry.spawn('collision_manager',collision,env)
+    registry.wait_log('collision_manager','碰撞致损服务已就绪',startup)
+    if args.gui:
+        registry.spawn('radar_manager',[sys.executable,'-u',SCENE/'radar_manager.py','--world',WORLD,
+                        '--metadata',assets/'worlds'/WORLD/'metadata.json'],env)
+        registry.wait_log('radar_manager','雷达管理服务已就绪',startup)
+        registry.spawn('gui',['gz','sim','-g','-v2'],dict(env,GZ_GUI_PLUGIN_PATH=f'{scenario_build}:{run/"build/world_gui"}'))
+    write_interfaces(args,run,assets)
+
+
+def execute(args,config,paths,model,workspace):
+    args.advertise_host=advertise_host(args.advertise_host)
+    LOCAL.mkdir(exist_ok=True)
+    with (LOCAL/'launch.lock').open('a') as lock:
+        try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError: raise RuntimeError('CJ正式入口已在运行，拒绝重复启动')
+        token=uuid.uuid4().hex;name=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'_'+token[:8]
+        run=paths['run_root']/name;run.mkdir(parents=True,exist_ok=False)
+        registry=Registry(run,token,'cj_runtime_'+token,config.getfloat('runtime','shutdown_timeout_s'))
+        write_json(LOCAL/'active.json',{'run':str(run),'run_token':token,'uid':os.getuid()})
+        with (run/'effective.ini').open('x',encoding='utf-8') as output: config.write(output)
+        status,failure='failed',None
+        try:
+            # 每次运行保留并使用自己的模型二进制；后续替换构建目录的.so不会覆盖正在用的映射。
+            source_library=paths['library']
+            model_dir=run/'model';model_dir.mkdir()
+            snapshot=model_dir/'libcj_plant.so'
+            shutil.copyfile(source_library,snapshot)
+            try:
+                from .model import inspect_model
+            except ImportError:
+                from model import inspect_model
+            model=inspect_model(snapshot)
+            paths={**paths,'library':snapshot}
+            write_json(run/'provenance.json',{'model':model,'source_library':str(source_library),'library_sha256':digest(snapshot),
+          'project_sources_at_start':{str(path.relative_to(PX4_ROOT)):digest(path) for path in
+            (ROOT.parent/'model_source/CJ_Gazebo_Plant.slx',ROOT.parent/'model_source/Model_CJ.slx',
+             ROOT.parent/'model_source/library/library.slx',ROOT.parent/'model_source/Init_CJ.m',
+             ROOT.parent/'model_source/Init_Geom.m',ROOT.parent/'model_source/Init_IC.m',
+             ROOT.parent/'model_source/Motordata_AllParams_KV380_1313.mat',
+             ROOT.parent/'model_source/generated/linux_ert/code/CJ_Gazebo_Plant_ert_rtw/CJ_Gazebo_Plant.c',
+             ROOT.parent/'model_source/generated/linux_ert/code/CJ_Gazebo_Plant_ert_rtw/CJ_Gazebo_Plant_data.c') if path.is_file()},
+          'configuration_sha256':digest(args.config),'options':{k:str(v) if isinstance(v,Path) else v for k,v in vars(args).items()},
+              'workspace':{k:{f:str(v) if isinstance(v,Path) else v for f,v in item.items()} for k,item in workspace.items()}})
+            prepared=prepare_run(args,config,paths,registry)
+            start_services(args,config,paths,registry,*prepared)
+            registry.save(status='running')
+            print(f'CJ独立协调进程运行中：{run}',flush=True)
+            while not (run/'stop.request').exists(): registry.ensure_alive();time.sleep(.1)
+            status='stopped'
+        except (KeyboardInterrupt,InterruptedError): status='stopped'
+        except BaseException as error:
+            if (run/'stop.request').exists(): status='stopped'
+            else: failure=str(error);raise
+        finally:
+            results=registry.close(status,failure)
+            for endpoint in LOCAL.glob(f'sockets/{token[:10]}_*.sock'): endpoint.unlink(missing_ok=True)
+            if any(item['status'] in ('still_running','failed_to_reap','cleanup_failed') for item in results):
+                raise RuntimeError('部分登记进程未回收，见processes.json')
+    return 0
+
+
+def main(argv=None):
+    arguments=list(sys.argv[1:] if argv is None else argv)
+    if sum(item=='--simulink' or item.startswith('--simulink=') for item in arguments)>1:
+        print('ERROR: --simulink只能指定一次',file=sys.stderr);return 2
+    args=argument_parser().parse_args(arguments)
+    try: return execute(args,*preflight(args))
+    except Exception as error:
+        print(f'ERROR: CJ正式链路尚未就绪或启动失败：{error}；未切换到旧动力学。',file=sys.stderr);return 1
+
+
+def _signal(signum,frame): raise InterruptedError(f'收到停止信号{signum}')
+
+
+if __name__=='__main__':
+    signal.signal(signal.SIGTERM,_signal);signal.signal(signal.SIGINT,_signal)
     raise SystemExit(main())

@@ -1,5 +1,6 @@
 // 外部运动只通过共享桥提交；PostUpdate 对 ECM 和物理后端均只读。
 #include "cj_kinematic.h"
+#include "cj_gazebo_environment.h"
 #include <gz/common/Console.hh>
 #include <gz/math/Pose3.hh>
 #include <gz/plugin/Register.hh>
@@ -231,6 +232,15 @@ class SocketSource
     CJKinematicsFrame frame{}; SocketReadExact(socket,&frame,sizeof(frame));
     ValidateSocketFrame(frame,sequence,start,end); return frame;
   }
+  CJKinematicsFrame RequestEnvironment(const CJEnvironmentRequestV1 &request)
+  {
+    static_assert(sizeof(CJEnvironmentRequestV1)==256 && offsetof(CJEnvironmentRequestV1,base_position_enu)==48,
+                  "env_v1 请求布局必须与 Python <4IQ3q26d 一致");
+    if(socket<0)throw std::runtime_error("CJ环境worker尚未连接");
+    SocketWriteExact(socket,&request,sizeof(request));
+    CJKinematicsFrame frame{};SocketReadExact(socket,&frame,sizeof(frame));
+    ValidateSocketFrame(frame,request.seq,request.start_ns,request.end_ns);return frame;
+  }
  private: int socket{-1};
 };
 
@@ -246,6 +256,26 @@ LinkSample Sample(Entity entity,const gz::sim::EntityComponentManager &ecm)
   const gz::sim::Link link(entity); const auto v=link.WorldLinearVelocity(ecm),w=link.WorldAngularVelocity(ecm);
   return {link.WorldPose(ecm).value_or(gz::sim::worldPose(entity,ecm)),
     v.value_or(Vector3d(kNaN,kNaN,kNaN)),w.value_or(Vector3d(kNaN,kNaN,kNaN)),v.has_value()&&w.has_value()};
+}
+CJEnvironmentRequestV1 EnvironmentRequest(const CJWorldEnvironmentSnapshot &s,const LinkSample &root,
+    std::uint64_t sequence,std::int64_t start,std::int64_t end)
+{
+  if(s.version!=CJ_ENVIRONMENT_VERSION || s.struct_size!=sizeof(s) || s.environment_time_ns!=start)
+    throw std::runtime_error("CJ world环境未按当前物理步刷新，禁止回退legacy请求");
+  if(!root.available || !root.pose.IsFinite() || !root.linear.IsFinite() || !root.angular.IsFinite())
+    throw std::runtime_error("CJ环境请求缺少实际base位姿/速度");
+  CJEnvironmentRequestV1 request{};request.magic=CJ_ENVIRONMENT_MAGIC;request.version=CJ_ENVIRONMENT_VERSION;
+  request.struct_size=sizeof(request);request.flags=CJ_ENVIRONMENT_BASE_VELOCITY_VALID;
+  request.seq=sequence;request.start_ns=start;request.end_ns=end;request.environment_time_ns=s.environment_time_ns;
+  Store(request.base_position_enu,root.pose.Pos());Store(request.base_linear_velocity_enu,root.linear);
+  Store(request.base_angular_velocity_enu,root.angular);
+  request.base_quaternion_wxyz[0]=root.pose.Rot().W();request.base_quaternion_wxyz[1]=root.pose.Rot().X();
+  request.base_quaternion_wxyz[2]=root.pose.Rot().Y();request.base_quaternion_wxyz[3]=root.pose.Rot().Z();
+  std::copy_n(s.gravity_enu,3,request.gravity_enu);std::copy_n(s.wind_enu,3,request.wind_enu);
+  request.temperature_sea_level_K=s.temperature_sea_level_K;request.pressure_sea_level_Pa=s.pressure_sea_level_Pa;
+  request.temperature_gradient_K_per_m=s.temperature_gradient_K_per_m;
+  request.latitude_deg=s.latitude_deg;request.longitude_deg=s.longitude_deg;
+  request.elevation_m=s.elevation_m;request.heading_deg=s.heading_deg;return request;
 }
 double Joint(Entity entity,const gz::sim::EntityComponentManager &ecm,bool velocity)
 {
@@ -328,6 +358,9 @@ class Driver final:public gz::sim::System,public gz::sim::ISystemConfigure,
     if (stepNs<=0) throw std::runtime_error("step_size 必须为正");
     sourcePath=Option<std::string>(sdf,"source_csv","");
     socketPath=Option<std::string>(sdf,"source_socket","");
+    sourceProtocol=Option<std::string>(sdf,"source_protocol","legacy");
+    if(sourceProtocol!="legacy" && sourceProtocol!="env_v1")throw std::runtime_error("未知CJ请求协议");
+    if(sourceProtocol=="env_v1" && socketPath.empty())throw std::runtime_error("env_v1 必须配置source_socket");
     if(!sourcePath.empty() && !socketPath.empty())
       throw std::runtime_error("source_csv 与 source_socket 不可同时指定");
     if (!sourcePath.empty()) csv.Load(sourcePath);
@@ -360,9 +393,17 @@ class Driver final:public gz::sim::System,public gz::sim::ISystemConfigure,
     const auto end=std::chrono::duration_cast<std::chrono::nanoseconds>(info.simTime).count();
     if (end<dt) throw std::runtime_error("CJ 驱动时间小于一个物理步");
     const auto sequence=frameSequence+1;
+    preRoot=Sample(base,ecm); preMount=Sample(mount,ecm); preCamera=Sample(camera,ecm);
     if(!socketPath.empty())
     {
-      frame=live.Request(sequence,end-dt,end);
+      if(sourceProtocol=="env_v1")
+      {
+        CJWorldEnvironmentSnapshot environment{};
+        if(cj_world_environment_copy(worldName.c_str(),&environment)!=0)
+          throw std::runtime_error("CJ没有当前world环境采集快照");
+        frame=live.RequestEnvironment(EnvironmentRequest(environment,preRoot,sequence,end-dt,end));
+      }
+      else frame=live.Request(sequence,end-dt,end);
       frame.start=Translate(frame.start,positionOffset); frame.end=Translate(frame.end,positionOffset);
     }
     else
@@ -372,7 +413,6 @@ class Driver final:public gz::sim::System,public gz::sim::ISystemConfigure,
       frame.start=At(frame.start_ns); frame.end=At(frame.end_ns);
     }
     frameSequence=sequence;
-    preRoot=Sample(base,ecm); preMount=Sample(mount,ecm); preCamera=Sample(camera,ecm);
     if (cj_kinematic_submit(worldName.c_str(),modelName.c_str(),&frame)!=0)
       throw std::runtime_error("CJ 共享桥拒绝端点帧");
     force=Vector3d::Zero; torque=Vector3d::Zero; disturbance=0;
@@ -482,7 +522,7 @@ class Driver final:public gz::sim::System,public gz::sim::ISystemConfigure,
   }
   gz::sim::Model model; Entity base{gz::sim::kNullEntity},mount{gz::sim::kNullEntity},camera{gz::sim::kNullEntity};
   Entity yaw{gz::sim::kNullEntity},pitch{gz::sim::kNullEntity};
-  std::string worldName,modelName,sensorName,observerPath,sourcePath,socketPath;
+  std::string worldName,modelName,sensorName,observerPath,sourcePath,socketPath,sourceProtocol;
   CsvSource csv; SocketSource live; std::ofstream stream; CJKinematicsFrame frame{};
   LinkSample preRoot,preMount,preCamera;
   std::int64_t stepNs{1000000}; std::uint64_t frameSequence{0},observerSequence{0},rows{0};

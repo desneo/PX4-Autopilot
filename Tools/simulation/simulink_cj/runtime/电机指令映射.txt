@@ -1,0 +1,120 @@
+正式 CJ 电机指令与飞控初值契约
+
+生效范围
+  仅 --simulink true 的本次 runtime airframe 副本使用下列初始化。
+  缺省/false仍使用各资产机型自己的飞控与SDF动力学配置。
+  本契约匹配CJ已接受的电机/螺旋桨表，不修改CJ电机模型，不重新标定电机，
+  不代表完整推力曲线线性化、解锁验证或起飞/悬停/降落闭环验收。
+
+实际输入及编号
+  PX4 simulator_mavlink 从 actuator_outputs_sim 实例0发送 HIL_ACTUATOR_CONTROLS。
+  controls是经过飞控电机输出函数转换后的实际归一化signal，不是1000..2000微秒，
+  也不是控制分配器尚未转换的归一化推力。未解锁时消息中的controls为0。
+  正式模式设置PWM_MAIN_FUNC1..4=101..104，四路均为非可逆电机。
+  CJ prop1..4从controls[0,3,1,2]依次取值，不额外开方、平方或重新映射量程。
+  对应关系：
+    PX4 motor101 / controls[0] -> CJ prop1，前右。
+    PX4 motor102 / controls[1] -> CJ prop3，后左。
+    PX4 motor103 / controls[2] -> CJ prop4，前左。
+    PX4 motor104 / controls[3] -> CJ prop2，后右。
+  物理方向仍需真实闭环逐通道验收，静态编号核对不能替代该验收。
+
+推力到signal的完整链路
+  令t为分配器输出的非负归一化推力，s为实际电机signal，f=THR_MDL_FAC。
+  FunctionMotors采用 t=f*s²+(1-f)*s 的反函数：
+    f=1时 s=sqrt(t)；f=0时 s=t。
+  此后把s从[0,1]映射为[-1,1]，MixingOutput映为1000..2000并四舍五入，
+  PWMSim再按(output-1000)/1000还原为HIL的[0,1]，signal分辨率约0.001。
+  simulator_mavlink不再对这些值作推力线性化。
+  来源：
+    src/lib/mixer_module/functions/FunctionMotors.hpp:81–117
+    src/lib/mixer_module/mixer_module.cpp:270、535–574
+    src/modules/simulation/pwm_out_sim/PWMSim.cpp:45–50、61–93
+    src/modules/simulation/simulator_mavlink/SimulatorMavlink.cpp:116–127
+
+当前true专用初始化
+    THR_MDL_FAC = 0
+    MPC_THR_HOVER = 0.153
+    MPC_THR_MIN = 0.05
+    MPC_USE_HTE = 0
+  launcher只把这些param set写入本次runtime airframe，不修改共享ROMFS或资产airframe。
+  THR_MDL_FAC=0使HIL实际signal直接对应CJ throttle；CJ内部真实非线性仍完整保留。
+  MPC_USE_HTE=0让位置控制器使用上述固定初值，不把自动估计当作已验证的接口修正。
+
+静态数值依据
+  参考条件为48V、无风、水平静止、J=0、四桨同转速、质量5kg、
+  密度1.225kg/m³、重力9.80665m/s²。忽略启动/滑转瞬态和微小CG不对称分配。
+  螺旋桨直径D=0.381m，Ct(J=0)=0.10497965969306441。
+  稳态推力：单桨F=rho*(RPM/60)²*D⁴*Ct，总推力为4F。
+  因此悬停RPM=60*sqrt(m*g/(4*rho*D⁴*Ct))=4035.487613926133。
+  已接受BaseRPM表的相邻点为：
+    throttle 0.140661267966057 -> 3831.2168529591977 RPM
+    throttle 0.19015257169040697 -> 4652.661662501813 RPM
+  线性插值得到悬停实际signal=0.1529683957920247，故固定初值取0.153。
+  实际运行的地理高度、温度、密度和重力变化时，平衡值也会变化；
+  该海平面参考只用于接口初始化，不是所有环境下的保证悬停油门。
+  原始来源：
+    Tools/simulation/simulink_cj/model_source/Init_Geom.m:2（质量）
+    Tools/simulation/simulink_cj/g2/wind_code/G2_CJ_Plant_Export_data.c:663（Ct0）
+    同文件:1452–1469（BaseRPM表与throttle轴）
+    Tools/simulation/simulink_cj/g2/wind_code/G2_CJ_Plant_Export.c:2551–2553（推力公式）
+    同文件:1272–1275、4041–4051（48V修正因子为1）
+
+不能套用SDF机型原参数的原因
+  在THR_MDL_FAC=1时，上述实际signal对应的分配器悬停控制量仅为0.023399330111185522。
+  直接使用MPC_THR_MIN=0.03会给出signal=sqrt(.03)=0.17320508075688773，
+  静态总推力57.53525323938184N，是5kg重力的1.1733926109197705倍，缺少下降裕度。
+  使用SDF机型hover值0.1829004643346519时，静态推力约208.221N，为重力的4.247倍。
+  仅把hover参数改为0.0234也不成立：PositionControl.setHoverThrust会硬夹紧到至少0.05，
+  MPC_THR_HOVER参数元数据的下限还是0.1。
+  当前f=0、hover=.153满足这些边界；min=.05同时符合MPC_THR_MIN元数据下限，
+  高于CJ冷启动active阈值0.040441377924248616，静态总推力约15.22355N，为重力的0.31047倍。
+  这说明存在静态下降裕度，不能据此保证任意姿态/风况下的低推力控制能力。
+  来源：
+    src/modules/mc_pos_control/PositionControl/PositionControl.hpp:127、195
+    src/modules/mc_pos_control/multicopter_position_control_params.c:35–49
+    src/modules/mc_pos_control/multicopter_position_control_limits_params.c:113–126
+    Tools/simulation/simulink_cj/g2/wind_code/G2_CJ_Plant_Export.c:1168–1169
+
+复现与变更约束
+  本地静态复现脚本及结果位于被Git忽略的目录：
+    runtime/_local/implementation_checks/static_motor_mapping.py
+    runtime/_local/implementation_checks/static_motor_mapping.json
+  从PX4根目录执行：
+    python3 -B Tools/simulation/simulink_cj/runtime/_local/implementation_checks/static_motor_mapping.py
+  脚本只编译链接生成data.c读取常量，不链接或调用动态模型的initialize/output/update/step；
+  临时只读常量程序运行后删除，JSON保留输入源SHA、参考条件、完整静态表和计算结果。
+  平台质量、直径、电机/旋翼表、电压、控制分配或PX4输出变换发生变化时，必须重新核对
+  该初始化并同步本文件、静态结果及runtime airframe。新生成模型还需确认保留相同物理常量。
+
+真实生产库四通道接口方向验证
+  identity姿态、CG=(0,0,-10)m、零初速/角速度、零风和标准环境下，
+  零输入基线及四个单路0.15工况各在独立进程初始化真实生产.so，均只推进10个1ms。
+  到10ms后仅prepare提交本时刻major输出，不再多推进。
+  五组初始输出逐值相同；10ms major提交前所有RPM为0；
+  提交后比较时各组位置、速度、角速度、Euler、q和DCM与零输入基线逐值相同。
+  因而合力/力矩差可归因到本次单路电机输入，而不是不同姿态或运动历史。
+  本通道在10ms major的RPM为33.27375490581306，其他三路为0；
+  每路ΔF_body约为(0,-1.02059e-19,-0.0008333784726013238)N，已明显高于舍入量级。
+  同时间零输入基线之差如下，力矩单位Nm：
+    CJ输入  PX4输出   ΔMx                     ΔMy                     ΔMz
+    prop1   motor101  -0.0001734685817663877  +0.00017392822607041928 +0.00002466121543634048
+    prop2   motor104  -0.0001734685817663877  -0.00017375143979963794 -0.00002466121543634048
+    prop3   motor102  +0.00017421108410366952 -0.00017375143979963794 +0.00002466121543634052
+    prop4   motor103  +0.00017421108410366952 +0.00017392822607041928 -0.00002466121543634052
+  对PX4 axis=(0,0,-1)、CT=1，分配矩阵单位推力力矩为(-y,x,KM)，
+  见src/modules/control_allocator/VehicleActuatorEffectiveness/ActuatorEffectivenessRotors.cpp:195–199。
+  motor101..104对应的roll/pitch/yaw符号依次为(-,+,+)、(+,-,+)、(+,+,-)、(-,-,-)，
+  与真实CJ接口测得方向全部一致，controls[0,3,1,2]的通道映射在此工况通过。
+  roll/pitch杠杆臂力矩残差不大于2.71e-20Nm；
+  实测|ΔMz/(-ΔFz)|为0.029591855617967285..0.029591855617967334m，
+  与当前名义KM=0.029591855617967313m一致到浮点舍入。
+  该KM结果只代表此次来流/状态，不将其扩展为所有推进比下的精确常数。
+  本次五进程前后库SHA256一致：
+    7d1b588d2cbfa83698a93e9f842bf385b5228c8813f76c7dc642655697aabd4e
+  ignored证据：
+    runtime/_local/implementation_checks/motor_direction_probe.py
+    runtime/_local/implementation_checks/motor_direction_20261208T0835/summary.json
+    同目录channel_0..4.json保留全部初始/端点输出、RPM历史、输入及库SHA。
+  此结论是10ms真实接口方向与比例核验，不是电机性能标定，不覆盖非零姿态转换、
+  解锁、持续运行或完整飞控闭环。新库或平台分配参数变化后必须重新核对相应接口。

@@ -1,26 +1,44 @@
-正式入口开关与默认保护验证
+正式入口与默认保护验证
 
 当前能力
-  --simulink true|false及等号形式已接入start.sh/stop.sh；省略为false。
-  严格小写、最多一次；非法/重复/缺失值返回2，执行副作用之前拒绝。
-  true启动和停止均只运行独立安全入口，明确返回未就绪、退出1。
-  当前没有正式CJ进程登记，定向停止、UDP及闭环尚未实现，不把拒绝退出当启动成功。
+  start.sh/stop.sh支持--simulink true|false及等号形式；省略为false。
+  参数严格小写、最多一次；非法、重复或缺失值在旧流程副作用之前返回2。
+  缺省/false继续原启动及全局停止路径，不读取CJ配置、不加载CJ模块或新增其依赖检查。
+  true进入独立launcher/stop；启动先读取配置并只读检查正式统一环境ABI2元数据。
+  缺少正式库或接口不兼容时返回1，不创建运行目录、不构建、不启动或停止场景，也不回退旧动力学。
+  通过预检后的实现包含独立运行目录、partition、逐机rootfs与配置、原生成器/prepare复用、
+  CJ运行world后处理、runtime/etc优先UDP分支、启动协调和持续进程监督。
+  业务入口保留四组合原网关/RTSP、靶机、雷达、碰撞和GUI服务；生成接口表及地面站命令/配置。
+  定向停止只处理本次登记且身份匹配的进程组，保留日志，不调用旧全局stop。
+  进程身份包括启动时刻、uid、session及运行令牌；合法exec、另起session子服务和leader先退出
+  均有处理。命令摘要只用于追溯，不把合法exec误判为外部进程。
 
-验证结果
-  test_zhongke_launcher.py全套38项通过，无跳过。
-  四机型缺省与两种false写法的命令、环境、端口和生成物一致；缺少CJ目录仍通过。
-  四机型与883925eba2旧启动脚本的隔离桩对照通过。
-  原停止脚本与新缺省/false在有/无进程及顽固进程情况下的隔离桩对照通过。
-  true实际执行安全入口、原始argv传递、已有运行目录/PID哨兵保护通过。
-  start从原进程检查开始、stop从原runtime处理开始的旧流程正文均逐字节一致。
-  Bash语法及Python静态检查通过；资产源文件与原分支不改，既有主场景进程持续运行。
-  本次没有启动、停止真实场景，也未声称完成完整飞行回归。
+已执行的验证
+  scenarios/02_rocket_two_axis_pod/test_zhongke_launcher.py全套38项通过，无跳过。
+    四组合缺省/两种false写法的命令、环境、端口和生成物一致；缺少CJ目录仍走原路径。
+    保留与883925eba2旧启动脚本的隔离桩对照，以及有/无进程、顽固进程的旧停止对照。
+    true实际执行独立入口，在缺少正式库的预检处明确拒绝，保留原始argv与旧目录/PID哨兵。
+    测试夹具提供真实入口的stdlib依赖，不以ImportError代替模型预检失败。
+  runtime/tests/test_lifecycle.py共12项通过，无跳过。
+    自建真实exec夹具：命令变化后仍保持本run身份并可回收。
+    自建fork夹具：leader先退出后的同组子进程，以及另起session子服务，均定向回收。
+    启动时刻不符、外部令牌不发信号；停止请求阻止继续spawn，日志保留。
+    单个清理失败不跳过其他登记；短构建任务不误作持续服务。
+    网关仍活而视频子进程退出时可检测；正常镜头重建保留有界宽限。
+    旧ABI拒绝早于执行、冲突查询和端口绑定；未登记的true停止不搜索或清理外部进程。
+    runtime ROMFS副本经/bin/sh函数桩确认优先走simulator_mavlink -u 14660，原ROMFS/airframe不改。
+    A2416A双机接口表、转发端口和逐机地面站配置保持业务合同。
+  start.sh和stop.sh与本轮HEAD完整文件逐字节一致；本次实现未编辑其默认路径正文。
 
-本地固化
-  runtime/_local/entry_step_20261208/保存完整测试日志、当前源码快照、基线脚本、
-  逐文件SHA256、旧流程正文SHA256及既有主场景进程观测。
-  目录内SHA256SUMS校验通过；manifest.json提供复现命令和源文件身份。
+日志
+  Tools/simulation/simulink_cj/runtime/_local/launcher_validation_fG5fIDCn/
+    launcher_regression_after_fixture.log：完整38项最终通过日志。
+    lifecycle_test.log：完整12项最终通过日志。
+  日志记录的是隔离工具桩和自建进程夹具，不是正式PX4/Gazebo闭环运行证据。
 
-下一步
-  建立正式CJ初始化/实时worker与运行world后处理，再接PX4 UDP传感器/电机闭环。
-  GUI验收不扩展，不重做已完成的电机或运动学标定验证。
+当前限制
+  正式统一环境模型及Linux生成代码已交回；新.so提供ABI2，旧G2库仍被拒绝。
+  真实新模型已完成单机/双机PX4与Gazebo联通，隔离场景正常单机起降通过。
+  未接管正在运行的正式完整场景；详细结果见集成验证结果.txt。
+  不将ABI拒绝、fixture通过或独立物理后端验证解释为完整场景已就绪。
+  没有启停既有正式场景，没有执行新增GUI验收或重新进行电机标定。

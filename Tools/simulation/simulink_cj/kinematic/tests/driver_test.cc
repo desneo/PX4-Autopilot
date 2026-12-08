@@ -41,6 +41,28 @@ int main()
   try
   {
     {
+      CJWorldEnvironmentSnapshot environment{};
+      environment.version=CJ_ENVIRONMENT_VERSION;environment.struct_size=sizeof(environment);
+      environment.gravity_enu[2]=-9.7;environment.wind_enu[0]=3;environment.wind_enu[1]=4;
+      environment.temperature_sea_level_K=295;environment.pressure_sea_level_Pa=98000;
+      environment.temperature_gradient_K_per_m=-.005;environment.latitude_deg=32;
+      environment.longitude_deg=119;environment.elevation_m=4;
+      Check(cj_world_environment_publish("driver_environment_test",&environment)==0,"环境快照登记失败");
+      CJWorldEnvironmentSnapshot copied{};
+      Check(cj_world_environment_copy("driver_environment_test",&copied)==0,"环境快照未共享");
+      LinkSample actual{Pose3d(1,2,5,.1,-.1,.2),{0,0,0},{0,0,0},true};
+      const auto request=EnvironmentRequest(copied,actual,1,0,1000000);
+      Check(sizeof(request)==256 && request.magic==CJ_ENVIRONMENT_MAGIC && request.flags==1,
+            "env_v1 ABI或有效标志不正确");
+      Check(request.base_position_enu[0]==1 && request.wind_enu[1]==4 && request.temperature_sea_level_K==295,
+            "请求必须携带实际base与原始ENU环境，不能硬编码固定值");
+      copied.environment_time_ns=1;
+      Reject([&]{EnvironmentRequest(copied,actual,1,0,1000000);},"陈旧环境不得进入worker或回退legacy");
+      actual.available=false;
+      Reject([&]{EnvironmentRequest(environment,actual,1,0,1000000);},"缺少实际base速度必须拒绝");
+      Check(cj_world_environment_remove("driver_environment_test")==0,"环境缓存清理失败");
+    }
+    {
       gz::sim::EntityComponentManager ecm;
       const auto model=ecm.CreateEntity();
       Reject([&]{FindWorld(model,ecm);},"没有world时必须拒绝");

@@ -1,0 +1,2 @@
+nav_init.position_ned_m[1],nav_init.position_ned_m[2],nav_init.position_ned_m[3],nav_init.velocity_body_mps[1],nav_init.velocity_body_mps[2],nav_init.velocity_body_mps[3],nav_init.attitude_q_nb[1],nav_init.attitude_q_nb[2],nav_init.attitude_q_nb[3],nav_init.attitude_q_nb[4],nav_init.body_rates_rps[1],nav_init.body_rates_rps[2],nav_init.body_rates_rps[3],nav_init.origin_lla[1],nav_init.origin_lla[2],nav_init.origin_lla[3]
+0,0,-10,0,0,0,1,0,0,0,0,0,0,40.1540302,116.2593683,50

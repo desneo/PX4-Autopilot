@@ -1,5 +1,5 @@
 # 模型输入、生成代码和原始证据保持交付字节，避免行尾转换破坏指纹。
-model_source/** -text
+model_source/** -text whitespace=cr-at-eol
 g2/wind_code/** -text
 g2/split_code/** -text
 g2/packaged_code/** -text

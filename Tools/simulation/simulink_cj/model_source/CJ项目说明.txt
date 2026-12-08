@@ -1,0 +1,52 @@
+CJ模型与Gazebo平台导出
+
+工程入口
+  Model_CJ.slx：保留CS_CJ的控制调试入口。
+  CJ_Gazebo_Plant.slx：四路实际电机油门、外部环境和启动初值的独立平台入口。
+  library/library.slx中的CJ_PlantCore是两入口共用的动力学核心。
+  调试入口的Aerodynamic_CJ包装提供独立COESA/WGS环境；平台入口由Gazebo供环境。
+  标定数据使用Motordata_AllParams_KV380_1313.mat，机体参数/气动数据保持CJ来源。
+
+平台模块
+  ExternalEnvironmentInterface：分发NED重力/风、温度/压力/密度/声速及CJ地面参考。
+  NavigationInitialization：CG位置、FRD速度/角速度、body FRD->NED的wxyz四元数和地理原点。
+  CJ_PlantCore：标定电机、机体与四桨气动、原地面支撑和六自由度方程。
+  PlantOutputInterface：state/atmosphere/force_moment/rpm真值，共75个double。
+  state.Accb_mps2是惯性加速度，不是IMU比力；WindB_vec是相对空气速度，不是机体地速。
+  IMU/GPS等HIL测量由Linux桥接程序根据真值及SDF传感器杆臂生成。
+  terrain15_m的第1项（C下标0）供原Ground比较CG高度；平台桥按真实地面与名义底部支撑点转换，原始高度另记日志。
+  其余14项保留0，不表示完整坡面/建筑刚体接触；电机、气动与Ground方程均保留CJ实现。
+
+初始化与编辑
+  工程根目录执行 Init_CJ，自动定位库、总线及数据目录，不清空用户工作区。
+  数据路径由工程自身目录确定，不依赖CJ_G2_Results或此前MATLAB会话残留。
+  修改动力学请编辑library/CJ_PlantCore；两个入口均通过library link使用该核心。
+  修改参数请保存到Init_Geom.m/Init_IC.m/相应MAT和数据文件后重新导出。
+  导出会按这些文件初始化，MATLAB临时工作区中的未保存参数不作为版本来源。
+  模型或库的未保存修改应先保存；导出函数遇到路径冲突或Dirty模型会拒绝继续。
+
+Windows生成Linux代码
+  从完整工程根目录执行：
+    CJ_ExportLinuxCode
+  默认输出 generated/linux_ert/code/CJ_Gazebo_Plant_ert_rtw/。
+  配置固定ERT、C99、Linux x86-64、ode4、1ms、output/update分离，只生成代码。
+  为避免复制更新后继续使用MATLAB内存中的旧模型，推荐在新的MATLAB batch进程导出。
+  Windows PowerShell示例（根据安装位置/拷贝目录调整）：
+    & 'D:\Program\MATLAB R2025b\bin\matlab.exe' -batch "cd('D:\Project\CJ'); CJ_ExportLinuxCode"
+  此操作不关闭原MATLAB GUI会话或丢弃其中未保存的其他模型。
+
+Linux构建与更换
+  完整工程回到PX4的Tools/simulation/simulink_cj/model_source/后，从仓库根目录执行：
+    cmake -S Tools/simulation/simulink_cj/runtime -B Tools/simulation/simulink_cj/runtime/_local/build -DCMAKE_BUILD_TYPE=Release
+    cmake --build Tools/simulation/simulink_cj/runtime/_local/build -j2
+  产物为runtime/_local/build/libcj_plant.so；每机一个独立进程，不需要MATLAB运行时。
+  停止对应CJ运行后替换模型/重建库，再启动；正式launcher为每个run保存并使用自己的库副本。
+  环境/初始化接口版本、结构尺寸和1ms步长在启动前检查，不兼容库明确拒绝。
+  平台质量、桨几何或电机参数改变时，还应同步PX4运行副本的分配几何和悬停初值。
+  原场景不加--simulink或为false时，仍走原SDF动力学，完全不读取这些CJ产物。
+
+必要数值对照
+  CJ_GenerateReferenceData生成两个明确固定输入的Normal短工况，各201点、75输出。
+  Linux使用runtime/compare_model.py对比同源输入和major采样；每工况独立进程初始化一次。
+  实时端点采用minor预览，不能提前提交10ms电机离散状态；不能把major/minor边界差异当漂移。
+  数值对照、坐标/通道检查和真实场景闭环各自记录结果，不能互相替代。

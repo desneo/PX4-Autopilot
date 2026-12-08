@@ -163,8 +163,11 @@ class UnifiedLauncherTests(unittest.TestCase):
             shutil.copy2(HERE/name, self.scene/name)
         self.cj_runtime = self.px4/'Tools/simulation/simulink_cj/runtime'
         self.cj_runtime.mkdir(parents=True)
-        for name in ('launcher.py','stop.py'):
+        # 实际入口现会执行只读ABI预检；复制其stdlib依赖，仍不提供CJ库或私有后端。
+        # true必须因真实预检拒绝，不能用缺模块ImportError冒充安全失败。
+        for name in ('launcher.py','stop.py','lifecycle.py','model.py','config.ini'):
             shutil.copy2(RUNTIME_ENTRIES/name, self.cj_runtime/name)
+        shutil.copy2(RUNTIME_ENTRIES.parent/'check_workspace.py', self.cj_runtime.parent/'check_workspace.py')
         self.runtime = self.root/'tmp/px4-scenarios/02_rocket_two_axis_pod'
         self.runtime.parent.mkdir(parents=True)
         for name in ('python3','component-python','git','pgrep','kill','pkill','killall',

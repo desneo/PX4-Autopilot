@@ -1,0 +1,209 @@
+"""正式进程生命周期：仅启动本测试自建的exec/fork夹具，不启停Gazebo或既有场景。"""
+import configparser
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT.parent))
+from runtime import launcher,lifecycle,model,stop
+
+
+def wait_until(predicate,timeout=4):
+    deadline=time.monotonic()+timeout
+    while not predicate():
+        if time.monotonic()>=deadline: raise AssertionError('本地夹具等待超时')
+        time.sleep(.01)
+
+
+class LifecycleTests(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory(prefix='cj-life-')
+        self.root=Path(self.temp.name)
+        self.registry=lifecycle.Registry(self.root,'fixture_'+str(os.getpid()),'fixture',.15)
+
+    def tearDown(self):
+        self.registry.close('test_finished')
+        self.temp.cleanup()
+
+    def fixture(self,body):
+        script=self.root/'fixture.py'
+        script.write_text('import os,sys,time,subprocess\nfrom pathlib import Path\n'
+                          f'root=Path({str(self.root)!r})\n'
+                          '(root/"ready").touch()\n'
+                          'while not (root/"release").exists(): time.sleep(.01)\n'+body)
+        child=self.registry.spawn('fixture',[sys.executable,'-B',script])
+        wait_until(lambda:(self.root/'ready').exists())
+        return child,self.registry.data['processes'][-1]
+
+    def test_exec_keeps_ownership_even_when_command_hash_changes(self):
+        child,record=self.fixture('os.execv("/bin/sleep",["/bin/sleep","60"])\n')
+        original=record['command_sha256']
+        (self.root/'release').touch()
+        wait_until(lambda:lifecycle.process_identity(child.pid)['command_sha256']!=original)
+        self.assertTrue(lifecycle.identity_matches(record,self.registry.token))
+        result=lifecycle.terminate_record(record,self.registry.token,.2,child)
+        self.assertEqual(result['status'],'stopped')
+        self.assertIsNotNone(child.poll())
+
+    def test_exited_leader_does_not_leave_owned_group_child_running(self):
+        body=('child=subprocess.Popen([sys.executable,"-c",'
+              '"import signal,time; signal.signal(signal.SIGINT,signal.SIG_IGN); time.sleep(60)"])\n'
+              '(root/"child_pid").write_text(str(child.pid))\n'
+              'time.sleep(.1)\nos._exit(0)\n')
+        child,record=self.fixture(body)
+        (self.root/'release').touch()
+        wait_until(lambda:(self.root/'child_pid').exists())
+        child.wait(timeout=3)
+        self.assertFalse(lifecycle.identity_matches(record,self.registry.token))
+        self.assertTrue(lifecycle.owned_group_alive(record,self.registry.token))
+        result=lifecycle.terminate_record(record,self.registry.token,.15,child)
+        self.assertEqual(result['status'],'stopped')
+        self.assertIn('SIGTERM',result['signals'])
+        self.assertFalse(lifecycle.owned_group_alive(record,self.registry.token))
+
+    def test_stale_identity_and_foreign_token_never_send_signal(self):
+        child,record=self.fixture('time.sleep(60)\n')
+        for changed in ({**record,'start_ticks':record['start_ticks']-1},
+                        {**record,'run_token':'another_run'}):
+            with patch.object(lifecycle.os,'killpg') as kill:
+                result=lifecycle.terminate_record(changed,self.registry.token,.1)
+                kill.assert_not_called()
+                self.assertEqual(result['status'],'already_exited_or_identity_mismatch')
+        self.assertIsNone(child.poll())
+
+    def test_stop_marker_blocks_further_spawn_and_preserves_logs(self):
+        child,record=self.fixture('time.sleep(60)\n')
+        results=lifecycle.stop_registered(self.root,.1)
+        child.wait(timeout=3)
+        self.assertEqual(results[0]['status'],'stopped')
+        self.assertTrue((self.root/'logs/fixture.log').is_file())
+        self.assertTrue((self.root/'processes.json').is_file())
+        with self.assertRaisesRegex(RuntimeError,'停止请求'):
+            self.registry.spawn('never_created',['/bin/false'])
+        self.assertFalse((self.root/'logs/never_created.log').exists())
+
+    def test_short_successful_build_is_not_a_persistent_service(self):
+        self.registry.run('short',[sys.executable,'-c','pass'],timeout_s=3)
+        self.registry.ensure_alive()
+        self.assertEqual(self.registry.children[0][0].returncode,0)
+
+    def test_owned_detached_session_is_registered_and_stopped(self):
+        body=('child=subprocess.Popen([sys.executable,"-c","import time; time.sleep(60)"],start_new_session=True)\n'
+              '(root/"child_pid").write_text(str(child.pid))\ntime.sleep(60)\n')
+        child,record=self.fixture(body)
+        (self.root/'release').touch()
+        wait_until(lambda:(self.root/'child_pid').exists())
+        pid=int((self.root/'child_pid').read_text())
+        self.registry.ensure_alive()
+        self.assertTrue(any(item['pid']==pid for item in self.registry.data['processes']))
+        results=lifecycle.stop_registered(self.root,.15)
+        child.wait(timeout=3)
+        self.assertTrue(any(item['pid']==pid and item['status']=='stopped' for item in results))
+        self.assertTrue((self.root/'stop_scope.json').is_file())
+
+    def test_video_child_exit_is_detected_even_when_gateway_lives(self):
+        body=('child=subprocess.Popen([sys.executable,"-c","import time; time.sleep(60)","fixture.video"])\n'
+              '(root/"child_pid").write_text(str(child.pid))\ntime.sleep(60)\n')
+        child,record=self.fixture(body)
+        (self.root/'release').touch()
+        wait_until(lambda:(self.root/'child_pid').exists())
+        self.registry.watch_child_module(child,'fixture.video',grace_s=.05)
+        self.registry.ensure_alive()
+        os.kill(int((self.root/'child_pid').read_text()),signal.SIGTERM)
+        time.sleep(.08)
+        self.assertIsNone(child.poll())
+        with self.assertRaisesRegex(RuntimeError,'fixture.video'):
+            self.registry.ensure_alive()
+
+    def test_one_cleanup_error_does_not_skip_remaining_records(self):
+        outputs=[]
+        for number,name in enumerate(('first','second'),900000):
+            output=(self.root/f'{name}.out').open('w');outputs.append(output)
+            record={'name':name,'pid':number,'start_ticks':None}
+            self.registry.children.append((None,output,record))
+            self.registry.data['processes'].append(record)
+        with patch.object(lifecycle,'terminate_record',side_effect=[RuntimeError('fixture failure'),{'status':'stopped'}]) as terminate:
+            results=self.registry.close('failed')
+        self.assertEqual(terminate.call_count,2)
+        self.assertTrue(all(item.closed for item in outputs))
+        self.assertEqual(results[0]['status'],'cleanup_failed')
+        self.registry.children=[]
+        self.registry.data['processes']=[]
+
+
+class LauncherTests(unittest.TestCase):
+    def test_interfaces_keep_component_contract_and_per_aircraft_gcs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            args=launcher.argument_parser().parse_args(['--aircraft-model','rocket_jielian_a2416a','-n','2',
+                                                        '--advertise-host','192.168.1.41'])
+            launcher.write_interfaces(args,root,root/'assets')
+            for ident in (1,2):
+                config=configparser.ConfigParser();config.read(root/'ground_station'/f'aircraft_{ident}.ini')
+                self.assertEqual(config['network']['host'],'192.168.1.41')
+                self.assertEqual(config.getint('network','port'),8000+ident)
+                self.assertEqual(config.getint('binary_forward','port'),8999+ident)
+                self.assertIn(f':{8553+ident}/jielian_a2416a',config['video']['rtsp_url'])
+            self.assertIn('control_udp\taisheng_binary_udp\tjson_forward_udp\trtsp_url\tground_station_config',
+                          (root/'interfaces.tsv').read_text().splitlines()[0])
+
+    def test_old_model_preflight_precedes_any_run_side_effect(self):
+        config=configparser.ConfigParser()
+        paths={'library':Path('/readonly/old.so')}
+        args=launcher.argument_parser().parse_args(['--simulink','true'])
+        with patch.object(launcher,'load_config',return_value=(config,paths)), \
+             patch.object(model,'inspect_model',side_effect=ValueError('旧ABI')), \
+             patch.object(launcher,'execute') as execute, \
+             patch.object(launcher,'assert_workspace') as workspace, \
+             patch.object(launcher,'existing_scene_processes') as conflicts, \
+             patch.object(launcher.socket,'socket') as socket:
+            self.assertEqual(launcher.main(['--simulink','true']),1)
+            execute.assert_not_called();workspace.assert_not_called()
+            conflicts.assert_not_called();socket.assert_not_called()
+
+    def test_runtime_romfs_copy_routes_hil_and_keeps_sources_unchanged(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);source=root/'source';init=source/'init.d-posix'
+            (init/'airframes').mkdir(parents=True)
+            original=init/'px4-rc.simulator'
+            original.write_text('#!/bin/sh\necho OLD_GZ_PATH\n')
+            generated=root/'generated/px4';generated.mkdir(parents=True)
+            airframe=generated/'4001_gz_rocket_two_axis_pod';airframe.write_text('param set SIM_GZ_EN 1\n')
+            before=(original.read_bytes(),airframe.read_bytes())
+            copied=launcher.copy_px4_etc(source,root/'runtime',generated.parent,'rocket_two_axis_pod',
+                                          {'magnetic_enu_tesla':(1e-5,1e-5,-4e-5)})
+            self.assertEqual(before,(original.read_bytes(),airframe.read_bytes()))
+            text=copied.read_text()
+            self.assertIn('param set PWM_MAIN_FUNC1 101',text)
+            self.assertIn('param set CA_ROTOR1_PX -0.20849043443285356',text)
+            self.assertIn('param set SIM_GZ_EN 0',text)
+            self.assertIn('param set THR_MDL_FAC 0',text)
+            self.assertIn('param set MPC_THR_HOVER 0.153',text)
+            self.assertIn('param set MPC_THR_MIN 0.05',text)
+            self.assertIn('param set EKF2_DECL_TYPE 0',text)
+            self.assertIn('param set EKF2_MAG_DECL 45',text)
+            # 真正由sh解释优先分支；param和simulator模块均为本测试内函数桩。
+            command=('param(){ :; }; simulator_mavlink(){ echo HIL "$@"; }; '
+                     'PX4_SIMULATOR=simulink; PX4_CJ_UDP_PORT=14660; '
+                     f'. "{root}/runtime/init.d-posix/px4-rc.simulator"')
+            result=subprocess.run(['/bin/sh','-c',command],env={**os.environ,'PATH':str(root/'runtime/init.d-posix')+':'+os.environ['PATH']},capture_output=True,text=True)
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertIn('HIL start -u 14660',result.stdout)
+            self.assertNotIn('OLD_GZ_PATH',result.stdout)
+
+    def test_stop_without_registration_never_searches_or_signals_processes(self):
+        with tempfile.TemporaryDirectory() as directory,patch.object(stop,'ROOT',Path(directory)), \
+             patch.object(stop,'stop_registered') as terminate:
+            self.assertEqual(stop.main(['--simulink','true']),1)
+            terminate.assert_not_called()
+
+
+if __name__=='__main__': unittest.main()

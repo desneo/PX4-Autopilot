@@ -1,0 +1,67 @@
+CJ / PX4 / Gazebo 集成验证结果
+
+实现与交付
+  工作分支为simulink-sim；原PX4 serial_dyt_v1.17.0和资产main提交保持不变。
+  资产仓源码、PX4飞控源码及共享ROMFS不改；start.sh/stop.sh本轮逐字节不变。
+  Model_CJ保留CS_CJ；CJ_Gazebo_Plant接收四电机、Environment与NavInit，均引用library/CJ_PlantCore。
+  CJ保留标定电机、气动和EOM；Gazebo供风、地形、重力和大气四量，桥接程序合成HIL测量。
+  Windows MATLAB R2025b已完成两入口update、ERT/Linux64/C99/ode4/1ms代码导出。
+  Linux生产库libcj_plant.so提供ABI2，无MATLAB运行时依赖；不复用RflySim运行链路。
+  当前完整工程在model_source；Windows原D:\Project\CJ未被自动覆盖。
+  全量交付压缩包：runtime/_local/delivery/20261208/CJ_Gazebo_Project_20261208.zip。
+  包内145个工程文件和逐文件SHA256清单，展开后为CJ目录；可整份拷贝。
+  ZIP SHA256：97e5f5544c2fb15f416eb41d159b84223d08663f45f4f811e70017d2fc0ab994。
+  当前.so SHA256：93e0326a7e619d4eb732771d4c229b3d1404d19c2ae64a8169adb43c88dd7ec9。
+
+数值和接口
+  两组Normal/Linux同源对照，各201时间点×75输出，0..0.2秒、1ms步长。
+  nominal最大绝对误差5.116e-13，wind_low_density为4.974e-13，超差样本0。
+  每工况只initialize一次、advance200次，无隐藏额外积分；对照为major右侧采样。
+  非零初始姿态/qNB与实际Gazebo出生位姿已核对，禁止瞬移纠偏。
+  四电机通道方向与PX4分配顺序CJ1/3/4/2一致；不是重复电机性能标定。
+  数据：_local/model_comparison_20261208T084604269534Z/summary.json。
+  数据：_local/implementation_checks/initial_state_probe_corrected.json。
+  数据：_local/implementation_checks/motor_direction_20261208T0835/summary.json。
+
+真实联通和正常飞行
+  单机真实CJ/Gazebo/PX4未解锁联通12.184秒，双机12.264秒。
+  双机独立SYSID28/29、独立UDP与进程，共同仿真时间保持5米间隔。
+  单机正常飞行使用完整D75装配、真实CJ动态库、私有运动学后端、真实PX4 UDP/HIL。
+  自然通过预检，4.368秒正常arm、5.168秒takeoff、10.744秒auto:loiter、15.744秒land。
+  22.144秒确认landed与自动disarmed；清理前共5956物理步、23.824秒。
+  悬停5秒；去掉首1秒的统计段base z=1.767705..1.864514米，最大速度0.047131米/秒。
+  此结果验证短时闭环，不作为2.5米定高精度、长航时或全风速包线验收。
+  全部native样本为运动学基座，根位置误差0，速度最大误差2.37e-13米/秒，camera sensor存在率100%。
+  使用正常commander命令，没有force arm或关闭健康检查。
+  静止气压和磁场测量分别使用1Pa和0.0001Gauss噪声，独立随机流/逐机种子记录；动力学真值不变。
+  物理步日志保留环境/地形、控制、模型75输出、HIL测量及实际报文；另存PX4 .ulg和命令诊断。
+  数据：_local/closed_loop/abi2_bootstrap_003/verification.json。
+  数据：_local/closed_loop/abi2_bootstrap_two_001/verification.json。
+  数据：_local/closed_loop/abi2_flight_002/verification.json及同目录run.json。
+
+多机管理
+  真实双机在同一world暂停到2.148秒，间隔0.2秒墙钟的两次独立观测中CJ序号/时间及机身、吊舱、相机、关节状态保持。
+  恢复后两机在同一2.208秒仿真时刻继续推进。
+  4.008秒仅终止身份核验通过的本run worker2；协调监督捕获预期退出，并定向回收本run其余进程。
+  world/control请求与Boolean响应、停止前后身份和时间快照全部保存。
+  数据：_local/closed_loop/abi2_management_two_001/management.json及processes.json。
+
+默认保护和装配兼容
+  原入口回归38项通过、无跳过；运行接口47项通过，其中生命周期12项。
+  私有后端/状态桥/driver的3项Ctest通过。
+  原脚本缺省/false的命令、环境、端口、生成物及停止规则与旧基准一致；不读CJ配置、不加载CJ库。
+  四种真实装配two_axis/D75/D80/A2416A生成和运行world后处理全部通过。
+  只对受控机移除4个MotorModel和AdvancedLiftDrag；joint/sensor/collision/controller定义逐字节保持。
+  各组合使用自身生成参数中的CG和名义支撑参考，不套用D75固定外参。
+  数据：_local/launcher_validation_fG5fIDCn/launcher_regression_after_fixture.log。
+  数据：_local/implementation_checks/runtime_tests.log和private_ctest.log。
+  数据：_local/assembly_compatibility/summary.json。
+
+范围与限制
+  本轮真实正常起降在隔离平地world完成；正式完整场景未接管现有运行环境。
+  四种组合的完整网关/RTSP/地面站业务仅做入口合同与生成兼容检查，未声称全部真实飞行验收。
+  原实例0/1（PID1914336/1914999）持续运行；隔离验证各run自有进程已定向回收。
+  地形使用实际网格查询和单名义支撑参考，保留原CJ Ground，不包含完整建筑/坡面刚体碰撞反馈。
+  原地形/碰撞事件可检测；DART对机体的反弹不能代替CJ运动状态。
+  true当前不支持afly5；false保持原能力。当前环境要求WGS84/ENU/heading=0/adiabatic。
+  无新GUI验收，不进行在线调参平台或电机重新标定。
