@@ -74,6 +74,7 @@
   或 CG 位置当作此接口输入。CJ 坐标与固定名义 CG 杆臂转换见 cj_playback.py。
 
 人工查看
+  逐步操作、当前进度和判据见GUI验收记录.txt；人工结果不由自动PASS代替。
   自动候选通过后，可用新名称加 --gui 打开独立窗口：
     /usr/bin/python3 -B Tools/simulation/simulink_cj/kinematic/run_case.py --name d75_manual_001 --model rocket_aisheng_d75 --step 0.001 --gui
   在实体树定位黄色 CJ_BASE_LOCATION_MARKER，可找到附近的飞机及顶部吊舱。

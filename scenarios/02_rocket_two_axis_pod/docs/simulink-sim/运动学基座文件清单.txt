@@ -4,6 +4,7 @@
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/.gitignore
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/CMakeLists.txt
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/README.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/GUI验收记录.txt
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/analyze_case.py
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/backend/CjSimulationFeatures.cc
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/backend/CjSimulationFeatures.hh
