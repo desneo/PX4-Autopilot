@@ -1,0 +1,929 @@
+{
+  "run": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms",
+  "status": "FAIL",
+  "counts": {
+    "PASS": 30,
+    "FAIL": 6,
+    "INCOMPLETE": 3,
+    "INFO": 6
+  },
+  "checks": {
+    "state_time_order": {
+      "title": "物理状态仿真时间严格递增",
+      "status": "PASS",
+      "evidence": {
+        "samples": 5032,
+        "first": 0.004,
+        "last": 20.128
+      }
+    },
+    "run_completed": {
+      "title": "运行完成且覆盖20秒试验",
+      "status": "PASS",
+      "evidence": {
+        "run_status": "完成",
+        "last_state_time": 20.128
+      }
+    },
+    "root_position_strict": {
+      "title": "根位置严格误差",
+      "status": "FAIL",
+      "evidence": {
+        "samples": 5032,
+        "min": 2.056916933218469e-06,
+        "max": 1.0037642889207936e-05,
+        "p95": 2.156644053451563e-06,
+        "rms": 2.594291814162882e-06,
+        "limit": 1e-06,
+        "unit": "m",
+        "expected_samples": 5032
+      }
+    },
+    "root_orientation_strict": {
+      "title": "根姿态严格误差",
+      "status": "FAIL",
+      "evidence": {
+        "samples": 5032,
+        "min": 4.0410116228478783e-07,
+        "max": 1.5440319961034018e-05,
+        "p95": 2.7326545998306554e-06,
+        "rms": 2.780786442834345e-06,
+        "limit": 1e-06,
+        "unit": "rad",
+        "expected_samples": 5032
+      }
+    },
+    "root_position_loose": {
+      "title": "根位置宽松误差",
+      "status": "PASS",
+      "evidence": {
+        "samples": 5032,
+        "min": 2.056916933218469e-06,
+        "max": 1.0037642889207936e-05,
+        "p95": 2.156644053451563e-06,
+        "rms": 2.594291814162882e-06,
+        "limit": 0.001,
+        "unit": "m",
+        "expected_samples": 5032
+      }
+    },
+    "root_orientation_loose": {
+      "title": "根姿态宽松误差",
+      "status": "PASS",
+      "evidence": {
+        "samples": 5032,
+        "min": 4.0410116228478783e-07,
+        "max": 1.5440319961034018e-05,
+        "p95": 2.7326545998306554e-06,
+        "rms": 2.780786442834345e-06,
+        "limit": 0.0017453292519943296,
+        "unit": "rad",
+        "expected_samples": 5032
+      }
+    },
+    "root_linear_velocity_all": {
+      "title": "根线速度误差（全程含2/10秒速度不连续点）",
+      "status": "INFO",
+      "evidence": {
+        "samples": 5032,
+        "min": 0.0005141676171039503,
+        "max": 0.11332235086209083,
+        "p95": 0.11332235086209083,
+        "rms": 0.08040307252498045,
+        "unit": "m/s",
+        "expected_samples": 5032,
+        "discontinuity_times_s": [
+          2,
+          10
+        ]
+      }
+    },
+    "root_linear_velocity_smooth": {
+      "title": "根线速度误差（平滑窗口2.01<t<9.99）",
+      "status": "INFO",
+      "evidence": {
+        "samples": 1995,
+        "min": 0.0005141676171039503,
+        "max": 0.0024518315180255624,
+        "p95": 0.00176117564548834,
+        "rms": 0.0008172163378169539,
+        "unit": "m/s",
+        "window_s": [
+          2.01,
+          9.99
+        ],
+        "peak_at_sim_time_s": 4.336,
+        "note": "仅报告量级，不将未经约定的速度阈值作为产品通过标准"
+      }
+    },
+    "root_angular_velocity_all": {
+      "title": "根角速度误差（全程含2/10秒速度不连续点）",
+      "status": "INFO",
+      "evidence": {
+        "samples": 5032,
+        "min": 0.00015086842105535906,
+        "max": 0.08874982500847353,
+        "p95": 0.06986928362280174,
+        "rms": 0.04959249311225067,
+        "unit": "rad/s",
+        "expected_samples": 5032,
+        "discontinuity_times_s": [
+          2,
+          10
+        ]
+      }
+    },
+    "root_angular_velocity_smooth": {
+      "title": "根角速度误差（平滑窗口2.01<t<9.99）",
+      "status": "INFO",
+      "evidence": {
+        "samples": 1995,
+        "min": 0.00015086842105535906,
+        "max": 0.003918027276962145,
+        "p95": 0.0025255475998014094,
+        "rms": 0.0011171214769499524,
+        "unit": "rad/s",
+        "window_s": [
+          2.01,
+          9.99
+        ],
+        "peak_at_sim_time_s": 4.672,
+        "note": "仅报告量级，不将未经约定的速度阈值作为产品通过标准"
+      }
+    },
+    "mount_position": {
+      "title": "安装座固定连接位置闭合",
+      "status": "PASS",
+      "evidence": {
+        "samples": 5032,
+        "min": 0.0,
+        "max": 6.8436929095524114e-15,
+        "p95": 8.8845620306758e-16,
+        "rms": 7.699045520660116e-16,
+        "limit": 1e-06,
+        "unit": "m",
+        "expected_samples": 5032
+      }
+    },
+    "mount_orientation": {
+      "title": "安装座固定连接姿态闭合",
+      "status": "PASS",
+      "evidence": {
+        "samples": 5032,
+        "min": 0.0,
+        "max": 1.4979264390648765e-17,
+        "p95": 3.144186300207963e-18,
+        "rms": 2.1555296316809884e-18,
+        "limit": 1e-06,
+        "unit": "rad",
+        "expected_samples": 5032
+      }
+    },
+    "mount_linear_velocity": {
+      "title": "安装座v=root_v+omega×offset闭合",
+      "status": "PASS",
+      "evidence": {
+        "samples": 5032,
+        "min": 0.0,
+        "max": 6.060302224025352e-17,
+        "p95": 2.8415199448408114e-17,
+        "rms": 1.7064864590282942e-17,
+        "limit": 1e-06,
+        "unit": "m/s",
+        "expected_samples": 5032
+      }
+    },
+    "mount_angular_velocity": {
+      "title": "安装座与根角速度闭合",
+      "status": "PASS",
+      "evidence": {
+        "samples": 5032,
+        "min": 0.0,
+        "max": 0.0,
+        "p95": 0.0,
+        "rms": 0.0,
+        "limit": 1e-06,
+        "unit": "rad/s",
+        "expected_samples": 5032
+      }
+    },
+    "sensor_present": {
+      "title": "初始化0.5秒后真实相机sensor姿态可观测",
+      "status": "INCOMPLETE",
+      "evidence": {
+        "state_samples": 5032,
+        "missing_sensor_samples_all": 5032,
+        "missing_sensor_samples_after_0_5s": 4908,
+        "los_samples": 0
+      }
+    },
+    "root_stopped_pose_position": {
+      "title": "root停止段位置保持",
+      "status": "PASS",
+      "evidence": {
+        "samples": 2530,
+        "min": 0.0,
+        "max": 0.0,
+        "p95": 0.0,
+        "rms": 0.0,
+        "limit": 1e-06,
+        "unit": "m",
+        "expected_samples": null
+      }
+    },
+    "root_stopped_pose_orientation": {
+      "title": "root停止段姿态保持",
+      "status": "PASS",
+      "evidence": {
+        "samples": 2530,
+        "min": 2.2226144535952837e-18,
+        "max": 2.2226144535952837e-18,
+        "p95": 2.2226144535952837e-18,
+        "rms": 2.2226144535952837e-18,
+        "limit": 1e-06,
+        "unit": "rad",
+        "expected_samples": null
+      }
+    },
+    "root_stopped_linear_feedback": {
+      "title": "root停止段线速度反馈归零（需刷新）",
+      "status": "FAIL",
+      "evidence": {
+        "samples": 2530,
+        "min": 0.11332235086209083,
+        "max": 0.11332235086209083,
+        "p95": 0.11332235086209083,
+        "rms": 0.11332235086209082,
+        "limit": 1e-06,
+        "unit": "m/s",
+        "expected_samples": null
+      }
+    },
+    "root_stopped_angular_feedback": {
+      "title": "root停止段角速度反馈归零（需刷新）",
+      "status": "FAIL",
+      "evidence": {
+        "samples": 2530,
+        "min": 0.06986928362280174,
+        "max": 0.06986928362280174,
+        "p95": 0.06986928362280174,
+        "rms": 0.06986928362280174,
+        "limit": 1e-06,
+        "unit": "rad/s",
+        "expected_samples": null
+      }
+    },
+    "mount_stopped_pose_position": {
+      "title": "mount停止段位置保持",
+      "status": "PASS",
+      "evidence": {
+        "samples": 2530,
+        "min": 0.0,
+        "max": 0.0,
+        "p95": 0.0,
+        "rms": 0.0,
+        "limit": 1e-06,
+        "unit": "m",
+        "expected_samples": null
+      }
+    },
+    "mount_stopped_pose_orientation": {
+      "title": "mount停止段姿态保持",
+      "status": "PASS",
+      "evidence": {
+        "samples": 2530,
+        "min": 2.2226144535952837e-18,
+        "max": 2.2226144535952837e-18,
+        "p95": 2.2226144535952837e-18,
+        "rms": 2.2226144535952837e-18,
+        "limit": 1e-06,
+        "unit": "rad",
+        "expected_samples": null
+      }
+    },
+    "mount_stopped_linear_feedback": {
+      "title": "mount停止段线速度反馈归零（需刷新）",
+      "status": "FAIL",
+      "evidence": {
+        "samples": 2530,
+        "min": 0.11526756060401147,
+        "max": 0.11526756060401147,
+        "p95": 0.11526756060401147,
+        "rms": 0.11526756060401147,
+        "limit": 1e-06,
+        "unit": "m/s",
+        "expected_samples": null
+      }
+    },
+    "mount_stopped_angular_feedback": {
+      "title": "mount停止段角速度反馈归零（需刷新）",
+      "status": "FAIL",
+      "evidence": {
+        "samples": 2530,
+        "min": 0.06986928362280174,
+        "max": 0.06986928362280174,
+        "p95": 0.06986928362280174,
+        "rms": 0.06986928362280174,
+        "limit": 1e-06,
+        "unit": "rad/s",
+        "expected_samples": null
+      }
+    },
+    "yaw_limits": {
+      "title": "yaw关节硬限位（±0.5°测量容差）",
+      "status": "PASS",
+      "evidence": {
+        "min_deg": -59.80000000000002,
+        "max_deg": 59.80000000000124,
+        "limits_deg": [
+          -60,
+          60
+        ],
+        "samples": 5032
+      }
+    },
+    "yaw_speed": {
+      "title": "yaw关节实际速度",
+      "status": "PASS",
+      "evidence": {
+        "samples": 5032,
+        "min": 3.0722807436366224e-17,
+        "max": 59.999999943709916,
+        "p95": 59.999999943708694,
+        "rms": 30.38659863784406,
+        "limit": 60.5,
+        "unit": "deg/s",
+        "expected_samples": 5032
+      }
+    },
+    "yaw_upper_reached": {
+      "title": "yaw到达上限邻域",
+      "status": "PASS",
+      "evidence": {
+        "max_deg": 59.80000000000105,
+        "threshold_deg": 58
+      }
+    },
+    "yaw_lower_reached": {
+      "title": "yaw到达下限邻域",
+      "status": "PASS",
+      "evidence": {
+        "min_deg": -59.80000000000002,
+        "threshold_deg": -58
+      }
+    },
+    "yaw_reverse": {
+      "title": "yaw反向脱离下限且发生真实运动",
+      "status": "PASS",
+      "evidence": {
+        "reverse_max_deg": 30.155839915585727,
+        "lower_min_deg": -59.80000000000002,
+        "minimum_exit_deg": 5
+      }
+    },
+    "yaw_home": {
+      "title": "yaw末段回零（19至20秒）",
+      "status": "PASS",
+      "evidence": {
+        "samples": 276,
+        "min": 0.02384819745770449,
+        "max": 0.09724473622936361,
+        "p95": 0.07864051162940044,
+        "rms": 0.037321943501692406,
+        "limit": 0.5,
+        "unit": "deg",
+        "expected_samples": null
+      }
+    },
+    "pitch_limits": {
+      "title": "pitch关节硬限位（±0.5°测量容差）",
+      "status": "PASS",
+      "evidence": {
+        "min_deg": -79.80000000000193,
+        "max_deg": 29.80000000000127,
+        "limits_deg": [
+          -80,
+          30
+        ],
+        "samples": 5032
+      }
+    },
+    "pitch_speed": {
+      "title": "pitch关节实际速度",
+      "status": "PASS",
+      "evidence": {
+        "samples": 5032,
+        "min": 1.562002939525999e-14,
+        "max": 59.999999942018206,
+        "p95": 59.99999994201649,
+        "rms": 27.45237913231047,
+        "limit": 60.5,
+        "unit": "deg/s",
+        "expected_samples": 5032
+      }
+    },
+    "pitch_upper_reached": {
+      "title": "pitch到达上限邻域",
+      "status": "PASS",
+      "evidence": {
+        "max_deg": 29.800000000001173,
+        "threshold_deg": 28
+      }
+    },
+    "pitch_lower_reached": {
+      "title": "pitch到达下限邻域",
+      "status": "PASS",
+      "evidence": {
+        "min_deg": -79.80000000000155,
+        "threshold_deg": -78
+      }
+    },
+    "pitch_reverse": {
+      "title": "pitch反向脱离下限且发生真实运动",
+      "status": "PASS",
+      "evidence": {
+        "reverse_max_deg": 10.155839913051285,
+        "lower_min_deg": -79.80000000000155,
+        "minimum_exit_deg": 5
+      }
+    },
+    "pitch_home": {
+      "title": "pitch末段回零（19至20秒）",
+      "status": "PASS",
+      "evidence": {
+        "samples": 276,
+        "min": 0.005933592565211877,
+        "max": 0.024195147029037675,
+        "p95": 0.01956629032174136,
+        "rms": 0.00928595156376608,
+        "limit": 0.5,
+        "unit": "deg",
+        "expected_samples": null
+      }
+    },
+    "tracking_coverage": {
+      "title": "2至8.9秒有效TRACK覆盖（试验要求95%）",
+      "status": "PASS",
+      "evidence": {
+        "telemetry_samples": 691,
+        "valid_samples": 689,
+        "valid_ratio": 0.9971056439942113,
+        "valid_time_span_s": 6.9,
+        "window_s": [
+          2,
+          8.9
+        ]
+      }
+    },
+    "tracking_center": {
+      "title": "有效TRACK中心误差<1°连续至少1秒",
+      "status": "PASS",
+      "evidence": {
+        "samples": 689,
+        "min": 0.003,
+        "max": 6.566,
+        "p95": 4.605,
+        "rms": 1.5777985513065602,
+        "unit": "deg",
+        "threshold_deg": 1.0,
+        "required_continuous_duration_s": 1.0,
+        "longest_continuous_duration_s": 3.0359999999999996,
+        "stable_intervals": [
+          {
+            "start_s": 3.248,
+            "end_s": 6.284,
+            "duration_s": 3.0359999999999996
+          },
+          {
+            "start_s": 6.32,
+            "end_s": 8.9,
+            "duration_s": 2.58
+          },
+          {
+            "start_s": 2.0,
+            "end_s": 2.148,
+            "duration_s": 0.14800000000000013
+          }
+        ],
+        "max_sample_gap_s": 0.05,
+        "peak_at_sim_time_s": 2.388,
+        "steady_window_4_to_8_9_s": {
+          "samples": 489,
+          "min": 0.025,
+          "max": 0.407,
+          "p95": 0.347,
+          "rms": 0.17781428008011335
+        },
+        "expected_valid_samples": 689,
+        "note": "保留全窗口启动/恢复瞬态峰值，按既定连续1秒标准判定，不要求全窗口最大值<1°"
+      }
+    },
+    "tracking_true_los": {
+      "title": "有效TRACK真实sensor光轴误差<1°连续至少1秒",
+      "status": "INCOMPLETE",
+      "evidence": {
+        "samples": 0,
+        "max": null,
+        "p95": null,
+        "rms": null,
+        "unit": "deg",
+        "threshold_deg": 1.0,
+        "required_continuous_duration_s": 1.0,
+        "longest_continuous_duration_s": 0,
+        "stable_intervals": [],
+        "max_sample_gap_s": 0.05,
+        "peak_at_sim_time_s": null,
+        "steady_window_4_to_8_9_s": {
+          "samples": 0,
+          "max": null,
+          "p95": null,
+          "rms": null
+        },
+        "expected_valid_samples": 689,
+        "note": "保留全窗口启动/恢复瞬态峰值，按既定连续1秒标准判定，不要求全窗口最大值<1°"
+      }
+    },
+    "tracking_simultaneous_center_and_sensor": {
+      "title": "中心误差与真实sensor光轴同时达标区间",
+      "status": "INFO",
+      "evidence": {
+        "stable_intervals": [],
+        "longest_duration_s": null
+      }
+    },
+    "camera_telemetry_vs_sensor": {
+      "title": "计算相机遥测与真实sensor姿态差（不同采样相位诊断）",
+      "status": "INFO",
+      "evidence": {
+        "samples": 0,
+        "max": null,
+        "p95": null,
+        "rms": null,
+        "unit": "deg",
+        "max_alignment_time_s": 0.02
+      }
+    },
+    "images": {
+      "title": "真实图像回调与原始帧证据",
+      "status": "PASS",
+      "evidence": {
+        "callback_count": 610.0,
+        "protobuf_files": [
+          "image_1.pb",
+          "image_150.pb",
+          "image_30.pb",
+          "image_300.pb",
+          "image_last.pb"
+        ],
+        "unique_telemetry_frame_stamps": 611,
+        "pixel_quality_checked": false
+      }
+    },
+    "pause_resume": {
+      "title": "暂停观测期间simTime冻结且恢复后推进",
+      "status": "PASS",
+      "evidence": {
+        "evidence": {
+          "before": 6.284,
+          "after": 6.284,
+          "pause_reply": "data: true\n\n",
+          "resume_reply": "data: true\n\n",
+          "pause_exit": 0,
+          "resume_exit": 0
+        },
+        "sim_delta_s": 0.0,
+        "stats_paused_samples": 9,
+        "wall_duration_s": 0.4,
+        "duration_source": "run_probe.py固定观测间隔，run.json未记录实际墙钟端点",
+        "physical_state_frozen_during_pause": "未独立采样；探针在paused时不输出，不能由时间冻结代替证明"
+      }
+    },
+    "pause_state_freeze": {
+      "title": "暂停期间真实关节/相机状态保持（需暂停独立采样）",
+      "status": "INCOMPLETE",
+      "evidence": {
+        "reason": "探针在paused时不输出，当前仅有simTime冻结证据"
+      }
+    },
+    "command_acknowledgments": {
+      "title": "命令应答完整且无拒绝",
+      "status": "PASS",
+      "evidence": {
+        "command_count": 143,
+        "result_count": 143,
+        "missing_request_ids": [],
+        "rejected": []
+      }
+    },
+    "input_integrity": {
+      "title": "输入文件与记录可完整解析",
+      "status": "PASS",
+      "evidence": {
+        "warnings": []
+      }
+    }
+  },
+  "warnings": [],
+  "fixture": {
+    "mount_offset_in_root_m": [
+      0.0,
+      0.0,
+      0.289
+    ],
+    "mount_rotation_in_root_wxyz": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "fixed_mount_joint_confirmed": true,
+    "target_world_m": [
+      0.0,
+      0.0,
+      35.0
+    ]
+  },
+  "manifest": {
+    "源场景": "/tmp/px4-scenarios/02_rocket_two_axis_pod/world.sdf",
+    "源模型": "rocket_aisheng_d75_1",
+    "步长秒": 0.004,
+    "移除的载机物理插件": [
+      {
+        "filename": "gz-sim-multicopter-motor-model-system",
+        "name": "gz::sim::systems::MulticopterMotorModel"
+      },
+      {
+        "filename": "gz-sim-multicopter-motor-model-system",
+        "name": "gz::sim::systems::MulticopterMotorModel"
+      },
+      {
+        "filename": "gz-sim-multicopter-motor-model-system",
+        "name": "gz::sim::systems::MulticopterMotorModel"
+      },
+      {
+        "filename": "gz-sim-multicopter-motor-model-system",
+        "name": "gz::sim::systems::MulticopterMotorModel"
+      },
+      {
+        "filename": "gz-sim-advanced-lift-drag-system",
+        "name": "gz::sim::systems::AdvancedLiftDrag"
+      }
+    ],
+    "保留": "吊舱控制器、真实关节、限位、活动件重力、碰撞和双相机",
+    "相机尺寸": [
+      640,
+      360
+    ],
+    "状态": "未运行",
+    "/home/aeroarx/zsh/PX4-Autopilot": {
+      "status": " M msg/StrikeModeStatus.msg\n M src/modules/strike_model_tyfw/CMakeLists.txt\n M src/modules/strike_model_tyfw/strike_mode_app.cpp\n M src/modules/strike_model_tyfw/strike_mode_app.hpp\n D src/modules/strike_model_tyfw/strike_mode_app_raw.cpp\n D src/modules/strike_model_tyfw/strike_mode_app_raw.hpp\n M src/modules/strike_model_tyfw/user_mbd_strike_model/Intercepe_Strike_Model_AS.c\n M src/modules/strike_model_tyfw/user_mbd_strike_model/Intercepe_Strike_Model_AS.h\n M src/modules/strike_model_tyfw/user_mbd_strike_model/Intercepe_Strike_Model_AS_data.c\n M src/modules/strike_model_tyfw/user_mbd_strike_model/Intercepe_Strike_Model_AS_private.h\n M src/modules/strike_model_tyfw/user_mbd_strike_model/Intercepe_Strike_Model_AS_types.h\n M src/modules/strike_model_tyfw/user_mbd_strike_model/rtmodel.h\n M src/modules/strike_model_tyfw/user_mbd_strike_model/rtwtypes.h\n",
+      "tracked_diff_sha256": "6028b35b966142d1e9889d3f4c3b74d5e5342d2c2d7027a24c4b1fa6871cbc68",
+      "验证后差异指纹": "6028b35b966142d1e9889d3f4c3b74d5e5342d2c2d7027a24c4b1fa6871cbc68",
+      "验证后状态": " M msg/StrikeModeStatus.msg\n M src/modules/strike_model_tyfw/CMakeLists.txt\n M src/modules/strike_model_tyfw/strike_mode_app.cpp\n M src/modules/strike_model_tyfw/strike_mode_app.hpp\n D src/modules/strike_model_tyfw/strike_mode_app_raw.cpp\n D src/modules/strike_model_tyfw/strike_mode_app_raw.hpp\n M src/modules/strike_model_tyfw/user_mbd_strike_model/Intercepe_Strike_Model_AS.c\n M src/modules/strike_model_tyfw/user_mbd_strike_model/Intercepe_Strike_Model_AS.h\n M src/modules/strike_model_tyfw/user_mbd_strike_model/Intercepe_Strike_Model_AS_data.c\n M src/modules/strike_model_tyfw/user_mbd_strike_model/Intercepe_Strike_Model_AS_private.h\n M src/modules/strike_model_tyfw/user_mbd_strike_model/Intercepe_Strike_Model_AS_types.h\n M src/modules/strike_model_tyfw/user_mbd_strike_model/rtmodel.h\n M src/modules/strike_model_tyfw/user_mbd_strike_model/rtwtypes.h\n",
+      "与验证前一致": true
+    },
+    "/home/aeroarx/zsh/px4-gazebo-assets": {
+      "status": "",
+      "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "验证后差异指纹": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "验证后状态": "",
+      "与验证前一致": true
+    },
+    "world_sha256": "78789b45b6db2897bc398f7140eefd076b4fb444e3d9f17401a7922631424fac",
+    "探针文件指纹": {
+      "probe.cc": "8723669ce1b9aac12e17413dba2bb732feaa365fb5fddc01a76ba44cf71a3bf6",
+      "prepare.py": "a69a1ad39b9e6a78e1a965b15287ec6bc787ab83e2fc7a49d02af98cdfa4e11b",
+      "run_probe.py": "6b1c4d53d3b730a2b3bdf1ff6378cdc4954ea0833302413b6f2032b930ed8b33",
+      "build/lib/libcj-g3-probe.so": "c582528c51d7fea7b4f4efc5e5f58b7482e8ecba46aedecd791d0b58ba06f49b"
+    },
+    "探针快照目录": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/probe_snapshot",
+    "完成后数据指纹": {
+      "image_30.pb": "e2e9484bbf13b3c68dc729e439979a4a6f36093b0ee42066cbc4d764559c1bdf",
+      "telemetry.jsonl": "88426c3e20d7c643f8cc999b4f388a9667461a1eba9863ba39cbd089025c17fa",
+      "image_150.pb": "77b78c78751b95b80f6250ed756bc2308b9cf08f71229ba18f679c5259aa7d79",
+      "results.jsonl": "8d2457b60e564dde86b34933bec9e3972297c4cbe5f0f94285f617245e5f1daf",
+      "image_last.pb": "efc733a1364b3f0acc2e35c322eca21c2b52b8f9eda952b416c58e245b084f20",
+      "server.log": "f3fbcec9c9bbc0f7fb89e0f897895f0442fe812268abafd835741127db022310",
+      "states.csv": "7984b14153a2617a54328097bb9f8296478b94df536c1524c274d209ba5d1f16",
+      "stats.jsonl": "086703d19f8f872918dcb995f17b771204629f4a34c7dc4b3a0a4af2b96a6651",
+      "image_300.pb": "ef12e03005376f97aa1a20370cef8c1a5fbcbfbdd3210ebb6bc58b9e5a176bfe",
+      "commands.jsonl": "298218e1f14b46b94e67be48927674221cb830a8966f09cd992225316a34b71c",
+      "image_1.pb": "7f25d288ad3a88a6a8a2e03af7e9cfa94f8646552647a7b5783cb202c64e6ac9"
+    }
+  },
+  "state_samples": 5032,
+  "physical_sensor_los_track_window_all_states_deg": {
+    "samples": 0,
+    "max": null,
+    "p95": null,
+    "rms": null
+  },
+  "mount_velocity_vs_expected_root_mps": {
+    "samples": 5032,
+    "min": 0.0005184941380047006,
+    "max": 0.11526756060401147,
+    "p95": 0.11526756060401147,
+    "rms": 0.0817833093945004
+  },
+  "stationary_velocity_feedback": {
+    "root": {
+      "samples": 2530,
+      "window_start_s": 10.012,
+      "window_end_s": 20.128,
+      "position_change_from_first_m": {
+        "samples": 2530,
+        "min": 0.0,
+        "max": 0.0,
+        "p95": 0.0,
+        "rms": 0.0
+      },
+      "orientation_change_from_first_rad": {
+        "samples": 2530,
+        "min": 2.2226144535952837e-18,
+        "max": 2.2226144535952837e-18,
+        "p95": 2.2226144535952837e-18,
+        "rms": 2.2226144535952837e-18
+      },
+      "position_finite_difference_speed_mps": {
+        "samples": 2529,
+        "min": 0.0,
+        "max": 0.0,
+        "p95": 0.0,
+        "rms": 0.0
+      },
+      "orientation_finite_difference_speed_rps": {
+        "samples": 2529,
+        "min": 5.556536133986353e-16,
+        "max": 5.556536133991289e-16,
+        "p95": 5.556536133991289e-16,
+        "rms": 5.556536133988209e-16
+      },
+      "reported_linear_velocity_mps": {
+        "samples": 2530,
+        "min": 0.11332235086209083,
+        "max": 0.11332235086209083,
+        "p95": 0.11332235086209083,
+        "rms": 0.11332235086209082
+      },
+      "reported_angular_velocity_rps": {
+        "samples": 2530,
+        "min": 0.06986928362280174,
+        "max": 0.06986928362280174,
+        "p95": 0.06986928362280174,
+        "rms": 0.06986928362280174
+      },
+      "first_reported_linear_world": [
+        -0.11332118085504979,
+        1.613402071074605e-06,
+        -0.0005149484681491448
+      ],
+      "first_reported_angular_world": [
+        0.06356032628668087,
+        -0.001793416751185522,
+        -0.028958338568549537
+      ],
+      "note": "不根据刚体速度互相闭合就推断反馈已正确刷新；静止非零反馈不等于物体实际继续运动"
+    },
+    "mount": {
+      "samples": 2530,
+      "window_start_s": 10.012,
+      "window_end_s": 20.128,
+      "position_change_from_first_m": {
+        "samples": 2530,
+        "min": 0.0,
+        "max": 0.0,
+        "p95": 0.0,
+        "rms": 0.0
+      },
+      "orientation_change_from_first_rad": {
+        "samples": 2530,
+        "min": 2.2226144535952837e-18,
+        "max": 2.2226144535952837e-18,
+        "p95": 2.2226144535952837e-18,
+        "rms": 2.2226144535952837e-18
+      },
+      "position_finite_difference_speed_mps": {
+        "samples": 2529,
+        "min": 0.0,
+        "max": 0.0,
+        "p95": 0.0,
+        "rms": 0.0
+      },
+      "orientation_finite_difference_speed_rps": {
+        "samples": 2529,
+        "min": 5.556536133986353e-16,
+        "max": 5.556536133991289e-16,
+        "p95": 5.556536133991289e-16,
+        "rms": 5.556536133988209e-16
+      },
+      "reported_linear_velocity_mps": {
+        "samples": 2530,
+        "min": 0.11526756060401147,
+        "max": 0.11526756060401147,
+        "p95": 0.11526756060401147,
+        "rms": 0.11526756060401147
+      },
+      "reported_angular_velocity_rps": {
+        "samples": 2530,
+        "min": 0.06986928362280174,
+        "max": 0.06986928362280174,
+        "p95": 0.06986928362280174,
+        "rms": 0.06986928362280174
+      },
+      "first_reported_linear_world": [
+        -0.11387854300549845,
+        -0.017829357946528637,
+        -0.000634007696209281
+      ],
+      "first_reported_angular_world": [
+        0.06356032628668087,
+        -0.001793416751185522,
+        -0.028958338568549537
+      ],
+      "note": "不根据刚体速度互相闭合就推断反馈已正确刷新；静止非零反馈不等于物体实际继续运动"
+    }
+  },
+  "root_pose_peak_times_s": {
+    "position": 4.336,
+    "orientation": 4.672
+  },
+  "disturbances": {
+    "0": {
+      "samples": 4783,
+      "position_m": {
+        "samples": 4783,
+        "min": 2.056916933218469e-06,
+        "max": 2.157453982472988e-06,
+        "p95": 2.1431851165597095e-06,
+        "rms": 2.1010591657508266e-06
+      },
+      "orientation_rad": {
+        "samples": 4783,
+        "min": 4.0410116228478783e-07,
+        "max": 2.734566095108061e-06,
+        "p95": 2.288805928604665e-06,
+        "rms": 1.151057069409912e-06
+      }
+    },
+    "1": {
+      "samples": 83,
+      "position_m": {
+        "samples": 83,
+        "min": 9.955925735502236e-06,
+        "max": 1.0037642889207936e-05,
+        "p95": 1.0033398497997069e-05,
+        "rms": 9.995583775273857e-06
+      },
+      "orientation_rad": {
+        "samples": 83,
+        "min": 1.0166936699477412e-05,
+        "max": 1.0257356628022092e-05,
+        "p95": 1.0251735485827176e-05,
+        "rms": 1.0208248782537415e-05
+      }
+    },
+    "2": {
+      "samples": 83,
+      "position_m": {
+        "samples": 83,
+        "min": 7.030375065808299e-06,
+        "max": 7.0344003215768605e-06,
+        "p95": 7.0341692926758776e-06,
+        "rms": 7.032670036261467e-06
+      },
+      "orientation_rad": {
+        "samples": 83,
+        "min": 6.99407260748686e-06,
+        "max": 7.2023549135542315e-06,
+        "p95": 7.190397343005201e-06,
+        "rms": 7.091818603302477e-06
+      }
+    },
+    "3": {
+      "samples": 83,
+      "position_m": {
+        "samples": 83,
+        "min": 2.0631260865727736e-06,
+        "max": 2.0743504686818034e-06,
+        "p95": 2.0737927790766176e-06,
+        "rms": 2.0683702522850097e-06
+      },
+      "orientation_rad": {
+        "samples": 83,
+        "min": 1.5409528204586706e-05,
+        "max": 1.5440319961034018e-05,
+        "p95": 1.5438751357645633e-05,
+        "rms": 1.5425873250550896e-05
+      }
+    }
+  },
+  "limits_of_inference": [
+    "端点误差即使满足严格或宽松容差，也不证明没有重复积分或约束反力。",
+    "安装座和根速度闭合不能排除双方一起保留了旧速度；静止段另行检查速度归零。",
+    "真实sensor光轴来自probe，未用遥测camera计算姿态替代。",
+    "近邻对齐最多容许0.02秒；遥测在PreUpdate、探针在PostUpdate，姿态差不能直接解释为装配破坏。",
+    "暂停时探针停止输出，当前证据仅验证时间冻结与恢复推进，未独立验证paused期间物理状态不变。",
+    "稳像标准为有效TRACK且误差<1度持续至少1秒；瞬态峰值单独报告，不要求全窗口峰值<1度。此为最小实验判据，不是产品精度认证。",
+    "图像文件存在不等于渲染画面质量合格，像素内容须另外检查。"
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "源场景": "/tmp/px4-scenarios/02_rocket_two_axis_pod/world.sdf",
+  "源模型": "rocket_aisheng_d75_1",
+  "步长秒": 0.004,
+  "移除的载机物理插件": [
+    {
+      "filename": "gz-sim-multicopter-motor-model-system",
+      "name": "gz::sim::systems::MulticopterMotorModel"
+    },
+    {
+      "filename": "gz-sim-multicopter-motor-model-system",
+      "name": "gz::sim::systems::MulticopterMotorModel"
+    },
+    {
+      "filename": "gz-sim-multicopter-motor-model-system",
+      "name": "gz::sim::systems::MulticopterMotorModel"
+    },
+    {
+      "filename": "gz-sim-multicopter-motor-model-system",
+      "name": "gz::sim::systems::MulticopterMotorModel"
+    },
+    {
+      "filename": "gz-sim-advanced-lift-drag-system",
+      "name": "gz::sim::systems::AdvancedLiftDrag"
+    }
+  ],
+  "保留": "吊舱控制器、真实关节、限位、活动件重力、碰撞和双相机",
+  "相机尺寸": [
+    640,
+    360
+  ],
+  "状态": "未运行",
+  "/home/aeroarx/zsh/PX4-Autopilot": {
+    "status": " M msg/StrikeModeStatus.msg\n M src/modules/strike_model_tyfw/CMakeLists.txt\n M src/modules/strike_model_tyfw/strike_mode_app.cpp\n M src/modules/strike_model_tyfw/strike_mode_app.hpp\n D src/modules/strike_model_tyfw/strike_mode_app_raw.cpp\n D src/modules/strike_model_tyfw/strike_mode_app_raw.hpp\n M src/modules/strike_model_tyfw/user_mbd_strike_model/Intercepe_Strike_Model_AS.c\n M src/modules/strike_model_tyfw/user_mbd_strike_model/Intercepe_Strike_Model_AS.h\n M src/modules/strike_model_tyfw/user_mbd_strike_model/Intercepe_Strike_Model_AS_data.c\n M src/modules/strike_model_tyfw/user_mbd_strike_model/Intercepe_Strike_Model_AS_private.h\n M src/modules/strike_model_tyfw/user_mbd_strike_model/Intercepe_Strike_Model_AS_types.h\n M src/modules/strike_model_tyfw/user_mbd_strike_model/rtmodel.h\n M src/modules/strike_model_tyfw/user_mbd_strike_model/rtwtypes.h\n",
+    "tracked_diff_sha256": "6028b35b966142d1e9889d3f4c3b74d5e5342d2c2d7027a24c4b1fa6871cbc68",
+    "验证后差异指纹": "6028b35b966142d1e9889d3f4c3b74d5e5342d2c2d7027a24c4b1fa6871cbc68",
+    "验证后状态": " M msg/StrikeModeStatus.msg\n M src/modules/strike_model_tyfw/CMakeLists.txt\n M src/modules/strike_model_tyfw/strike_mode_app.cpp\n M src/modules/strike_model_tyfw/strike_mode_app.hpp\n D src/modules/strike_model_tyfw/strike_mode_app_raw.cpp\n D src/modules/strike_model_tyfw/strike_mode_app_raw.hpp\n M src/modules/strike_model_tyfw/user_mbd_strike_model/Intercepe_Strike_Model_AS.c\n M src/modules/strike_model_tyfw/user_mbd_strike_model/Intercepe_Strike_Model_AS.h\n M src/modules/strike_model_tyfw/user_mbd_strike_model/Intercepe_Strike_Model_AS_data.c\n M src/modules/strike_model_tyfw/user_mbd_strike_model/Intercepe_Strike_Model_AS_private.h\n M src/modules/strike_model_tyfw/user_mbd_strike_model/Intercepe_Strike_Model_AS_types.h\n M src/modules/strike_model_tyfw/user_mbd_strike_model/rtmodel.h\n M src/modules/strike_model_tyfw/user_mbd_strike_model/rtwtypes.h\n",
+    "与验证前一致": true
+  },
+  "/home/aeroarx/zsh/px4-gazebo-assets": {
+    "status": "",
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "验证后差异指纹": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "验证后状态": "",
+    "与验证前一致": true
+  },
+  "world_sha256": "78789b45b6db2897bc398f7140eefd076b4fb444e3d9f17401a7922631424fac",
+  "探针文件指纹": {
+    "probe.cc": "8723669ce1b9aac12e17413dba2bb732feaa365fb5fddc01a76ba44cf71a3bf6",
+    "prepare.py": "a69a1ad39b9e6a78e1a965b15287ec6bc787ab83e2fc7a49d02af98cdfa4e11b",
+    "run_probe.py": "6b1c4d53d3b730a2b3bdf1ff6378cdc4954ea0833302413b6f2032b930ed8b33",
+    "build/lib/libcj-g3-probe.so": "c582528c51d7fea7b4f4efc5e5f58b7482e8ecba46aedecd791d0b58ba06f49b"
+  },
+  "探针快照目录": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/probe_snapshot",
+  "完成后数据指纹": {
+    "image_30.pb": "e2e9484bbf13b3c68dc729e439979a4a6f36093b0ee42066cbc4d764559c1bdf",
+    "telemetry.jsonl": "88426c3e20d7c643f8cc999b4f388a9667461a1eba9863ba39cbd089025c17fa",
+    "image_150.pb": "77b78c78751b95b80f6250ed756bc2308b9cf08f71229ba18f679c5259aa7d79",
+    "results.jsonl": "8d2457b60e564dde86b34933bec9e3972297c4cbe5f0f94285f617245e5f1daf",
+    "image_last.pb": "efc733a1364b3f0acc2e35c322eca21c2b52b8f9eda952b416c58e245b084f20",
+    "server.log": "f3fbcec9c9bbc0f7fb89e0f897895f0442fe812268abafd835741127db022310",
+    "states.csv": "7984b14153a2617a54328097bb9f8296478b94df536c1524c274d209ba5d1f16",
+    "stats.jsonl": "086703d19f8f872918dcb995f17b771204629f4a34c7dc4b3a0a4af2b96a6651",
+    "image_300.pb": "ef12e03005376f97aa1a20370cef8c1a5fbcbfbdd3210ebb6bc58b9e5a176bfe",
+    "commands.jsonl": "298218e1f14b46b94e67be48927674221cb830a8966f09cd992225316a34b71c",
+    "image_1.pb": "7f25d288ad3a88a6a8a2e03af7e9cfa94f8646552647a7b5783cb202c64e6ac9"
+  },
+  "探针快照指纹复核": {
+    "probe.cc": true,
+    "prepare.py": true,
+    "run_probe.py": true,
+    "build/lib/libcj-g3-probe.so": true
+  },
+  "分析器sha256": "3ddc10ff0053cc8dfa4ef1d01bdff81dd4651079385f773295690d61f26dfb19",
+  "分析输出sha256": {
+    "analysis.json": "3dd71f3b3df6dcafeb882c18ded8cb47cac208e7bd62acd1dcfc1da7f5ecb012",
+    "analysis.txt": "9b2f0104e3c42bd557938882749ee885004db42458d563b996230eb23ebef308"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "model_version": "1.3",
+  "source_zip_sha256": "f78af1fabb96567d91b62ab5eb875d049ba14ae39e053f370bd14c65652e5cc4",
+  "generated_files_unchanged": true,
+  "source_sha256": {
+    "G2_CJ_Plant_Export.c": "0fcd61914ae6cf52845703936af32bac6d3b60d373f01c9ba2aecb6973dcb882",
+    "G2_CJ_Plant_Export.h": "dc2bcd013e26bad872c8afdd7941fd25b34263e9e45b22f1cb9525bffe8e4f56",
+    "G2_CJ_Plant_Export_data.c": "2ad15566a8ffc66e341fa6514cc5b30c6ea311b9c8e026806288650ca493277a",
+    "G2_CJ_Plant_Export_private.h": "f76e929126b78b0d2d45068cd03b42ad2e0f71a3595e6b2fa33e6d1f93b15970",
+    "G2_CJ_Plant_Export_types.h": "69365708925955b28baefa2a6c32a927a44eb97cc075852d8f47dd80d86aac3b",
+    "buildInfo.mat": "0898b26bf44a3df283e57ebacb8bfbc3fbeda99447ed7b0903114320a1008806",
+    "ert_main.c": "ef32a5f433a91401b5c95c29b5caf146b19e5895a15412e827310af7a599a8fe",
+    "rtGetInf.c": "16b7f06514600f32d99323f0da8a8e882d3c4eefb595b56be2fe925a519c2881",
+    "rtGetInf.h": "54b86e6d50beb1fa3c2984309ae3295b46556a012f419a0269d5877b5362119b",
+    "rtGetNaN.c": "a75e523f22f729ff4ba361fc53f2af98bae6efad42aca606e7ba31a789e6695f",
+    "rtGetNaN.h": "877d2f92af7ca13a1759a0f60b95026f4ec1588c858eba8c42798ba5604e4614",
+    "rt_assert.h": "a513f5826e6ef704fad16718bc021f276a0a8676f38b412b1a48b85cc7559f18",
+    "rt_defines.h": "db8aa7cfdc673db2471ea4b9843f8f5f410a2b2e56645492c50714b416ab1e4c",
+    "rt_nonfinite.c": "9346964ae7c8d02ed0c747885a06c6290840aadeb8a5afd18711897b25e3408a",
+    "rt_nonfinite.h": "40144ae8b35df4beae14e63afb8207c77e078826508e4a0735d723bc61913f19",
+    "rtw_continuous.h": "ad4bc2e39d46a2618a6c238a810d8c1c542e3de592ae307f5275ba77bc0acb94",
+    "rtw_solver.h": "0e7c6251b33a9b0677f9578a8cfdc62cc89db9d5882f4be0f989f513f1a4f793",
+    "rtwtypes.h": "c4672efc073d6177e92272e6ccdcf8cbc3d4a25b057ba82aee0957512e6274cd"
+  },
+  "library_sha256": "d6ced78b77ddadec6309da22ce8163903df15f599b641662f7036f115a828a28",
+  "compiler": "GCC 13.3.0; CMake Release; -fno-fast-math; -ffp-contract=off; -Wl,-z,defs",
+  "snapshot_contract": "set inputs -> output -> copy Y/time -> update",
+  "memory_check": "AddressSanitizer+UndefinedBehaviorSanitizer: 10000 steps, no reported errors",
+  "comparison_passed": true,
+  "comparison_scope": "2 seconds; 2001 samples; 75 scalar outputs; matching initial state and inputs",
+  "px4_gazebo_integration": "not implemented"
+}

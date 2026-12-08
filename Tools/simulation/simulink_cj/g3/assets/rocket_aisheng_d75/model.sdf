@@ -1,0 +1,1022 @@
+<?xml version='1.0' encoding='utf-8'?>
+<sdf version="1.9">
+  <model name="rocket_aisheng_d75" canonical_link="base_link">
+    <self_collide>false</self_collide>
+    <link name="base_link">
+      <inertial>
+        <pose>0 0 0.0331777777777778 0 0 0</pose>
+        <mass>4.5</mass>
+        <inertia>
+          <ixx>0.139854907060</ixx>
+          <iyy>0.139243371000</iyy>
+          <izz>0.190493151860</izz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyz>0</iyz>
+        </inertia>
+      </inertial>
+      <visual name="fuselage_visual">
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/fuselage_cut.stl</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.16 0.18 0.21 1</ambient>
+          <diffuse>0.24 0.29 0.34 1</diffuse>
+        </material>
+      </visual>
+      <visual name="tail_visual">
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/rocket_tail.stl</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.16 0.18 0.21 1</ambient>
+          <diffuse>0.24 0.29 0.34 1</diffuse>
+        </material>
+      </visual>
+      <visual name="tail_fins_visual">
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/rocket_tail_fins.stl</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.16 0.18 0.21 1</ambient>
+          <diffuse>0.24 0.29 0.34 1</diffuse>
+        </material>
+      </visual>
+      <collision name="body_collision">
+        <pose>0 0 0.0395 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.045</radius>
+            <length>0.499</length>
+          </cylinder>
+        </geometry>
+      </collision>
+      <collision name="arm_0_collision">
+        <pose>0.06735192091 -0.06735192091 0 0 1.570796327 -0.7853981634</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.008</radius>
+            <length>0.19049999999999997</length>
+          </cylinder>
+        </geometry>
+      </collision>
+      <collision name="arm_1_collision">
+        <pose>-0.06735192091 0.06735192091 0 0 1.570796327 2.35619449</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.008</radius>
+            <length>0.19049999999999997</length>
+          </cylinder>
+        </geometry>
+      </collision>
+      <collision name="arm_2_collision">
+        <pose>0.06735192091 0.06735192091 0 0 1.570796327 0.7853981634</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.008</radius>
+            <length>0.19049999999999997</length>
+          </cylinder>
+        </geometry>
+      </collision>
+      <collision name="arm_3_collision">
+        <pose>-0.06735192091 -0.06735192091 0 0 1.570796327 -2.35619449</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.008</radius>
+            <length>0.19049999999999997</length>
+          </cylinder>
+        </geometry>
+      </collision>
+      <sensor name="imu_sensor" type="imu">
+        <gz_frame_id>base_link</gz_frame_id>
+        <always_on>1</always_on>
+        <update_rate>250</update_rate>
+        <imu>
+          <angular_velocity>
+            <x>
+              <noise type="gaussian">
+                <mean>0</mean>
+                <stddev>0.0008726646</stddev>
+              </noise>
+            </x>
+            <y>
+              <noise type="gaussian">
+                <mean>0</mean>
+                <stddev>0.0008726646</stddev>
+              </noise>
+            </y>
+            <z>
+              <noise type="gaussian">
+                <mean>0</mean>
+                <stddev>0.0008726646</stddev>
+              </noise>
+            </z>
+          </angular_velocity>
+          <linear_acceleration>
+            <x>
+              <noise type="gaussian">
+                <mean>0</mean>
+                <stddev>0.00637</stddev>
+              </noise>
+            </x>
+            <y>
+              <noise type="gaussian">
+                <mean>0</mean>
+                <stddev>0.00637</stddev>
+              </noise>
+            </y>
+            <z>
+              <noise type="gaussian">
+                <mean>0</mean>
+                <stddev>0.00637</stddev>
+              </noise>
+            </z>
+          </linear_acceleration>
+        </imu>
+        <pose>0 0 0.015 0 0 0</pose>
+      </sensor>
+      <sensor name="air_pressure_sensor" type="air_pressure">
+        <gz_frame_id>base_link</gz_frame_id>
+        <always_on>1</always_on>
+        <update_rate>50</update_rate>
+        <air_pressure>
+          <pressure>
+            <noise type="gaussian">
+              <mean>0</mean>
+              <stddev>1.0</stddev>
+            </noise>
+          </pressure>
+        </air_pressure>
+        <pose>0 0 0.015 0 0 0</pose>
+      </sensor>
+      <sensor name="magnetometer_sensor" type="magnetometer">
+        <gz_frame_id>base_link</gz_frame_id>
+        <always_on>1</always_on>
+        <update_rate>100</update_rate>
+        <magnetometer>
+          <x>
+            <noise type="gaussian">
+              <mean>0</mean>
+              <stddev>0.0001</stddev>
+            </noise>
+          </x>
+          <y>
+            <noise type="gaussian">
+              <mean>0</mean>
+              <stddev>0.0001</stddev>
+            </noise>
+          </y>
+          <z>
+            <noise type="gaussian">
+              <mean>0</mean>
+              <stddev>0.0001</stddev>
+            </noise>
+          </z>
+        </magnetometer>
+        <pose>0 0 0.015 0 0 0</pose>
+      </sensor>
+      <sensor name="navsat_sensor" type="navsat">
+        <gz_frame_id>base_link</gz_frame_id>
+        <always_on>1</always_on>
+        <update_rate>30</update_rate>
+        <pose>0 0 0.015 0 0 0</pose>
+      </sensor>
+    </link>
+    <link name="nacelle_0">
+      <pose>0.2086 -0.2086 0 0 0 0</pose>
+      <inertial>
+        <mass>0.04</mass>
+        <inertia>
+          <ixx>4.2999999999999995e-05</ixx>
+          <iyy>4.2999999999999995e-05</iyy>
+          <izz>3.2000000000000005e-05</izz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyz>0</iyz>
+        </inertia>
+      </inertial>
+      <visual name="nacelle_0_visual">
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/rocket_nacelle.stl</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.16 0.18 0.21 1</ambient>
+          <diffuse>0.24 0.29 0.34 1</diffuse>
+        </material>
+      </visual>
+      <collision name="nacelle_0_collision">
+        <geometry>
+          <cylinder>
+            <radius>0.04</radius>
+            <length>0.09</length>
+          </cylinder>
+        </geometry>
+      </collision>
+      <visual name="motor_shaft_0_visual">
+        <pose>0 0 -0.048 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.006</radius>
+            <length>0.006000000000000005</length>
+          </cylinder>
+        </geometry>
+      </visual>
+      <collision name="motor_shaft_0_collision">
+        <pose>0 0 -0.048 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.006</radius>
+            <length>0.006000000000000005</length>
+          </cylinder>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="nacelle_0_joint" type="fixed">
+      <parent>base_link</parent>
+      <child>nacelle_0</child>
+    </joint>
+    <link name="rotor_0">
+      <pose>0.2086 -0.2086 -0.065 0 0 0</pose>
+      <inertial>
+        <mass>0.025</mass>
+        <inertia>
+          <ixx>0.00010090833333333334</ixx>
+          <iyy>0.00010090833333333334</iyy>
+          <izz>0.00020161250000000003</izz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyz>0</iyz>
+        </inertia>
+      </inertial>
+      <visual name="rotor_0_visual">
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/rocket_propeller_10in.stl</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.16 0.18 0.21 1</ambient>
+          <diffuse>0.24 0.29 0.34 1</diffuse>
+        </material>
+      </visual>
+      <collision name="rotor_0_collision">
+        <geometry>
+          <cylinder>
+            <radius>0.127</radius>
+            <length>0.007</length>
+          </cylinder>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="rotor_0_joint" type="revolute">
+      <parent>base_link</parent>
+      <child>rotor_0</child>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit>
+          <lower>-1e16</lower>
+          <upper>1e16</upper>
+        </limit>
+      </axis>
+    </joint>
+    <plugin filename="gz-sim-multicopter-motor-model-system" name="gz::sim::systems::MulticopterMotorModel">
+      <jointName>rotor_0_joint</jointName>
+      <linkName>rotor_0</linkName>
+      <turningDirection>ccw</turningDirection>
+      <commandSubTopic>command/motor_speed</commandSubTopic>
+      <motorNumber>0</motorNumber>
+      <motorType>velocity</motorType>
+      <maxRotVelocity>800</maxRotVelocity>
+      <motorConstant>8.9119e-05</motorConstant>
+      <momentConstant>0.02863386</momentConstant>
+      <timeConstantUp>0.0125</timeConstantUp>
+      <timeConstantDown>0.025</timeConstantDown>
+      <rotorDragCoefficient>0.00012</rotorDragCoefficient>
+      <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+    </plugin>
+    <link name="nacelle_1">
+      <pose>-0.2086 0.2086 0 0 0 0</pose>
+      <inertial>
+        <mass>0.04</mass>
+        <inertia>
+          <ixx>4.2999999999999995e-05</ixx>
+          <iyy>4.2999999999999995e-05</iyy>
+          <izz>3.2000000000000005e-05</izz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyz>0</iyz>
+        </inertia>
+      </inertial>
+      <visual name="nacelle_1_visual">
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/rocket_nacelle.stl</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.16 0.18 0.21 1</ambient>
+          <diffuse>0.24 0.29 0.34 1</diffuse>
+        </material>
+      </visual>
+      <collision name="nacelle_1_collision">
+        <geometry>
+          <cylinder>
+            <radius>0.04</radius>
+            <length>0.09</length>
+          </cylinder>
+        </geometry>
+      </collision>
+      <visual name="motor_shaft_1_visual">
+        <pose>0 0 -0.048 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.006</radius>
+            <length>0.006000000000000005</length>
+          </cylinder>
+        </geometry>
+      </visual>
+      <collision name="motor_shaft_1_collision">
+        <pose>0 0 -0.048 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.006</radius>
+            <length>0.006000000000000005</length>
+          </cylinder>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="nacelle_1_joint" type="fixed">
+      <parent>base_link</parent>
+      <child>nacelle_1</child>
+    </joint>
+    <link name="rotor_1">
+      <pose>-0.2086 0.2086 -0.065 0 0 0</pose>
+      <inertial>
+        <mass>0.025</mass>
+        <inertia>
+          <ixx>0.00010090833333333334</ixx>
+          <iyy>0.00010090833333333334</iyy>
+          <izz>0.00020161250000000003</izz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyz>0</iyz>
+        </inertia>
+      </inertial>
+      <visual name="rotor_1_visual">
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/rocket_propeller_10in.stl</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.16 0.18 0.21 1</ambient>
+          <diffuse>0.24 0.29 0.34 1</diffuse>
+        </material>
+      </visual>
+      <collision name="rotor_1_collision">
+        <geometry>
+          <cylinder>
+            <radius>0.127</radius>
+            <length>0.007</length>
+          </cylinder>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="rotor_1_joint" type="revolute">
+      <parent>base_link</parent>
+      <child>rotor_1</child>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit>
+          <lower>-1e16</lower>
+          <upper>1e16</upper>
+        </limit>
+      </axis>
+    </joint>
+    <plugin filename="gz-sim-multicopter-motor-model-system" name="gz::sim::systems::MulticopterMotorModel">
+      <jointName>rotor_1_joint</jointName>
+      <linkName>rotor_1</linkName>
+      <turningDirection>ccw</turningDirection>
+      <commandSubTopic>command/motor_speed</commandSubTopic>
+      <motorNumber>1</motorNumber>
+      <motorType>velocity</motorType>
+      <maxRotVelocity>800</maxRotVelocity>
+      <motorConstant>8.9119e-05</motorConstant>
+      <momentConstant>0.02863386</momentConstant>
+      <timeConstantUp>0.0125</timeConstantUp>
+      <timeConstantDown>0.025</timeConstantDown>
+      <rotorDragCoefficient>0.00012</rotorDragCoefficient>
+      <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+    </plugin>
+    <link name="nacelle_2">
+      <pose>0.2086 0.2086 0 0 0 0</pose>
+      <inertial>
+        <mass>0.04</mass>
+        <inertia>
+          <ixx>4.2999999999999995e-05</ixx>
+          <iyy>4.2999999999999995e-05</iyy>
+          <izz>3.2000000000000005e-05</izz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyz>0</iyz>
+        </inertia>
+      </inertial>
+      <visual name="nacelle_2_visual">
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/rocket_nacelle.stl</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.16 0.18 0.21 1</ambient>
+          <diffuse>0.24 0.29 0.34 1</diffuse>
+        </material>
+      </visual>
+      <collision name="nacelle_2_collision">
+        <geometry>
+          <cylinder>
+            <radius>0.04</radius>
+            <length>0.09</length>
+          </cylinder>
+        </geometry>
+      </collision>
+      <visual name="motor_shaft_2_visual">
+        <pose>0 0 -0.048 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.006</radius>
+            <length>0.006000000000000005</length>
+          </cylinder>
+        </geometry>
+      </visual>
+      <collision name="motor_shaft_2_collision">
+        <pose>0 0 -0.048 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.006</radius>
+            <length>0.006000000000000005</length>
+          </cylinder>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="nacelle_2_joint" type="fixed">
+      <parent>base_link</parent>
+      <child>nacelle_2</child>
+    </joint>
+    <link name="rotor_2">
+      <pose>0.2086 0.2086 -0.065 0 0 0</pose>
+      <inertial>
+        <mass>0.025</mass>
+        <inertia>
+          <ixx>0.00010090833333333334</ixx>
+          <iyy>0.00010090833333333334</iyy>
+          <izz>0.00020161250000000003</izz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyz>0</iyz>
+        </inertia>
+      </inertial>
+      <visual name="rotor_2_visual">
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/rocket_propeller_10in.stl</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.16 0.18 0.21 1</ambient>
+          <diffuse>0.24 0.29 0.34 1</diffuse>
+        </material>
+      </visual>
+      <collision name="rotor_2_collision">
+        <geometry>
+          <cylinder>
+            <radius>0.127</radius>
+            <length>0.007</length>
+          </cylinder>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="rotor_2_joint" type="revolute">
+      <parent>base_link</parent>
+      <child>rotor_2</child>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit>
+          <lower>-1e16</lower>
+          <upper>1e16</upper>
+        </limit>
+      </axis>
+    </joint>
+    <plugin filename="gz-sim-multicopter-motor-model-system" name="gz::sim::systems::MulticopterMotorModel">
+      <jointName>rotor_2_joint</jointName>
+      <linkName>rotor_2</linkName>
+      <turningDirection>cw</turningDirection>
+      <commandSubTopic>command/motor_speed</commandSubTopic>
+      <motorNumber>2</motorNumber>
+      <motorType>velocity</motorType>
+      <maxRotVelocity>800</maxRotVelocity>
+      <motorConstant>8.9119e-05</motorConstant>
+      <momentConstant>0.02863386</momentConstant>
+      <timeConstantUp>0.0125</timeConstantUp>
+      <timeConstantDown>0.025</timeConstantDown>
+      <rotorDragCoefficient>0.00012</rotorDragCoefficient>
+      <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+    </plugin>
+    <link name="nacelle_3">
+      <pose>-0.2086 -0.2086 0 0 0 0</pose>
+      <inertial>
+        <mass>0.04</mass>
+        <inertia>
+          <ixx>4.2999999999999995e-05</ixx>
+          <iyy>4.2999999999999995e-05</iyy>
+          <izz>3.2000000000000005e-05</izz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyz>0</iyz>
+        </inertia>
+      </inertial>
+      <visual name="nacelle_3_visual">
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/rocket_nacelle.stl</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.16 0.18 0.21 1</ambient>
+          <diffuse>0.24 0.29 0.34 1</diffuse>
+        </material>
+      </visual>
+      <collision name="nacelle_3_collision">
+        <geometry>
+          <cylinder>
+            <radius>0.04</radius>
+            <length>0.09</length>
+          </cylinder>
+        </geometry>
+      </collision>
+      <visual name="motor_shaft_3_visual">
+        <pose>0 0 -0.048 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.006</radius>
+            <length>0.006000000000000005</length>
+          </cylinder>
+        </geometry>
+      </visual>
+      <collision name="motor_shaft_3_collision">
+        <pose>0 0 -0.048 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.006</radius>
+            <length>0.006000000000000005</length>
+          </cylinder>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="nacelle_3_joint" type="fixed">
+      <parent>base_link</parent>
+      <child>nacelle_3</child>
+    </joint>
+    <link name="rotor_3">
+      <pose>-0.2086 -0.2086 -0.065 0 0 0</pose>
+      <inertial>
+        <mass>0.025</mass>
+        <inertia>
+          <ixx>0.00010090833333333334</ixx>
+          <iyy>0.00010090833333333334</iyy>
+          <izz>0.00020161250000000003</izz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyz>0</iyz>
+        </inertia>
+      </inertial>
+      <visual name="rotor_3_visual">
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/rocket_propeller_10in.stl</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.16 0.18 0.21 1</ambient>
+          <diffuse>0.24 0.29 0.34 1</diffuse>
+        </material>
+      </visual>
+      <collision name="rotor_3_collision">
+        <geometry>
+          <cylinder>
+            <radius>0.127</radius>
+            <length>0.007</length>
+          </cylinder>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="rotor_3_joint" type="revolute">
+      <parent>base_link</parent>
+      <child>rotor_3</child>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit>
+          <lower>-1e16</lower>
+          <upper>1e16</upper>
+        </limit>
+      </axis>
+    </joint>
+    <plugin filename="gz-sim-multicopter-motor-model-system" name="gz::sim::systems::MulticopterMotorModel">
+      <jointName>rotor_3_joint</jointName>
+      <linkName>rotor_3</linkName>
+      <turningDirection>cw</turningDirection>
+      <commandSubTopic>command/motor_speed</commandSubTopic>
+      <motorNumber>3</motorNumber>
+      <motorType>velocity</motorType>
+      <maxRotVelocity>800</maxRotVelocity>
+      <motorConstant>8.9119e-05</motorConstant>
+      <momentConstant>0.02863386</momentConstant>
+      <timeConstantUp>0.0125</timeConstantUp>
+      <timeConstantDown>0.025</timeConstantDown>
+      <rotorDragCoefficient>0.00012</rotorDragCoefficient>
+      <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+    </plugin>
+    <plugin filename="gz-sim-advanced-lift-drag-system" name="gz::sim::systems::AdvancedLiftDrag">
+      <link_name>base_link</link_name>
+      <air_density>1.225</air_density>
+      <forward>0 0 1</forward>
+      <upward>1 0 0</upward>
+      <CL0>0</CL0>
+      <CLa>0</CLa>
+      <CD0>0.73</CD0>
+      <alpha_stall>1.5707963267948966</alpha_stall>
+      <AR>1</AR>
+      <eff>1</eff>
+      <area>0.0177</area>
+      <cp>0 0 0.015</cp>
+    </plugin>
+    <static>false</static>
+    <link name="mount_link">
+      <pose>0 0 0.289 0 0 0</pose>
+      <inertial>
+        <pose>-0.0104455659039 -9.82706027068e-08 0.0352928324467 0 0 0</pose>
+        <mass>0.174257558779</mass>
+        <inertia>
+          <ixx>0.000197189244001</ixx>
+          <iyy>0.000184433566327</iyy>
+          <izz>0.000181827347684</izz>
+          <ixy>-1.31252964471e-10</ixy>
+          <ixz>4.29027948119e-05</ixz>
+          <iyz>-5.24329263009e-10</iyz>
+        </inertia>
+      </inertial>
+      <visual name="mount_ring_6xM3_visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/pod_mount_ring_6xM3.dae</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.4 0.439215686275 0.474509803922 1</ambient>
+          <diffuse>0.4 0.439215686275 0.474509803922 1</diffuse>
+          <specular>.35 .35 .35 1</specular>
+        </material>
+      </visual>
+      <collision name="mount_ring_6xM3_collision">
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/pod_mount_ring_6xM3.dae</uri>
+          </mesh>
+        </geometry>
+      </collision>
+      <visual name="fixed_cowling_visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/pod_fixed_cowling.dae</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.513725490196 0.533333333333 0.545098039216 1</ambient>
+          <diffuse>0.513725490196 0.533333333333 0.545098039216 1</diffuse>
+          <specular>.35 .35 .35 1</specular>
+        </material>
+      </visual>
+      <collision name="fixed_cowling_collision">
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/pod_fixed_cowling.dae</uri>
+          </mesh>
+        </geometry>
+      </collision>
+      <visual name="azimuth_bearing_housing_visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/pod_azimuth_bearing_housing.dae</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.321568627451 0.356862745098 0.388235294118 1</ambient>
+          <diffuse>0.321568627451 0.356862745098 0.388235294118 1</diffuse>
+          <specular>.35 .35 .35 1</specular>
+        </material>
+      </visual>
+      <collision name="azimuth_bearing_housing_collision">
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/pod_azimuth_bearing_housing.dae</uri>
+          </mesh>
+        </geometry>
+      </collision>
+    </link>
+    <link name="yaw_arm_link">
+      <pose>0 0 0.345 0 0 0</pose>
+      <inertial>
+        <pose>0.0133281794128 -2.85085836433e-11 -3.04291314368e-13 0 0 0</pose>
+        <mass>0.0282475176136</mass>
+        <inertia>
+          <ixx>1.41791303438e-05</ixx>
+          <iyy>5.13198460895e-06</iyy>
+          <izz>1.52669420458e-05</izz>
+          <ixy>-2.32573708648e-14</ixy>
+          <ixz>-2.19778433748e-16</ixz>
+          <iyz>5.27564487864e-17</iyz>
+        </inertia>
+      </inertial>
+      <visual name="azimuth_yoke_visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/pod_azimuth_yoke.dae</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.301960784314 0.337254901961 0.372549019608 1</ambient>
+          <diffuse>0.301960784314 0.337254901961 0.372549019608 1</diffuse>
+          <specular>.35 .35 .35 1</specular>
+        </material>
+      </visual>
+      <collision name="azimuth_yoke_collision">
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/pod_azimuth_yoke.dae</uri>
+          </mesh>
+        </geometry>
+      </collision>
+      <visual name="pitch_pivot_cap_left_visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/pod_pitch_pivot_cap_left.dae</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.619607843137 0.643137254902 0.666666666667 1</ambient>
+          <diffuse>0.619607843137 0.643137254902 0.666666666667 1</diffuse>
+          <specular>.35 .35 .35 1</specular>
+        </material>
+      </visual>
+      <collision name="pitch_pivot_cap_left_collision">
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/pod_pitch_pivot_cap_left.dae</uri>
+          </mesh>
+        </geometry>
+      </collision>
+      <visual name="pitch_pivot_cap_right_visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/pod_pitch_pivot_cap_right.dae</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.619607843137 0.643137254902 0.666666666667 1</ambient>
+          <diffuse>0.619607843137 0.643137254902 0.666666666667 1</diffuse>
+          <specular>.35 .35 .35 1</specular>
+        </material>
+      </visual>
+      <collision name="pitch_pivot_cap_right_collision">
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/pod_pitch_pivot_cap_right.dae</uri>
+          </mesh>
+        </geometry>
+      </collision>
+    </link>
+    <link name="camera_link">
+      <pose>0.015 0 0.345 0 0 0</pose>
+      <inertial>
+        <pose>-4.76098327429e-13 -1.3512427863e-10 2.41283785683e-05 0 0 0</pose>
+        <mass>0.0374949236077</mass>
+        <inertia>
+          <ixx>1.21589086382e-05</ixx>
+          <iyy>1.38989177595e-05</iyy>
+          <izz>1.21727468266e-05</izz>
+          <ixy>-3.29329979093e-14</ixy>
+          <ixz>8.12011588157e-15</ixz>
+          <iyz>-1.00515517416e-13</iyz>
+        </inertia>
+      </inertial>
+      <visual name="pitch_ball_shell_visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/pod_pitch_ball_shell.dae</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.219607843137 0.262745098039 0.305882352941 1</ambient>
+          <diffuse>0.219607843137 0.262745098039 0.305882352941 1</diffuse>
+          <specular>.35 .35 .35 1</specular>
+        </material>
+      </visual>
+      <collision name="pitch_ball_shell_collision">
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/pod_pitch_ball_shell.dae</uri>
+          </mesh>
+        </geometry>
+      </collision>
+      <visual name="lens_bezel_visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/pod_lens_bezel.dae</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.133333333333 0.172549019608 0.211764705882 1</ambient>
+          <diffuse>0.133333333333 0.172549019608 0.211764705882 1</diffuse>
+          <specular>.35 .35 .35 1</specular>
+        </material>
+      </visual>
+      <collision name="lens_bezel_collision">
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/pod_lens_bezel.dae</uri>
+          </mesh>
+        </geometry>
+      </collision>
+      <visual name="optical_window_visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/pod_optical_window.dae</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.203921568627 0.380392156863 0.478431372549 1</ambient>
+          <diffuse>0.203921568627 0.380392156863 0.478431372549 1</diffuse>
+          <specular>.35 .35 .35 1</specular>
+        </material>
+      </visual>
+      <collision name="optical_window_collision">
+        <geometry>
+          <mesh>
+            <uri>model://rocket_aisheng_d75/meshes/pod_optical_window.dae</uri>
+          </mesh>
+        </geometry>
+      </collision>
+      <visual name="tele_lens_barrel_visual">
+        <pose>0.013 0 0.0205 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>.0082</radius>
+            <length>.004</length>
+          </cylinder>
+        </geometry>
+        <material>
+          <ambient>.1333 .1725 .2118 1</ambient>
+          <diffuse>.1333 .1725 .2118 1</diffuse>
+          <specular>.45 .45 .45 1</specular>
+        </material>
+      </visual>
+      <visual name="tele_lens_window_visual">
+        <pose>0.013 0 0.0228 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>.0054</radius>
+            <length>.001</length>
+          </cylinder>
+        </geometry>
+        <material>
+          <ambient>.2039 .3804 .4784 1</ambient>
+          <diffuse>.2039 .3804 .4784 1</diffuse>
+          <specular>.55 .55 .55 1</specular>
+        </material>
+      </visual>
+      <sensor name="camera" type="camera">
+        <pose>0 0 0.0237 0 -1.57079632679 0</pose>
+        <always_on>true</always_on>
+        <update_rate>30</update_rate>
+        <topic>/uav_1/pod/image</topic>
+        <camera>
+          <horizontal_fov>0.663225115758</horizontal_fov>
+          <image>
+            <width>1920</width>
+            <height>1080</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.005</near>
+            <far>30000</far>
+          </clip>
+        </camera>
+      </sensor>
+      <sensor name="camera_tele" type="camera">
+        <pose>0.013 0 0.0225 0 -1.57079632679 0</pose>
+        <always_on>true</always_on>
+        <update_rate>30</update_rate>
+        <topic>/uav_1/pod/image_tele</topic>
+        <camera>
+          <horizontal_fov>0.221656815003</horizontal_fov>
+          <image>
+            <width>1920</width>
+            <height>1080</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.005</near>
+            <far>30000</far>
+          </clip>
+        </camera>
+      </sensor>
+    </link>
+    <joint name="yaw_joint" type="revolute">
+      <parent>mount_link</parent>
+      <child>yaw_arm_link</child>
+      <pose>0 0 0 0 0 0</pose>
+      <axis>
+        <xyz>1 0 0</xyz>
+        <limit>
+          <lower>-1.0471975512</lower>
+          <upper>1.0471975512</upper>
+          <effort>5</effort>
+          <velocity>1.0471975512</velocity>
+        </limit>
+        <dynamics>
+          <damping>0.1</damping>
+        </dynamics>
+      </axis>
+    </joint>
+    <joint name="pitch_joint" type="revolute">
+      <parent>yaw_arm_link</parent>
+      <child>camera_link</child>
+      <pose>0 0 0 0 0 0</pose>
+      <axis>
+        <xyz>0 -1 0</xyz>
+        <limit>
+          <lower>-1.3962634016</lower>
+          <upper>0.523598775598</upper>
+          <effort>5</effort>
+          <velocity>1.0471975512</velocity>
+        </limit>
+        <dynamics>
+          <damping>0.1</damping>
+        </dynamics>
+      </axis>
+    </joint>
+    <plugin filename="gz-aisheng-d75-controller" name="two_axis::GimbalController">
+      <yaw_joint>yaw_joint</yaw_joint>
+      <pitch_joint>pitch_joint</pitch_joint>
+      <mount_link>mount_link</mount_link>
+      <camera_link>camera_link</camera_link>
+      <camera_sensor>camera</camera_sensor>
+      <camera_sensor_tele>camera_tele</camera_sensor_tele>
+      <mount_mode>upright</mount_mode>
+      <command_topic>/uav_1/pod/command</command_topic>
+      <telemetry_topic>/uav_1/pod/telemetry</telemetry_topic>
+      <command_result_topic>/uav_1/pod/command_result</command_result_topic>
+      <image_topic>/uav_1/pod/image</image_topic>
+      <image_topic_tele>/uav_1/pod/image_tele</image_topic_tele>
+      <control_rate>100</control_rate>
+      <tracking_backend>sim_truth</tracking_backend>
+      <telemetry_config>model://aisheng-d75/controller/service/telemetry.json</telemetry_config>
+      <max_rate_dps>60</max_rate_dps>
+      <max_acc_dps2>160</max_acc_dps2>
+      <servo_kp>4</servo_kp>
+      <yaw_min_deg>-60</yaw_min_deg>
+      <yaw_max_deg>60</yaw_max_deg>
+      <pitch_min_deg>-80</pitch_min_deg>
+      <pitch_max_deg>30</pitch_max_deg>
+      <los_observer_cg_model>-0.00017626139553215636 -3.4260534197300605e-09 0.044398504844945418</los_observer_cg_model>
+      <sim_truth_target_name>target_aircraft</sim_truth_target_name>
+      <sim_truth_target_name>target_aircraft_2</sim_truth_target_name>
+      <mount_dynamic>true</mount_dynamic>
+    </plugin>
+    <joint name="pod_mount_joint" type="fixed">
+      <parent>base_link</parent>
+      <child>mount_link</child>
+    </joint>
+  </model>
+</sdf>

@@ -1,0 +1,132 @@
+>> addpath('D:\Project\CJ_G2_Results\wind');
+clear g2_cj_enable_wind g2_cj_export_reference g2_cj_route_wind_airdata
+handoffZip = g2_cj_enable_wind;
+空气数据和 Vehicle Model 气流输入已接到 Vb-DCM_n2b*wind_ned。
+根状态速度、位置积分、地面支撑及 CJ 电机参数保持原有含义。
+已直接更新当前模型：D:\Project\CJ_G2_Results\export_interface\G2_CJ_Plant_Export.slx
+第 6 个根输入 wind_ned = [北向, 东向, 向下]，单位 m/s。
+风已接入空气数据及气动速度支路；电机标定、气动系数和内部大气模型保留。
+正在唯一一次生成 G2_CJ_Plant_Export：保留 CJ 电机、ode4 和 1 ms 步长。
+### 已跳过从 Simulink 缓存文件 "G2_CJ_Plant_Export.slxc" 解包，因为磁盘上的相关编译工件是最新的。
+### 正在模型 'G2_CJ_Plant_Export' 中搜索引用模型。
+### 总共要构建 1 个模型。
+### 正在启动 G2_CJ_Plant_Export 的编译过程
+### 正在为 '模型特定' 文件夹结构生成代码和工件
+### 正在将代码生成到编译文件夹中: D:\Project\CJ_G2_Results\export_interface\codegen\G2_CJ_Plant_Export_ert_rtw
+警告: Use fixed buffer size in 'G2_CJ_Plant_Export/CJ_Core/Subsystem2/Motor Model/MotorDynamics1/delayed_target ' is not
+selected. When generating GRT/ERT code, Simulink will automatically use fixed buffer of the initial buffer size set by
+user. Code generation results and simulation results may differ 
+警告: Use fixed buffer size in 'G2_CJ_Plant_Export/CJ_Core/Subsystem2/Motor Model/MotorDynamics1/delayed_throttle' is not
+selected. When generating GRT/ERT code, Simulink will automatically use fixed buffer of the initial buffer size set by
+user. Code generation results and simulation results may differ 
+警告: Use fixed buffer size in 'G2_CJ_Plant_Export/CJ_Core/Subsystem2/Motor Model/MotorDynamics1/startup_delay_target '
+is not selected. When generating GRT/ERT code, Simulink will automatically use fixed buffer of the initial buffer size
+set by user. Code generation results and simulation results may differ 
+警告: Use fixed buffer size in 'G2_CJ_Plant_Export/CJ_Core/Subsystem2/Motor Model/MotorDynamics1/startup_delay_throttle'
+is not selected. When generating GRT/ERT code, Simulink will automatically use fixed buffer of the initial buffer size
+set by user. Code generation results and simulation results may differ 
+警告: Use fixed buffer size in 'G2_CJ_Plant_Export/CJ_Core/Subsystem2/Motor Model1/MotorDynamics1/delayed_target ' is not
+selected. When generating GRT/ERT code, Simulink will automatically use fixed buffer of the initial buffer size set by
+user. Code generation results and simulation results may differ 
+警告: Use fixed buffer size in 'G2_CJ_Plant_Export/CJ_Core/Subsystem2/Motor Model1/MotorDynamics1/delayed_throttle' is
+not selected. When generating GRT/ERT code, Simulink will automatically use fixed buffer of the initial buffer size set
+by user. Code generation results and simulation results may differ 
+警告: Use fixed buffer size in 'G2_CJ_Plant_Export/CJ_Core/Subsystem2/Motor Model1/MotorDynamics1/startup_delay_target '
+is not selected. When generating GRT/ERT code, Simulink will automatically use fixed buffer of the initial buffer size
+set by user. Code generation results and simulation results may differ 
+警告: Use fixed buffer size in 'G2_CJ_Plant_Export/CJ_Core/Subsystem2/Motor Model1/MotorDynamics1/startup_delay_throttle'
+is not selected. When generating GRT/ERT code, Simulink will automatically use fixed buffer of the initial buffer size
+set by user. Code generation results and simulation results may differ 
+警告: Use fixed buffer size in 'G2_CJ_Plant_Export/CJ_Core/Subsystem2/Motor Model2/MotorDynamics1/delayed_target ' is not
+selected. When generating GRT/ERT code, Simulink will automatically use fixed buffer of the initial buffer size set by
+user. Code generation results and simulation results may differ 
+警告: Use fixed buffer size in 'G2_CJ_Plant_Export/CJ_Core/Subsystem2/Motor Model2/MotorDynamics1/delayed_throttle' is
+not selected. When generating GRT/ERT code, Simulink will automatically use fixed buffer of the initial buffer size set
+by user. Code generation results and simulation results may differ 
+警告: Use fixed buffer size in 'G2_CJ_Plant_Export/CJ_Core/Subsystem2/Motor Model2/MotorDynamics1/startup_delay_target '
+is not selected. When generating GRT/ERT code, Simulink will automatically use fixed buffer of the initial buffer size
+set by user. Code generation results and simulation results may differ 
+警告: Use fixed buffer size in 'G2_CJ_Plant_Export/CJ_Core/Subsystem2/Motor Model2/MotorDynamics1/startup_delay_throttle'
+is not selected. When generating GRT/ERT code, Simulink will automatically use fixed buffer of the initial buffer size
+set by user. Code generation results and simulation results may differ 
+警告: Use fixed buffer size in 'G2_CJ_Plant_Export/CJ_Core/Subsystem2/Motor Model3/MotorDynamics1/delayed_target ' is not
+selected. When generating GRT/ERT code, Simulink will automatically use fixed buffer of the initial buffer size set by
+user. Code generation results and simulation results may differ 
+警告: Use fixed buffer size in 'G2_CJ_Plant_Export/CJ_Core/Subsystem2/Motor Model3/MotorDynamics1/delayed_throttle' is
+not selected. When generating GRT/ERT code, Simulink will automatically use fixed buffer of the initial buffer size set
+by user. Code generation results and simulation results may differ 
+警告: Use fixed buffer size in 'G2_CJ_Plant_Export/CJ_Core/Subsystem2/Motor Model3/MotorDynamics1/startup_delay_target '
+is not selected. When generating GRT/ERT code, Simulink will automatically use fixed buffer of the initial buffer size
+set by user. Code generation results and simulation results may differ 
+警告: Use fixed buffer size in 'G2_CJ_Plant_Export/CJ_Core/Subsystem2/Motor Model3/MotorDynamics1/startup_delay_throttle'
+is not selected. When generating GRT/ERT code, Simulink will automatically use fixed buffer of the initial buffer size
+set by user. Code generation results and simulation results may differ 
+VarDim N, SF Y, concat N, TLC NVarDim N, SF Y, concat N, TLC NVarDim N, SF Y, concat N, TLC NVarDim N, SF N, concat Y, TLC NVarDim N, SF N, concat Y, TLC NVarDim N, SF N, concat N, TLC YVarDim N, SF N, concat N, TLC YVarDim N, SF N, concat N, TLC YVarDim N, SF N, concat N, TLC Y### Invoking Target Language Compiler on G2_CJ_Plant_Export.rtw
+### Using System Target File: D:\Program\MATLAB R2025b\rtw\c\ert\ert.tlc
+### Loading TLC function libraries
+.........
+### Initial pass through model to cache user defined code
+............
+### Caching model source code
+...............................................................................
+...............................................................................
+...............................................................................
+...............................................................................
+.........................
+### Writing header file G2_CJ_Plant_Export_types.h
+### Writing source file G2_CJ_Plant_Export.c
+### Writing header file G2_CJ_Plant_Export_private.h
+.
+### Writing header file G2_CJ_Plant_Export.h
+### Writing header file rtwtypes.h
+### Writing header file rtGetInf.h
+### Writing source file rtGetInf.c
+### Writing header file rtGetNaN.h
+.
+### Writing source file rtGetNaN.c
+### Writing header file rt_defines.h
+### Writing header file rt_nonfinite.h
+### Writing source file rt_nonfinite.c
+### Writing header file rt_assert.h
+.
+### Writing source file G2_CJ_Plant_Export_data.c
+### Writing source file ert_main.c
+### TLC code generation complete (took 1.674s).
+...............### 正在保存二进制信息缓存。
+### 已成功完成 G2_CJ_Plant_Export 的代码生成
+### 'G2_CJ_Plant_Export' 的 Simulink 缓存工件是在 'D:\Project\CJ_G2_Results\export_interface\cache\G2_CJ_Plant_Export.slxc' 中创建的。
+
+编译摘要
+
+顶层模型目标:
+
+模型                  编译原因       状态      编译持续时间      
+===================================================
+G2_CJ_Plant_Export  生成的代码已过期。  代码已生成。  0h 0m 18.01s
+
+编译了 1 个模型，共 1 个模型(0 个模型已经是最新的)
+编译持续时间: 0h 0m 18.408s
+正在执行 zero Normal 基准：0..2 s，输入为 1 ms 格点。
+警告: Height is outside the range of 0 meters and 84852 meters. Output values will be extrapolated. 
+> 位置：Simulink.Simulation.internal.DesktopSimHelper
+位置: Simulink.Simulation.internal.DesktopSimHelper.sim
+位置: Simulink/SimulationInput/sim
+位置: g2_cj_export_reference>simulateCase (第 358 行)
+位置: g2_cj_export_reference (第 130 行)
+位置: g2_cj_enable_wind (第 121 行) 
+原始 zero 结果已保存：D:\Project\CJ_G2_Results\wind\wind_reference_20261207_175820\handoff\zero_reference_baseline.mat
+正在执行 wind Normal 基准：0..2 s，输入为 1 ms 格点。
+警告: Height is outside the range of 0 meters and 84852 meters. Output values will be extrapolated. 
+> 位置：Simulink.Simulation.internal.DesktopSimHelper
+位置: Simulink.Simulation.internal.DesktopSimHelper.sim
+位置: Simulink/SimulationInput/sim
+位置: g2_cj_export_reference>simulateCase (第 358 行)
+位置: g2_cj_export_reference (第 130 行)
+位置: g2_cj_enable_wind (第 121 行) 
+原始 wind 结果已保存：D:\Project\CJ_G2_Results\wind\wind_reference_20261207_175820\handoff\wind_reference_baseline.mat
+
+零风基准：D:\Project\CJ_G2_Results\wind\wind_reference_20261207_175820\handoff\zero_reference_baseline.csv
+有风基准：D:\Project\CJ_G2_Results\wind\wind_reference_20261207_175820\handoff\wind_reference_baseline.csv
+交付包：D:\Project\CJ_G2_Results\wind\wind_reference_20261207_175820\CJ_G2_Wind_Handoff.zip
+两组基准使用同一带风输入模型和同一新生成源码；请完整回传交付包。
+>> 

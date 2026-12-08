@@ -1,0 +1,14 @@
+zero 75/75
+  atmosphere.AirPressure_Pa max_abs 1.4551915228366852e-11 fraction 1.3212752562235747e-08
+  state.chi_n_deg max_abs 5.684341886080802e-14 fraction 5.1917690035953995e-09
+  state.Accb_mps2[3] max_abs 7.105427357601002e-15 fraction 3.123781556233e-09
+wind 75/75
+  state.theta_deg max_abs 7.105427357601002e-15 fraction 3.716284583559611e-09
+  state.chi_n_deg max_abs 2.842170943040401e-14 fraction 3.432369410216897e-09
+  state.Accb_mps2[3] max_abs 3.552713678800501e-15 fraction 3.3681553798040196e-09
+zero_regression 75/75
+  atmosphere.AirPressure_Pa max_abs 1.4551915228366852e-11 fraction 1.3212752562235747e-08
+  state.chi_n_deg max_abs 5.684341886080802e-14 fraction 5.1917690035953995e-09
+  state.Accb_mps2[3] max_abs 7.105427357601002e-15 fraction 3.123781556233e-09
+两组动态库/Normal 对照、零风回归及风阶跃时刻检查均通过。
+有风合力最大变化 1.5150130874730863 N；初始TAS 3.0 m/s

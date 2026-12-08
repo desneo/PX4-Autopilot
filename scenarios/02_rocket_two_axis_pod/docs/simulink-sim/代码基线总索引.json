@@ -1,0 +1,259 @@
+{
+  "git_repositories": [
+    {
+      "root": "/home/aeroarx/zsh/PX4-Autopilot",
+      "branch": "simulink-sim",
+      "head": "5addfd2b6f0071aba74ae5c8b2948f97bd4704e1",
+      "tree": "6e7be48dea7fde9a22d0abb745d8f886d9556cac",
+      "tracked_count": 13328
+    },
+    {
+      "root": "/home/aeroarx/zsh/px4-gazebo-assets",
+      "branch": "simulink-sim",
+      "head": "5f53150c20d461bfe8cee110777c2cec488fe441",
+      "tree": "35166afac7b1624f5599cb74e7f3d638fa7f05ec",
+      "tracked_count": 1189
+    }
+  ],
+  "external_roots": [
+    {
+      "root": "/home/aeroarx/lyh/CJ",
+      "git_managed": false,
+      "file_count": 151
+    },
+    {
+      "root": "/home/aeroarx/lyh/CJ_G2_Results",
+      "git_managed": false,
+      "file_count": 599
+    },
+    {
+      "root": "/home/aeroarx/lyh/CJ_G3_Results",
+      "git_managed": false,
+      "file_count": 137
+    }
+  ],
+  "submodules": [
+    {
+      "path": "Tools/simulation/flightgear/flightgear_bridge",
+      "commit": "f47ce7b5fbbb3aa43d33d2be1f6cd3746b13d5bf",
+      "status_marker": "-",
+      "initialized": false
+    },
+    {
+      "path": "Tools/simulation/gazebo-classic/sitl_gazebo-classic",
+      "commit": "6697ab169ceab512dc706acea63df4c882662c60",
+      "status_marker": "-",
+      "initialized": false
+    },
+    {
+      "path": "Tools/simulation/gz",
+      "commit": "b6127f4ec20de867e215fb5f78ae88b80f371909",
+      "status_marker": " ",
+      "initialized": true,
+      "tracked_count": 194,
+      "working_tree_status": ""
+    },
+    {
+      "path": "Tools/simulation/jmavsim/jMAVSim",
+      "commit": "66b764ada522893c05224950aa6268c809f8e48a",
+      "status_marker": "-",
+      "initialized": false
+    },
+    {
+      "path": "Tools/simulation/jsbsim/jsbsim_bridge",
+      "commit": "f37ec259bd7a43565fe0ff4722465b7a303200f6",
+      "status_marker": "-",
+      "initialized": false
+    },
+    {
+      "path": "boards/modalai/voxl2/libfc-sensor-api",
+      "commit": "85151aaf6ba8b24ce82b387e088452c63f7e2096",
+      "status_marker": "-",
+      "initialized": false
+    },
+    {
+      "path": "platforms/nuttx/NuttX/apps",
+      "commit": "e37940d8535f603a16b8f6f21c21edaf584218aa",
+      "status_marker": " ",
+      "initialized": true,
+      "tracked_count": 3063,
+      "working_tree_status": ""
+    },
+    {
+      "path": "platforms/nuttx/NuttX/nuttx",
+      "commit": "fb2fadf6f599c1406f052db013efd00a2518e72c",
+      "status_marker": " ",
+      "initialized": true,
+      "tracked_count": 16784,
+      "working_tree_status": ""
+    },
+    {
+      "path": "src/drivers/actuators/vertiq_io/iq-module-communication-cpp",
+      "commit": "c488af4e8807de80739aa48efd2ea51614dd8195",
+      "status_marker": "-",
+      "initialized": false
+    },
+    {
+      "path": "src/drivers/cyphal/legacy_data_types",
+      "commit": "36a01e428b110ff84c8babe5b65667b5e3037d5e",
+      "status_marker": "-",
+      "initialized": false
+    },
+    {
+      "path": "src/drivers/cyphal/libcanard",
+      "commit": "5c69d451ab0787a81dcb615692d707f2a286f5e5",
+      "status_marker": "-",
+      "initialized": false
+    },
+    {
+      "path": "src/drivers/cyphal/public_regulated_data_types",
+      "commit": "d0bd6516dac8ff61287fe49a9f2c75e7d4dc1b8e",
+      "status_marker": "-",
+      "initialized": false
+    },
+    {
+      "path": "src/drivers/gps/devices",
+      "commit": "0b9695881bd1e8f830ab4538ab3acc0050019eba",
+      "status_marker": " ",
+      "initialized": true,
+      "tracked_count": 30,
+      "working_tree_status": ""
+    },
+    {
+      "path": "src/drivers/ins/microstrain/mip_sdk",
+      "commit": "35596994b60ba89fe02f71ce5127baa5e7ff2bbf",
+      "status_marker": "-",
+      "initialized": false
+    },
+    {
+      "path": "src/drivers/ins/sbgecom/sbgECom",
+      "commit": "80b121c7714083cc4868c0fdb8c41623c7ef9c93",
+      "status_marker": "-",
+      "initialized": false
+    },
+    {
+      "path": "src/drivers/uavcan/libdronecan/dsdl",
+      "commit": "993be80a62ec957c01fb41115b83663959a49f46",
+      "status_marker": " ",
+      "initialized": true,
+      "tracked_count": 155,
+      "working_tree_status": ""
+    },
+    {
+      "path": "src/drivers/uavcan/libdronecan/libuavcan/dsdl_compiler/pydronecan",
+      "commit": "19fdf2e5b383243ccdb1094edae0603cf11469e8",
+      "status_marker": " ",
+      "initialized": true,
+      "tracked_count": 48,
+      "working_tree_status": ""
+    },
+    {
+      "path": "src/lib/cdrstream/cyclonedds",
+      "commit": "314887ca403c2fb0a0316add22672102936ed36c",
+      "status_marker": "-",
+      "initialized": false
+    },
+    {
+      "path": "src/lib/cdrstream/rosidl",
+      "commit": "bf5682e4747843d1d5133b9a2b54ce6f12f166c7",
+      "status_marker": "-",
+      "initialized": false
+    },
+    {
+      "path": "src/lib/crypto/libtomcrypt",
+      "commit": "673f5ce29015a9bba3c96792920a10601b5b0718",
+      "status_marker": "-",
+      "initialized": false
+    },
+    {
+      "path": "src/lib/crypto/libtommath",
+      "commit": "fd73d7630b9d3ed5a79d613ff680a549e9780de7",
+      "status_marker": "-",
+      "initialized": false
+    },
+    {
+      "path": "src/lib/crypto/monocypher",
+      "commit": "baca5d31259c598540e4d1284bc8d8f793abf83a",
+      "status_marker": "-",
+      "initialized": false
+    },
+    {
+      "path": "src/lib/events/libevents",
+      "commit": "9ef591c447fe0386d698bf6fb9a6d27e43988ee4",
+      "status_marker": " ",
+      "initialized": true,
+      "tracked_count": 45,
+      "working_tree_status": ""
+    },
+    {
+      "path": "src/lib/heatshrink/heatshrink",
+      "commit": "052e6de72f67f1777198bce98f3de62f7f3c16a0",
+      "status_marker": " ",
+      "initialized": true,
+      "tracked_count": 20,
+      "working_tree_status": ""
+    },
+    {
+      "path": "src/lib/tensorflow_lite_micro/tflite_micro",
+      "commit": "3c0b1e3091e4ea423e1bf9da89d41d09517eb0c9",
+      "status_marker": "-",
+      "initialized": false
+    },
+    {
+      "path": "src/modules/mavlink/mavlink",
+      "commit": "33af200d25ec6f0925b49b1ba82bbf1294ea5f72",
+      "status_marker": " ",
+      "initialized": true,
+      "tracked_count": 61,
+      "working_tree_status": ""
+    },
+    {
+      "path": "src/modules/mavlink/mavlink/pymavlink",
+      "commit": "fcaa2c7d25e3169dc66155929c338487941555e9",
+      "status_marker": " ",
+      "initialized": true,
+      "tracked_count": 322,
+      "working_tree_status": ""
+    },
+    {
+      "path": "src/modules/uxrce_dds_client/Micro-XRCE-DDS-Client",
+      "commit": "711aef423edd1820347b866d1e4164832df35d04",
+      "status_marker": " ",
+      "initialized": true,
+      "tracked_count": 305,
+      "working_tree_status": ""
+    },
+    {
+      "path": "src/modules/zenoh/zenoh-pico",
+      "commit": "6ec4dc1995f185330e4f6faa8c719eb86f180deb",
+      "status_marker": "-",
+      "initialized": false
+    },
+    {
+      "path": "test/fuzztest",
+      "commit": "1e47f9d7437de5c3ee4cb0ac860d5ec875478059",
+      "status_marker": "-",
+      "initialized": false
+    }
+  ],
+  "branch_additions_path_index": "分支内新增文件清单.txt",
+  "modified_existing_paths": [
+    "scenarios/02_rocket_two_axis_pod/start.sh",
+    "scenarios/02_rocket_two_axis_pod/test_zhongke_launcher.py",
+    "scenarios/02_rocket_two_axis_pod/README.md"
+  ],
+  "imported_files": 371,
+  "adapted_host_files": [
+    "g2/CMakeLists.txt",
+    "g2/compare_reference.py",
+    "g2/compare_wind.py",
+    "g2/extract_mat_reference.py",
+    "g2/validate_linux.py",
+    "g3/CMakeLists.txt",
+    "g3/prepare.py",
+    "g3/run_probe.py",
+    "g3/analyze.py",
+    "g3/README.txt"
+  ],
+  "new_file_count": 412
+}

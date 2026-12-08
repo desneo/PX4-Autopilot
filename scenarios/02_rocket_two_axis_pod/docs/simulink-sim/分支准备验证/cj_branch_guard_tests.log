@@ -1,0 +1,16 @@
+test_cli_failure_is_chinese_and_nonzero (__main__.WorkspaceTest.test_cli_failure_is_chinese_and_nonzero) ... ok
+test_cli_success_prints_both_summaries (__main__.WorkspaceTest.test_cli_success_prints_both_summaries) ... ok
+test_default_roots_follow_script_location (__main__.WorkspaceTest.test_default_roots_follow_script_location) ... ok
+test_detached_head_is_rejected (__main__.WorkspaceTest.test_detached_head_is_rejected) ... ok
+test_dirty_workspaces_are_allowed (__main__.WorkspaceTest.test_dirty_workspaces_are_allowed) ... ok
+test_each_mismatched_branch_is_rejected (__main__.WorkspaceTest.test_each_mismatched_branch_is_rejected) ... ok
+test_matching_branches_return_roots_head_tree (__main__.WorkspaceTest.test_matching_branches_return_roots_head_tree) ... ok
+test_missing_directory_is_rejected (__main__.WorkspaceTest.test_missing_directory_is_rejected) ... ok
+test_nested_directory_is_not_accepted_as_root (__main__.WorkspaceTest.test_nested_directory_is_not_accepted_as_root) ... ok
+test_nonrepository_is_rejected (__main__.WorkspaceTest.test_nonrepository_is_rejected) ... ok
+test_same_repository_is_rejected (__main__.WorkspaceTest.test_same_repository_is_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.233s
+
+OK

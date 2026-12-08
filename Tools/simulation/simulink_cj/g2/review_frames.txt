@@ -1,0 +1,68 @@
+CJ 独立导出接口：当前生成 C 的坐标与传感器静态审查
+
+审查对象
+目录：/home/aeroarx/lyh/CJ_G2_Results/linux_validation/packaged_code
+下文 C 指 G2_CJ_Plant_Export.c，H 指同名 .h，DATA 指同名 _data.c。
+DATA:6–13 标识 Model version 1.2、R2025b、2026-12-07 16:26:27、Linux x86-64、ERT。
+本审查未运行生成代码，不构成动态测试通过记录。
+
+1. 坐标、四元数和矩阵
+位置采用 NED：C:1673–1683 中 X[0]影响纬度、X[1]影响经度；C:1722–1723 海拔=50-X[2]。
+初始位置=0时，PosGPS_vec 高度为50m；h_m=-z_n_m是相对本地原点高度，不是海拔（C:2293,3742,3804–3806）。
+body为FRD，与CJ源工程 tool/DCM_b2struc.m:3及当前EOM方程一致。
+C:1581–1589 把积分四元数转换为roll/pitch/yaw；C:3687–3707输出q=[w,x,y,z]，ZYX约定。
+R_ned_from_frd(q) = transpose(DCM_n2b)。q与-q代表相同旋转，验证应使用旋转误差或abs(dot)。
+DCM数组为列主序：C:1607是C11、1630是C12、1641是C13；C:3813整体复制到state.DCM_n2b。
+读取公式：C_bn[row][col] = state.DCM_n2b[row + 3*col]。
+C:1831–1837转置DCM；1852–1885以转置乘Vb生成NED地速；3724–3726输出x_n_dot/y_n_dot/z_n_dot。
+state.p/q/r_b_rps是body角速度；phi/theta/psi_dot是欧拉角导数，不能互换。
+
+2. Accb与加速度计
+C:3025–3029、3076–3078：Vb_dot = F_b/5 + C_bn*g_n - omega_b×Vb。
+C:3672–3681、3792–3793：Accb_mps2 = Vb_dot + omega_b×Vb。
+因此Accb_mps2是惯性加速度在FRD中的表达，不是直接加速度计比力。
+比力：f_b = Accb_mps2 - C_bn*gravity_vec = force_moment.F_b_N/5。
+gravity_vec由WGS84提供，C:1801–1808及3807–3812；当前配置的north/east分量为0。
+应使用同一输出时刻的gravity_vec，不固定减另一个重力常数，不减两次。
+IMU若离CG有固定body偏置r，还需加入alpha×r + omega×(omega×r)，再施加传感器安装旋转。
+
+3. 力矩和地面支撑
+F_b_N、M_b_Nm输出位置：C:3831–3836。
+F_b_N包括机身气动、各旋翼力和地面支撑，不包含在EOM中另加的重力（C:2995–3029）。
+M_b_Nm包括气动力矩、旋翼反扭矩、CG到作用点的r×F，以及地面支撑M1（C:3372–3384,3441–3449,3553–3565）。
+转动方程：J*omega_dot + omega×(J*omega) = M_b_Nm（C:3567–3623）。
+该语义以CJ定义的名义CG为参考；CJ CG与Gazebo组合CG及模型原点的几何一致性仍需单独核对。
+
+terrain[15]当前生成C仅读取terrain[0]：C:2100。
+z_rel = state.z_n_m - terrain[0]，即NED机体参考点高度减地面NED坐标。
+C:2113–2118每次更新先清零F1/M1；仅z_rel>=0时进入支撑（2119）。
+支撑F1使用NED表达：F1_z=-m*g-k*z_rel-c*v_down（2121–2128），水平阻尼=-50*v_ned（2131–2133）。
+加入总力时左乘DCM_n2b（2995–3007,3064–3068）。
+M1直接加入body总力矩（3565），包含姿态恢复/角速度阻尼（2135–2147）。
+terrain[1:14]当前不影响输出；不能据15元素声明就假设有地面法线、复杂接触或建筑碰撞能力。
+
+4. 可直接实施的最小验证用例（不修改生成源码）
+A. 默认地面：全部pwm=0、terrain全0，初始z=0触发支撑；期望F1_z约=-5*g、Accb约0、f_b约[0,0,-g]。
+B. 排除接地：全部pwm=0，terrain[0]=+100，其余terrain=0；机体初始z=0，地面在下方100m。
+   仅短时运行，逐步确认z_rel<0且B.F1/B.M1均为0；初始期望F_b约0、Accb约g_n、f_b约0，随后向NED+Z自由下落。
+   有相对气流后允许气动力非0；不要把长时间Accb==g当作验收条件。
+C. 每步代数恒等式：Accb-C_bn*g_n-F_b/5约0；Vb_dot+omega×Vb-Accb约0；v_ned-C_bn^T*Vb约0。
+D. 姿态/初速：独立测试harness可写H:713/719暴露的X和DW，指定初始q、Vb、omega与位置。
+   必须将相应Integrator4/PosE/RateB/VelB_DWORK1设false，否则首次step会用ConstB覆写（C:1510,1655,1817,1840）。
+   此方式属于针对当前产物的内部状态注入测试，不是可供生产集成承诺的初始化接口。
+   yaw=+90deg预期q约[sqrt(.5),0,0,sqrt(.5)]，C_bn=[[0,1,0],[-1,0,0],[0,0,1]]。
+   yaw=+90deg且Vb=[1,0,0]时，NED地速约[0,1,0]；任意非对称roll/pitch/yaw可暴露矩阵布局错误。
+E. 转动方程：用state.p/q/r_b_dot与ConstP.InertialMatrix_Value验证J*omega_dot+omega×(J*omega)=M_b_Nm。
+   本项不需要再执行电机动态辨识或复做motor测试。
+
+5. 初始化接口边界与Gazebo转换
+DATA:20–32把位置、速度、角速度初值和初始四元数编成const；C:5314–5336初始化状态并设置首次加载flag。
+当前ExtU仅pwm1..4与terrain（H:643–649），没有可设置的ModelInit位置/姿态参数接口。
+质量5kg、地理原点、原点海拔、零风等也有内联常量，不能将本次原型直接当成通用多机运行配置接口。
+state.WindB_vec实际为Vb-C_bn*wind_n，当前wind_n编成0（C:3789–3791），不可按字段名误读为风速向量。
+
+NED到ENU的S=[[0,1,0],[1,0,0],[0,0,-1]]，FRD到FLU的D=diag(1,-1,-1)。
+R_enu_from_flu = S * transpose(C_bn) * D。
+p_enu = S*p_ned + 公共原点偏置；v_enu = S*transpose(C_bn)*Vb；omega_enu = S*transpose(C_bn)*omega_b。
+若Gazebo模型原点不同于CG，还需位置刚体偏置和速度omega×r项。
+PX4惯性传感器使用FRD比力与body角速度；位置/地速使用NED。避免再次套用ENU/FLU变换造成双重转换。

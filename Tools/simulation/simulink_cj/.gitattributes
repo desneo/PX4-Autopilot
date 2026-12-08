@@ -1,0 +1,12 @@
+# 模型输入、生成代码和原始证据保持交付字节，避免行尾转换破坏指纹。
+model_source/** -text
+g2/wind_code/** -text
+g2/split_code/** -text
+g2/packaged_code/** -text
+g2/handoff/** -text
+g2/wind_handoff/** -text
+g2/wind_current/** -text
+g2/results/** -text
+g2/matlab/** -text
+g3/assets/** -text
+evidence/** -text

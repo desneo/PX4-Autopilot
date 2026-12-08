@@ -1,0 +1,383 @@
+{
+  "source_mat": "/home/aeroarx/.codex/attachments/40dad689-a7db-4c1f-94ec-bea883f2c74c/g2_reference_baseline.mat",
+  "source_sha256": "af5181f3401531bec66b8cbd09a7a14f810674753a9470ab363f21e1c0a28a17",
+  "model_info": {
+    "ModelName": "G2_CJ_Plant_Export",
+    "ModelVersion": "1.3",
+    "SimulationMode": "normal",
+    "StartTime": 0.0,
+    "StopTime": 2.0
+  },
+  "samples": 2001,
+  "output_scalars": 75,
+  "all_values_finite": true,
+  "saved_inputs_match_reference_csv_exactly": true,
+  "matrix_order": "column_major_per_sample",
+  "scope": "仅恢复 Simulink 基准；尚未与分离 output/update 的新生成代码比较",
+  "signals": [
+    {
+      "signal": "state.u_b_dot",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/u_b_dot"
+    },
+    {
+      "signal": "state.v_b_dot",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/v_b_dot"
+    },
+    {
+      "signal": "state.w_b_dot",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/w_b_dot"
+    },
+    {
+      "signal": "state.p_b_dot",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/p_b_dot"
+    },
+    {
+      "signal": "state.q_b_dot",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/q_b_dot"
+    },
+    {
+      "signal": "state.r_b_dot",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/r_b_dot"
+    },
+    {
+      "signal": "state.phi_dot",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/phi_dot"
+    },
+    {
+      "signal": "state.theta_dot",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/theta_dot"
+    },
+    {
+      "signal": "state.psi_dot",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/psi_dot"
+    },
+    {
+      "signal": "state.x_n_dot",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/x_n_dot"
+    },
+    {
+      "signal": "state.y_n_dot",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/y_n_dot"
+    },
+    {
+      "signal": "state.z_n_dot",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/z_n_dot"
+    },
+    {
+      "signal": "state.u_b_mps",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/u_b_mps"
+    },
+    {
+      "signal": "state.v_b_mps",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/v_b_mps"
+    },
+    {
+      "signal": "state.w_b_mps",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/w_b_mps"
+    },
+    {
+      "signal": "state.p_b_rps",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/p_b_rps"
+    },
+    {
+      "signal": "state.q_b_rps",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/q_b_rps"
+    },
+    {
+      "signal": "state.r_b_rps",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/r_b_rps"
+    },
+    {
+      "signal": "state.phi_rad",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/phi_rad"
+    },
+    {
+      "signal": "state.theta_rad",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/theta_rad"
+    },
+    {
+      "signal": "state.psi_rad",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/psi_rad"
+    },
+    {
+      "signal": "state.phi_deg",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/phi_deg"
+    },
+    {
+      "signal": "state.theta_deg",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/theta_deg"
+    },
+    {
+      "signal": "state.psi_deg",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/psi_deg"
+    },
+    {
+      "signal": "state.x_n_m",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/x_n_m"
+    },
+    {
+      "signal": "state.y_n_m",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/y_n_m"
+    },
+    {
+      "signal": "state.z_n_m",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/z_n_m"
+    },
+    {
+      "signal": "state.h_m",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/h_m"
+    },
+    {
+      "signal": "state.V_TAS_mps",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/V_TAS_mps"
+    },
+    {
+      "signal": "state.Mach",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/Mach"
+    },
+    {
+      "signal": "state.alpha_rad",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/alpha_rad"
+    },
+    {
+      "signal": "state.beta_rad",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/beta_rad"
+    },
+    {
+      "signal": "state.alpha_deg",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/alpha_deg"
+    },
+    {
+      "signal": "state.beta_deg",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/beta_deg"
+    },
+    {
+      "signal": "state.gamma_n_deg",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/gamma_n_deg"
+    },
+    {
+      "signal": "state.chi_n_deg",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/chi_n_deg"
+    },
+    {
+      "signal": "state.WindB_vec",
+      "width": 3,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/WindB_vec"
+    },
+    {
+      "signal": "state.Accb_mps2",
+      "width": 3,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/Accb_mps2"
+    },
+    {
+      "signal": "state.PosGPS_vec",
+      "width": 3,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/PosGPS_vec"
+    },
+    {
+      "signal": "state.gravity_vec",
+      "width": 3,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/gravity_vec"
+    },
+    {
+      "signal": "state.DCM_n2b",
+      "width": 9,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/DCM_n2b"
+    },
+    {
+      "signal": "state.q",
+      "width": 4,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/k/Values/q"
+    },
+    {
+      "signal": "atmosphere.Temperature_K",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/m/Values/Temperature_K"
+    },
+    {
+      "signal": "atmosphere.SoundSpeed_mps",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/m/Values/SoundSpeed_mps"
+    },
+    {
+      "signal": "atmosphere.AirPressure_Pa",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/m/Values/AirPressure_Pa"
+    },
+    {
+      "signal": "atmosphere.AirDensity_kgpm3",
+      "width": 1,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/m/Values/AirDensity_kgpm3"
+    },
+    {
+      "signal": "force_moment.F_b_N",
+      "width": 3,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/o/Values/F_b_N"
+    },
+    {
+      "signal": "force_moment.M_b_Nm",
+      "width": 3,
+      "native_samples": 2001,
+      "mapping": "identity",
+      "hdf5_path": "/#refs#/o/Values/M_b_Nm"
+    },
+    {
+      "signal": "rpm.RPM1",
+      "width": 1,
+      "native_samples": 201,
+      "mapping": "native_100Hz_zero_order_hold",
+      "hdf5_path": "/#refs#/q/Values/RPM1"
+    },
+    {
+      "signal": "rpm.RPM2",
+      "width": 1,
+      "native_samples": 201,
+      "mapping": "native_100Hz_zero_order_hold",
+      "hdf5_path": "/#refs#/q/Values/RPM2"
+    },
+    {
+      "signal": "rpm.RPM3",
+      "width": 1,
+      "native_samples": 201,
+      "mapping": "native_100Hz_zero_order_hold",
+      "hdf5_path": "/#refs#/q/Values/RPM3"
+    },
+    {
+      "signal": "rpm.RPM4",
+      "width": 1,
+      "native_samples": 201,
+      "mapping": "native_100Hz_zero_order_hold",
+      "hdf5_path": "/#refs#/q/Values/RPM4"
+    }
+  ]
+}

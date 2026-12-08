@@ -1,0 +1,966 @@
+{
+  "root": "/home/aeroarx/lyh/CJ_G3_Results",
+  "git_managed": false,
+  "file_count": 137,
+  "files": [
+    {
+      "path": "CMakeLists.txt",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/CMakeLists.txt",
+      "bytes": 376,
+      "sha256": "a16da840dc0d445a5ebbb878d462fa1526efc9a282e39381e04e5093116f27f2",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "G3_最小验证结果.txt",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/G3_最小验证结果.txt",
+      "bytes": 5368,
+      "sha256": "1d26080e348996bd02a1192313d2a8be12f4e2e21a4883a026d627b067fcc6ae",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "README.txt",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/README.txt",
+      "bytes": 2565,
+      "sha256": "0f0912729d98df41dbbbb8264d161389942934710c35014da0086109335060fb",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "analyze.py",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/analyze.py",
+      "bytes": 29280,
+      "sha256": "3ddc10ff0053cc8dfa4ef1d01bdff81dd4651079385f773295690d61f26dfb19",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "assets/rocket_aisheng_d75/manifest.json",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/assets/rocket_aisheng_d75/manifest.json",
+      "bytes": 9905,
+      "sha256": "eec660e5990c1437e516c1e30e36c5574ff1b12b66b686b1bb039e8c9a3893bd",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "assets/rocket_aisheng_d75/meshes/fuselage_cut.stl",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/assets/rocket_aisheng_d75/meshes/fuselage_cut.stl",
+      "bytes": 780555,
+      "sha256": "9e1bbea8197f19f1c86b85f747dc900d8e3cdea9be87f0cd9216d896c890e69c",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "assets/rocket_aisheng_d75/meshes/pod_azimuth_bearing_housing.dae",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/assets/rocket_aisheng_d75/meshes/pod_azimuth_bearing_housing.dae",
+      "bytes": 84144,
+      "sha256": "2952493154a4d2e0ec7e76eab47a147e17eba1126d16161a9e864f5f0f446093",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "assets/rocket_aisheng_d75/meshes/pod_azimuth_yoke.dae",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/assets/rocket_aisheng_d75/meshes/pod_azimuth_yoke.dae",
+      "bytes": 217953,
+      "sha256": "2dcfe51a843439490edda9784c6a6552da1640638a1a72064b8fe5738accf2e3",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "assets/rocket_aisheng_d75/meshes/pod_fixed_cowling.dae",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/assets/rocket_aisheng_d75/meshes/pod_fixed_cowling.dae",
+      "bytes": 666452,
+      "sha256": "1b118b806a8f27a1a82d7cdfd460876bef0c095e30d92c8352c9721a3a45614e",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "assets/rocket_aisheng_d75/meshes/pod_lens_bezel.dae",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/assets/rocket_aisheng_d75/meshes/pod_lens_bezel.dae",
+      "bytes": 126151,
+      "sha256": "f51d33349899bd74e989dc542dc752e7d18a6de96a1dcfce4bf3fdebc5eca5a2",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "assets/rocket_aisheng_d75/meshes/pod_mount_ring_6xM3.dae",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/assets/rocket_aisheng_d75/meshes/pod_mount_ring_6xM3.dae",
+      "bytes": 470095,
+      "sha256": "c19e454611b62eb50eaa624d9351f2214f6101a826657ae28be5fac8bd1ce18a",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "assets/rocket_aisheng_d75/meshes/pod_optical_window.dae",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/assets/rocket_aisheng_d75/meshes/pod_optical_window.dae",
+      "bytes": 42014,
+      "sha256": "6f3bc5f75d4b8a77837882460014b1bb249a7749aaeb49030f43dc779fcada8f",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "assets/rocket_aisheng_d75/meshes/pod_pitch_ball_shell.dae",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/assets/rocket_aisheng_d75/meshes/pod_pitch_ball_shell.dae",
+      "bytes": 799432,
+      "sha256": "f6639e15a5a6d40f50f7a2724e4abe84bb6bfc43739a5266604a0f81cc76b7de",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "assets/rocket_aisheng_d75/meshes/pod_pitch_pivot_cap_left.dae",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/assets/rocket_aisheng_d75/meshes/pod_pitch_pivot_cap_left.dae",
+      "bytes": 82733,
+      "sha256": "664f5d5840ae5722c3ce05648446c74510bf6cd35fffcc1d2ee06caf5c4c1ae1",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "assets/rocket_aisheng_d75/meshes/pod_pitch_pivot_cap_right.dae",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/assets/rocket_aisheng_d75/meshes/pod_pitch_pivot_cap_right.dae",
+      "bytes": 83802,
+      "sha256": "03d5f71cf0008229847e2d86a55fc450ce363981f0b74818fa83500e502fa351",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "assets/rocket_aisheng_d75/meshes/rocket_nacelle.stl",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/assets/rocket_aisheng_d75/meshes/rocket_nacelle.stl",
+      "bytes": 550877,
+      "sha256": "98eef3ec9a370598a56dcb7c4c2ddc6278f724a755266a25a3cffe572106c099",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "assets/rocket_aisheng_d75/meshes/rocket_propeller_10in.stl",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/assets/rocket_aisheng_d75/meshes/rocket_propeller_10in.stl",
+      "bytes": 656093,
+      "sha256": "cc2841227d7a8151a1e8180e6d1b5f16848d13420c0fb771df3c249e70a181b1",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "assets/rocket_aisheng_d75/meshes/rocket_tail.stl",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/assets/rocket_aisheng_d75/meshes/rocket_tail.stl",
+      "bytes": 16287,
+      "sha256": "2d954e31e76b7845fe3b8bfda111b2a4ff786618bb1dc493d306aaa7a7b6cd1c",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "assets/rocket_aisheng_d75/meshes/rocket_tail_fins.stl",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/assets/rocket_aisheng_d75/meshes/rocket_tail_fins.stl",
+      "bytes": 12275,
+      "sha256": "c3a00c796cdc38a07088f5c939e751a7692040d5a8f31df0524ea87a2646d445",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "assets/rocket_aisheng_d75/model.config",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/assets/rocket_aisheng_d75/model.config",
+      "bytes": 289,
+      "sha256": "486a9662903560de37a625ee945a67f0ef69f871c5e334f5fbdbf71f9c4c113c",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "assets/rocket_aisheng_d75/model.sdf",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/assets/rocket_aisheng_d75/model.sdf",
+      "bytes": 33127,
+      "sha256": "49c5d29dc35454b49f137b8669df9be29bd375035e9563ec03a4bc6df60b39b3",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "assets/rocket_aisheng_d75/parameters.json",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/assets/rocket_aisheng_d75/parameters.json",
+      "bytes": 20652,
+      "sha256": "ab20f6d04973d53c8609be2d9a70b37e96fefd1501f8bd5a80de971474c68754",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "assets/rocket_aisheng_d75/px4/4024_gz_rocket_aisheng_d75",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/assets/rocket_aisheng_d75/px4/4024_gz_rocket_aisheng_d75",
+      "bytes": 3158,
+      "sha256": "d2b7a8ee6d973c2bc72f5a05e068e7275ce3127b96cbb9483a91dff0cdcc36ae",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "assets/rocket_aisheng_d75/tests/world.sdf",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/assets/rocket_aisheng_d75/tests/world.sdf",
+      "bytes": 2995,
+      "sha256": "2321d7a51b1004b88da8306fa8a7655b09e79b70bd81ff4faa38dec55a608462",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "build/CMakeCache.txt",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeCache.txt",
+      "bytes": 70265,
+      "sha256": "9c520f581b9d10c41385129eca8bc06e186c47d1bfa92e3c33e02b9c6c2c9f1f",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/3.28.3/CMakeCXXCompiler.cmake",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/3.28.3/CMakeCXXCompiler.cmake",
+      "bytes": 5539,
+      "sha256": "12aa7c8bbf1cab72086c6cf13c49e3efb595ce9a89e3a1cbc73bf019b660bd12",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/3.28.3/CMakeDetermineCompilerABI_CXX.bin",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/3.28.3/CMakeDetermineCompilerABI_CXX.bin",
+      "bytes": 15992,
+      "sha256": "879b5d31eac14d7b0ca6cd3b96320041ad8d87b538fea24a17e8707f0656bc96",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/3.28.3/CMakeSystem.cmake",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/3.28.3/CMakeSystem.cmake",
+      "bytes": 398,
+      "sha256": "e1104b0c7ac516cbc27ef9a1069a3942a6685365eb68191daa4531acbd62079f",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/3.28.3/CompilerIdCXX/CMakeCXXCompilerId.cpp",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/3.28.3/CompilerIdCXX/CMakeCXXCompilerId.cpp",
+      "bytes": 26804,
+      "sha256": "9b1ebe4919c111011dba043f743e42ada0f1e3804b211e42191d773e7043282c",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/3.28.3/CompilerIdCXX/a.out",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/3.28.3/CompilerIdCXX/a.out",
+      "bytes": 16096,
+      "sha256": "a3d366f5f634a9cc0d9340115704a2d978e930f75ce0aceac02d7177849a8a1a",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/CMakeConfigureLog.yaml",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/CMakeConfigureLog.yaml",
+      "bytes": 29909,
+      "sha256": "ede5cc3d811cc2e87591696bd6b3b2dd70a7d3b2e80d8e1454877ff67df5bc0e",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/CMakeDirectoryInformation.cmake",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/CMakeDirectoryInformation.cmake",
+      "bytes": 644,
+      "sha256": "39e1f1969bf238b77530e44d662f510716e818a47dd3a6ec31077b6e12efe890",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/Makefile.cmake",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/Makefile.cmake",
+      "bytes": 33050,
+      "sha256": "75ff3f3925b4ae3c590f56243db3354fcc0140d702768ca9702a783ca796c71a",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/Makefile2",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/Makefile2",
+      "bytes": 3620,
+      "sha256": "9287e7302d0a8864d7ab747bf1d23bd0af7e41d097da7045a5b4edb5bfa319aa",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/TargetDirectories.txt",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/TargetDirectories.txt",
+      "bytes": 196,
+      "sha256": "ce0e645858dfe3f9da3ba9ef34d69ef49ee7e9974ffc51f3f80aa6109a76d915",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/cj-g3-probe.dir/DependInfo.cmake",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/cj-g3-probe.dir/DependInfo.cmake",
+      "bytes": 718,
+      "sha256": "6d9c2bed83f82c9aabb685eaf0c3441f137eebab2a8ded9a0f34f0831ce94a45",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/cj-g3-probe.dir/build.make",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/cj-g3-probe.dir/build.make",
+      "bytes": 7719,
+      "sha256": "6da4cae855c000e3ad0b3fe5d71e57085a1923798269802b62404e76e2775603",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/cj-g3-probe.dir/cmake_clean.cmake",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/cj-g3-probe.dir/cmake_clean.cmake",
+      "bytes": 319,
+      "sha256": "76f2425067db473b3b73a9bb094f30b07062726db5e0496945337b96fbcb4608",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/cj-g3-probe.dir/compiler_depend.internal",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/cj-g3-probe.dir/compiler_depend.internal",
+      "bytes": 33372,
+      "sha256": "5ef75ba3ce9f423cef3a170c84986838efab659e80c804ed2107dc0d70fc0868",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/cj-g3-probe.dir/compiler_depend.make",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/cj-g3-probe.dir/compiler_depend.make",
+      "bytes": 69518,
+      "sha256": "b22bde845f8a21632d453c82174d17b110a9e8c81fe9d4bc7661a1b4941a82f7",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/cj-g3-probe.dir/compiler_depend.ts",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/cj-g3-probe.dir/compiler_depend.ts",
+      "bytes": 118,
+      "sha256": "2195bfbe2d712842fb0a6d95c6d20808acddb4f348816f3d5409816ff66ee251",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/cj-g3-probe.dir/depend.make",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/cj-g3-probe.dir/depend.make",
+      "bytes": 95,
+      "sha256": "dcbde4bb8a91e42a0bad6d2618384f3c38621d0d055d6a2c209f9c4d22e168c2",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/cj-g3-probe.dir/flags.make",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/cj-g3-probe.dir/flags.make",
+      "bytes": 1432,
+      "sha256": "43077a78b85b2d7ecac22f9316cd90a14c8e44b3de92859a3bd321ca57d1d159",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/cj-g3-probe.dir/link.txt",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/cj-g3-probe.dir/link.txt",
+      "bytes": 2261,
+      "sha256": "e011290b3ce36072965b4ec4dad5ad03b83a6c943685250704a0d2b6603fe696",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/cj-g3-probe.dir/probe.cc.o",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/cj-g3-probe.dir/probe.cc.o",
+      "bytes": 6834432,
+      "sha256": "f54ddc9a8be88142a8c70b68e754b3ac26a3d5d0c91cbfc896ad7700bd713683",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/cj-g3-probe.dir/probe.cc.o.d",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/cj-g3-probe.dir/probe.cc.o.d",
+      "bytes": 34490,
+      "sha256": "10fa607791249bd47dc5edd1c377b2b2b7790e1e56d43ceaa0f2d1ff131f6709",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/cj-g3-probe.dir/progress.make",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/cj-g3-probe.dir/progress.make",
+      "bytes": 43,
+      "sha256": "c06e644090b09d41eaddf59d10bcf03c6db6499eb51fa0d03e5128e5a165cc3c",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/cmake.check_cache",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/cmake.check_cache",
+      "bytes": 85,
+      "sha256": "a26189e394421da57f45706a07713c5720acd200a41711b0c0c590c3c63371c4",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/CMakeFiles/progress.marks",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/CMakeFiles/progress.marks",
+      "bytes": 2,
+      "sha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/Makefile",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/Makefile",
+      "bytes": 5226,
+      "sha256": "e8fd12ea29a801cbcb143c510dbdb7ad717544efa0674a51c972f96ddb54163d",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/cmake_install.cmake",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/cmake_install.cmake",
+      "bytes": 1652,
+      "sha256": "fd42e90beb08de4f6b6613418a4ead8cb8ce17bf4292a4ec4f6b159ea33f7c02",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "build/lib/libcj-g3-probe.so",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/build/lib/libcj-g3-probe.so",
+      "bytes": 4230296,
+      "sha256": "3643fdaf45ac002058a46c4de4f0875a126331ce3a53adcf0cf7807d10c393d4",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "environment.txt",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/environment.txt",
+      "bytes": 315,
+      "sha256": "ca8b748498f0804338bd3b3be8d0473668bbaad42e444a016a5db770840fa562",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "prepare.py",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/prepare.py",
+      "bytes": 5604,
+      "sha256": "a69a1ad39b9e6a78e1a965b15287ec6bc787ab83e2fc7a49d02af98cdfa4e11b",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "probe.cc",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/probe.cc",
+      "bytes": 14593,
+      "sha256": "7eb9d9c9d0e241111fba5164a6b6f0d45b8059bf811009a2e6899e44fe799c7c",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "run_probe.py",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/run_probe.py",
+      "bytes": 7317,
+      "sha256": "6b1c4d53d3b730a2b3bdf1ff6378cdc4954ea0833302413b6f2032b930ed8b33",
+      "role": "独立验证工具、说明或输入文件"
+    },
+    {
+      "path": "runs/raw_1ms/analysis.json",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/analysis.json",
+      "bytes": 29443,
+      "sha256": "4a989b113223206d845ea9714bc92afcc37b6bf3fd6278479a9bfc0b5723e023",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/analysis.txt",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/analysis.txt",
+      "bytes": 3921,
+      "sha256": "c5d8f053b6f0daa3e3a3eed3988c01fa801d80fb393b58843ba915f566f35b17",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/commands.jsonl",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/commands.jsonl",
+      "bytes": 14291,
+      "sha256": "d2f6ae2dd279d19c1a9aa406f14766747e6559c8a4e54870adb7b303b52e1fd7",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/image_1.pb",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/image_1.pb",
+      "bytes": 691279,
+      "sha256": "03d73f759e32744b693ccae2a13147c6a9b6d69acb985f305edde1136a1614b8",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/image_1.png",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/image_1.png",
+      "bytes": 1541,
+      "sha256": "9828966bc019bc7213e63c6a5d9d9f585358d3ec82d25159c564d2dc85a4213c",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/image_150.pb",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/image_150.pb",
+      "bytes": 691285,
+      "sha256": "3aea5110884ea489d2bf5372738a0bcbe2d84ca251ea18a469276e8b91e291d9",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/image_150.png",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/image_150.png",
+      "bytes": 1839,
+      "sha256": "bc4507fd8bc51d13d97676db694f7ca5509f06264a4bfae12a89f78c453ae408",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/image_30.pb",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/image_30.pb",
+      "bytes": 691282,
+      "sha256": "1e3574709c2751d29798d66b523fd7b1b217ad8c979d532227661e2028ea4f31",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/image_30.png",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/image_30.png",
+      "bytes": 1560,
+      "sha256": "4e7f18c31d475bf05d2aa8a78bed9a05ff984f69e5353e01951b5db6b71e97d9",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/image_300.pb",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/image_300.pb",
+      "bytes": 691285,
+      "sha256": "051e4ffd39d282297fbcf2ded267119c8a3b2ae001dfcda37bee27d1647973ba",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/image_300.png",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/image_300.png",
+      "bytes": 1806,
+      "sha256": "19f2a88bc2d7adee211ef060e246664cfa1a4a29ce931035c7bb1dbee26e2766",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/image_last.pb",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/image_last.pb",
+      "bytes": 691284,
+      "sha256": "4f2fbde444e6b1a87a2725015d570eafc7efedaf1b1b98dbc61949e0c649ea9e",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/image_last.png",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/image_last.png",
+      "bytes": 1848,
+      "sha256": "bfad0f93b5dfafe492dd901dc3e01e7a7493b455b85679f9882b6098a0d826b7",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/manifest.json",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/manifest.json",
+      "bytes": 5348,
+      "sha256": "327f8c1e23e8c6fa65c759957030a9bf17afac6b05a291dbe7b6609cc602321c",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/probe_snapshot/CMakeLists.txt",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/probe_snapshot/CMakeLists.txt",
+      "bytes": 376,
+      "sha256": "a16da840dc0d445a5ebbb878d462fa1526efc9a282e39381e04e5093116f27f2",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/probe_snapshot/analyze.py",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/probe_snapshot/analyze.py",
+      "bytes": 29280,
+      "sha256": "3ddc10ff0053cc8dfa4ef1d01bdff81dd4651079385f773295690d61f26dfb19",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/probe_snapshot/libcj-g3-probe.so",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/probe_snapshot/libcj-g3-probe.so",
+      "bytes": 4315528,
+      "sha256": "c582528c51d7fea7b4f4efc5e5f58b7482e8ecba46aedecd791d0b58ba06f49b",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/probe_snapshot/prepare.py",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/probe_snapshot/prepare.py",
+      "bytes": 5604,
+      "sha256": "a69a1ad39b9e6a78e1a965b15287ec6bc787ab83e2fc7a49d02af98cdfa4e11b",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/probe_snapshot/probe.cc",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/probe_snapshot/probe.cc",
+      "bytes": 14344,
+      "sha256": "8723669ce1b9aac12e17413dba2bb732feaa365fb5fddc01a76ba44cf71a3bf6",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/probe_snapshot/run_probe.py",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/probe_snapshot/run_probe.py",
+      "bytes": 7317,
+      "sha256": "6b1c4d53d3b730a2b3bdf1ff6378cdc4954ea0833302413b6f2032b930ed8b33",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/results.jsonl",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/results.jsonl",
+      "bytes": 12557,
+      "sha256": "c51e6be824bd18c45dcbd283daff89031f723110df405335af77b07535b1ad20",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/run.json",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/run.json",
+      "bytes": 507,
+      "sha256": "a6e7514f5c3f36d9fbdf4cb067713f63a2caaba54e29cf14fcc8cb0204dafdf6",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/server.log",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/server.log",
+      "bytes": 952,
+      "sha256": "f3fbcec9c9bbc0f7fb89e0f897895f0442fe812268abafd835741127db022310",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/states.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/states.csv",
+      "bytes": 31218085,
+      "sha256": "b2eaa970974c40f88664d53ac962acf58ea73314f888fa5bcca6e580228de1a1",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/stats.jsonl",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/stats.jsonl",
+      "bytes": 12656,
+      "sha256": "cd0b8fd9dc418eb02624f97541f922b92a98f88ccb844e77732d9f79515605f5",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/telemetry.jsonl",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/telemetry.jsonl",
+      "bytes": 3818663,
+      "sha256": "32fb8b2b4982a7941781eea8b1b2db3bdbb904d9559e9509dca2284423b209ef",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms/world.sdf",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/world.sdf",
+      "bytes": 36020,
+      "sha256": "c02bc5559a11e3cd19c0afd9374ec7f190e2b6be634212563cebb2378003b087",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/analysis.json",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/analysis.json",
+      "bytes": 30067,
+      "sha256": "13acacc55a45366cfe994bd87f21100bfd542e3022996ae7708d8d7832cdba70",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/analysis.txt",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/analysis.txt",
+      "bytes": 3974,
+      "sha256": "9337fbeceb99731d64b82dfc328f3607155709794759840603296d57ef555b10",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/commands.jsonl",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/commands.jsonl",
+      "bytes": 14260,
+      "sha256": "649676b6f1c6fb7826192c92bf5c14882dec299bf520489aab9ce947fdec843f",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/image_1.pb",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/image_1.pb",
+      "bytes": 691279,
+      "sha256": "03d73f759e32744b693ccae2a13147c6a9b6d69acb985f305edde1136a1614b8",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/image_1.png",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/image_1.png",
+      "bytes": 1541,
+      "sha256": "9828966bc019bc7213e63c6a5d9d9f585358d3ec82d25159c564d2dc85a4213c",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/image_150.pb",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/image_150.pb",
+      "bytes": 691285,
+      "sha256": "9e5cbd0104f32d0ad0317929a5f3832755e76755b0c81d08a2d502a0d0c13945",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/image_150.png",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/image_150.png",
+      "bytes": 1845,
+      "sha256": "119ed4c6231389f1ad41b7a65968e5a667f9addb2c196dd5c4e2aa71f4bd6547",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/image_30.pb",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/image_30.pb",
+      "bytes": 691282,
+      "sha256": "1e3574709c2751d29798d66b523fd7b1b217ad8c979d532227661e2028ea4f31",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/image_30.png",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/image_30.png",
+      "bytes": 1560,
+      "sha256": "4e7f18c31d475bf05d2aa8a78bed9a05ff984f69e5353e01951b5db6b71e97d9",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/image_300.pb",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/image_300.pb",
+      "bytes": 691285,
+      "sha256": "3d185b30d89f97781b0e96bde36263caaf0c924a75762b9c050cf3adea4656ac",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/image_300.png",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/image_300.png",
+      "bytes": 1834,
+      "sha256": "3d731eeb525c428f1191811306d298486c87e56192c1027758457a5e303da198",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/image_last.pb",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/image_last.pb",
+      "bytes": 691284,
+      "sha256": "39770475578bd663da082bdef7c3d89b874652a0f5bfdbef8845df8a4ec180f4",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/image_last.png",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/image_last.png",
+      "bytes": 1848,
+      "sha256": "bfad0f93b5dfafe492dd901dc3e01e7a7493b455b85679f9882b6098a0d826b7",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/manifest.json",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/manifest.json",
+      "bytes": 5355,
+      "sha256": "56e548e2ff6df65feeaafffa7c61d26d29d19480bf18be7dfdce7d125f1a80f7",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/probe_snapshot/CMakeLists.txt",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/probe_snapshot/CMakeLists.txt",
+      "bytes": 376,
+      "sha256": "a16da840dc0d445a5ebbb878d462fa1526efc9a282e39381e04e5093116f27f2",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/probe_snapshot/analyze.py",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/probe_snapshot/analyze.py",
+      "bytes": 29280,
+      "sha256": "3ddc10ff0053cc8dfa4ef1d01bdff81dd4651079385f773295690d61f26dfb19",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/probe_snapshot/libcj-g3-probe.so",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/probe_snapshot/libcj-g3-probe.so",
+      "bytes": 4230296,
+      "sha256": "3643fdaf45ac002058a46c4de4f0875a126331ce3a53adcf0cf7807d10c393d4",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/probe_snapshot/prepare.py",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/probe_snapshot/prepare.py",
+      "bytes": 5604,
+      "sha256": "a69a1ad39b9e6a78e1a965b15287ec6bc787ab83e2fc7a49d02af98cdfa4e11b",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/probe_snapshot/probe.cc",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/probe_snapshot/probe.cc",
+      "bytes": 14593,
+      "sha256": "7eb9d9c9d0e241111fba5164a6b6f0d45b8059bf811009a2e6899e44fe799c7c",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/probe_snapshot/run_probe.py",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/probe_snapshot/run_probe.py",
+      "bytes": 7317,
+      "sha256": "6b1c4d53d3b730a2b3bdf1ff6378cdc4954ea0833302413b6f2032b930ed8b33",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/results.jsonl",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/results.jsonl",
+      "bytes": 12557,
+      "sha256": "c51e6be824bd18c45dcbd283daff89031f723110df405335af77b07535b1ad20",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/run.json",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/run.json",
+      "bytes": 520,
+      "sha256": "590b51f5126dedc19cf54953d8888ed124aa621bda425c8d8dbd2e312edd22d0",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/server.log",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/server.log",
+      "bytes": 952,
+      "sha256": "f3fbcec9c9bbc0f7fb89e0f897895f0442fe812268abafd835741127db022310",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/states.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/states.csv",
+      "bytes": 34625851,
+      "sha256": "e19266510c98f1b15d38ebefb9e38033769bf87e5923732645e664dfc5a5d713",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/stats.jsonl",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/stats.jsonl",
+      "bytes": 12566,
+      "sha256": "e7b21639dc96db95b061d4c21e9a5920e8ced46d140ee19480b7161fc1285db3",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/telemetry.jsonl",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/telemetry.jsonl",
+      "bytes": 3818757,
+      "sha256": "867fb44fca7d915217e27376f3ee3f1463acfd616ce247644feb822d1bb608fc",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_1ms_sensor/world.sdf",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms_sensor/world.sdf",
+      "bytes": 36027,
+      "sha256": "7c3277eb0192f5a645a7710b2c6c066fb918807365b08434435fa298c122ee05",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/analysis.json",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/analysis.json",
+      "bytes": 29351,
+      "sha256": "3dd71f3b3df6dcafeb882c18ded8cb47cac208e7bd62acd1dcfc1da7f5ecb012",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/analysis.txt",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/analysis.txt",
+      "bytes": 3923,
+      "sha256": "9b2f0104e3c42bd557938882749ee885004db42458d563b996230eb23ebef308",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/commands.jsonl",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/commands.jsonl",
+      "bytes": 14129,
+      "sha256": "298218e1f14b46b94e67be48927674221cb830a8966f09cd992225316a34b71c",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/image_1.pb",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/image_1.pb",
+      "bytes": 691280,
+      "sha256": "7f25d288ad3a88a6a8a2e03af7e9cfa94f8646552647a7b5783cb202c64e6ac9",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/image_1.png",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/image_1.png",
+      "bytes": 1541,
+      "sha256": "9828966bc019bc7213e63c6a5d9d9f585358d3ec82d25159c564d2dc85a4213c",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/image_150.pb",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/image_150.pb",
+      "bytes": 691285,
+      "sha256": "77b78c78751b95b80f6250ed756bc2308b9cf08f71229ba18f679c5259aa7d79",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/image_150.png",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/image_150.png",
+      "bytes": 1857,
+      "sha256": "aba67771d9ffdb985f7725a95a1c75d1f254a074a329213c5991b6f1f978fbd2",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/image_30.pb",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/image_30.pb",
+      "bytes": 691282,
+      "sha256": "e2e9484bbf13b3c68dc729e439979a4a6f36093b0ee42066cbc4d764559c1bdf",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/image_30.png",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/image_30.png",
+      "bytes": 1561,
+      "sha256": "697008a5526eb78f3c9d01f8c03304f2a776fe27967c41e9496e453e52774e34",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/image_300.pb",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/image_300.pb",
+      "bytes": 691285,
+      "sha256": "ef12e03005376f97aa1a20370cef8c1a5fbcbfbdd3210ebb6bc58b9e5a176bfe",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/image_300.png",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/image_300.png",
+      "bytes": 1838,
+      "sha256": "91f1e2d0a4daba894408099c01ab8250f79907dde0c6d8c460441bdfee27239b",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/image_last.pb",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/image_last.pb",
+      "bytes": 691284,
+      "sha256": "efc733a1364b3f0acc2e35c322eca21c2b52b8f9eda952b416c58e245b084f20",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/image_last.png",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/image_last.png",
+      "bytes": 1848,
+      "sha256": "bfad0f93b5dfafe492dd901dc3e01e7a7493b455b85679f9882b6098a0d826b7",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/manifest.json",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/manifest.json",
+      "bytes": 5348,
+      "sha256": "5903f829f6488760494c029726fd0f9b817751eb68c53ebe487179fa99831b13",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/probe_snapshot/CMakeLists.txt",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/probe_snapshot/CMakeLists.txt",
+      "bytes": 376,
+      "sha256": "a16da840dc0d445a5ebbb878d462fa1526efc9a282e39381e04e5093116f27f2",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/probe_snapshot/analyze.py",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/probe_snapshot/analyze.py",
+      "bytes": 29280,
+      "sha256": "3ddc10ff0053cc8dfa4ef1d01bdff81dd4651079385f773295690d61f26dfb19",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/probe_snapshot/libcj-g3-probe.so",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/probe_snapshot/libcj-g3-probe.so",
+      "bytes": 4315528,
+      "sha256": "c582528c51d7fea7b4f4efc5e5f58b7482e8ecba46aedecd791d0b58ba06f49b",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/probe_snapshot/prepare.py",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/probe_snapshot/prepare.py",
+      "bytes": 5604,
+      "sha256": "a69a1ad39b9e6a78e1a965b15287ec6bc787ab83e2fc7a49d02af98cdfa4e11b",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/probe_snapshot/probe.cc",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/probe_snapshot/probe.cc",
+      "bytes": 14344,
+      "sha256": "8723669ce1b9aac12e17413dba2bb732feaa365fb5fddc01a76ba44cf71a3bf6",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/probe_snapshot/run_probe.py",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/probe_snapshot/run_probe.py",
+      "bytes": 7317,
+      "sha256": "6b1c4d53d3b730a2b3bdf1ff6378cdc4954ea0833302413b6f2032b930ed8b33",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/results.jsonl",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/results.jsonl",
+      "bytes": 12469,
+      "sha256": "8d2457b60e564dde86b34933bec9e3972297c4cbe5f0f94285f617245e5f1daf",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/run.json",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/run.json",
+      "bytes": 505,
+      "sha256": "4f789847a6d50d49fa5ea0a82ac1ec7dc5fd42d55e43f2ef19949e768a05fda3",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/server.log",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/server.log",
+      "bytes": 952,
+      "sha256": "f3fbcec9c9bbc0f7fb89e0f897895f0442fe812268abafd835741127db022310",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/states.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/states.csv",
+      "bytes": 7916743,
+      "sha256": "7984b14153a2617a54328097bb9f8296478b94df536c1524c274d209ba5d1f16",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/stats.jsonl",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/stats.jsonl",
+      "bytes": 12397,
+      "sha256": "086703d19f8f872918dcb995f17b771204629f4a34c7dc4b3a0a4af2b96a6651",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/telemetry.jsonl",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/telemetry.jsonl",
+      "bytes": 3825068,
+      "sha256": "88426c3e20d7c643f8cc999b4f388a9667461a1eba9863ba39cbd089025c17fa",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    },
+    {
+      "path": "runs/raw_4ms/world.sdf",
+      "absolute_path": "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_4ms/world.sdf",
+      "bytes": 36020,
+      "sha256": "78789b45b6db2897bc398f7140eefd076b4fb444e3d9f17401a7922631424fac",
+      "role": "验证结果与原始证据；保留且不覆盖"
+    }
+  ]
+}

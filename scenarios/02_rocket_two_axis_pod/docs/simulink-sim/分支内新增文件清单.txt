@@ -1,0 +1,412 @@
+/home/aeroarx/zsh/PX4-Autopilot/AGENTS.md
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/.gitattributes
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/.gitignore
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/README.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/check_workspace.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/G3_最小验证结果.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g2/g2_cj_prepare_export_interface.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/analysis.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/analysis.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/commands.jsonl
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/image_1.pb
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/image_1.png
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/image_150.pb
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/image_150.png
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/image_30.pb
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/image_30.png
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/image_300.pb
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/image_300.png
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/image_last.pb
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/image_last.png
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/manifest.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/probe_snapshot/CMakeLists.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/probe_snapshot/analyze.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/probe_snapshot/prepare.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/probe_snapshot/probe.cc
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/probe_snapshot/run_probe.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/results.jsonl
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/run.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/server.log
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/states.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/stats.jsonl
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/telemetry.jsonl
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms/world.sdf
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/analysis.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/analysis.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/commands.jsonl
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/image_1.pb
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/image_1.png
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/image_150.pb
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/image_150.png
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/image_30.pb
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/image_30.png
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/image_300.pb
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/image_300.png
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/image_last.pb
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/image_last.png
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/manifest.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/probe_snapshot/CMakeLists.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/probe_snapshot/analyze.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/probe_snapshot/prepare.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/probe_snapshot/probe.cc
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/probe_snapshot/run_probe.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/results.jsonl
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/run.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/server.log
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/states.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/stats.jsonl
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/telemetry.jsonl
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_1ms_sensor/world.sdf
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/analysis.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/analysis.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/commands.jsonl
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/image_1.pb
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/image_1.png
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/image_150.pb
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/image_150.png
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/image_30.pb
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/image_30.png
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/image_300.pb
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/image_300.png
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/image_last.pb
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/image_last.png
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/manifest.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/probe_snapshot/CMakeLists.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/probe_snapshot/analyze.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/probe_snapshot/prepare.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/probe_snapshot/probe.cc
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/probe_snapshot/run_probe.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/results.jsonl
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/run.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/server.log
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/states.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/stats.jsonl
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/telemetry.jsonl
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/world.sdf
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/集成验证清单.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/CMakeLists.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/cj_g2_adapter.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/cj_g2_stress.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/compare_reference.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/compare_wind.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/extract_mat_reference.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/CJ_Export_BusTypes.mat
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/G2_CJ_Plant_Export.slx
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/codegen/G2_CJ_Plant_Export_ert_rtw/G2_CJ_Plant_Export.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/codegen/G2_CJ_Plant_Export_ert_rtw/G2_CJ_Plant_Export.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/codegen/G2_CJ_Plant_Export_ert_rtw/G2_CJ_Plant_Export_data.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/codegen/G2_CJ_Plant_Export_ert_rtw/G2_CJ_Plant_Export_private.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/codegen/G2_CJ_Plant_Export_ert_rtw/G2_CJ_Plant_Export_types.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/codegen/G2_CJ_Plant_Export_ert_rtw/codeInfo.mat
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/codegen/G2_CJ_Plant_Export_ert_rtw/codedescriptor.dmr
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/codegen/G2_CJ_Plant_Export_ert_rtw/compileInfo.mat
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/codegen/G2_CJ_Plant_Export_ert_rtw/ert_main.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/codegen/G2_CJ_Plant_Export_ert_rtw/rtGetInf.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/codegen/G2_CJ_Plant_Export_ert_rtw/rtGetInf.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/codegen/G2_CJ_Plant_Export_ert_rtw/rtGetNaN.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/codegen/G2_CJ_Plant_Export_ert_rtw/rtGetNaN.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/codegen/G2_CJ_Plant_Export_ert_rtw/rt_assert.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/codegen/G2_CJ_Plant_Export_ert_rtw/rt_defines.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/codegen/G2_CJ_Plant_Export_ert_rtw/rt_nonfinite.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/codegen/G2_CJ_Plant_Export_ert_rtw/rt_nonfinite.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/codegen/G2_CJ_Plant_Export_ert_rtw/rtw_proj.tmw
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/codegen/G2_CJ_Plant_Export_ert_rtw/rtwtypes.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/codegen/G2_CJ_Plant_Export_ert_rtw/rtwtypeschksum.mat
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/codegen/G2_CJ_Plant_Export_ert_rtw/tmwinternal/simulink_cache.xml
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/handoff/codegen/G2_CJ_Plant_Export_ert_rtw/tmwinternal/tr
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/matlab/g2_cj_enable_wind.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/matlab/g2_cj_export_reference.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/matlab/g2_cj_route_wind_airdata.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/matlab/g2_reference_input.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/matlab/g2_wind_input.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/matlab/使用说明.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/packaged_code/G2_CJ_Plant_Export.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/packaged_code/G2_CJ_Plant_Export.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/packaged_code/G2_CJ_Plant_Export_data.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/packaged_code/G2_CJ_Plant_Export_private.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/packaged_code/G2_CJ_Plant_Export_types.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/packaged_code/ert_main.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/packaged_code/rtGetInf.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/packaged_code/rtGetInf.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/packaged_code/rtGetNaN.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/packaged_code/rtGetNaN.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/packaged_code/rt_assert.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/packaged_code/rt_defines.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/packaged_code/rt_nonfinite.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/packaged_code/rt_nonfinite.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/packaged_code/rtw_continuous.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/packaged_code/rtw_solver.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/packaged_code/rtwtypes.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/G2_当前验证结果.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/linux_different_raw.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/linux_motor1_raw.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/linux_motor2_raw.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/linux_motor3_raw.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/linux_motor4_raw.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/linux_motor_zero_raw.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/linux_reference_raw.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/linux_validation.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/matlab_reference/baseline_invariants.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/matlab_reference/g2_reference_baseline.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/matlab_reference/mat_extraction.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/source_manifest.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/split_comparison/comparison.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/split_comparison/comparison_by_signal.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/split_comparison/linux_other_parallel.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/split_comparison/linux_other_solo.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/split_comparison/linux_reference.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/split_comparison/linux_reference_parallel.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/split_comparison/source_manifest.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/wind_comparison/comparison.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/wind_comparison/linux_wind.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/wind_comparison/linux_zero.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/wind_comparison/source_manifest.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/wind_comparison/wind_by_signal.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/wind_comparison/wind_comparison.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/wind_comparison/wind_transition_samples.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/wind_comparison/zero_by_signal.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/wind_comparison/zero_comparison.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/wind_comparison/zero_regression_by_signal.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/wind_comparison/zero_regression_comparison.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/results/wind_comparison/风接入验收结果.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/review_frames.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/review_interfaces.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/split_code/G2_CJ_Plant_Export.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/split_code/G2_CJ_Plant_Export.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/split_code/G2_CJ_Plant_Export_data.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/split_code/G2_CJ_Plant_Export_private.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/split_code/G2_CJ_Plant_Export_types.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/split_code/ert_main.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/split_code/rtGetInf.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/split_code/rtGetInf.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/split_code/rtGetNaN.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/split_code/rtGetNaN.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/split_code/rt_assert.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/split_code/rt_defines.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/split_code/rt_nonfinite.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/split_code/rt_nonfinite.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/split_code/rtw_continuous.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/split_code/rtw_solver.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/split_code/rtwtypes.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/validate_linux.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_code/G2_CJ_Plant_Export.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_code/G2_CJ_Plant_Export.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_code/G2_CJ_Plant_Export_data.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_code/G2_CJ_Plant_Export_private.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_code/G2_CJ_Plant_Export_types.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_code/ert_main.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_code/rtGetInf.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_code/rtGetInf.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_code/rtGetNaN.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_code/rtGetNaN.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_code/rt_assert.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_code/rt_defines.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_code/rt_nonfinite.c
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_code/rt_nonfinite.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_code/rtw_continuous.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_code/rtw_solver.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_code/rtwtypes.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_current/CJ_Export_BusTypes.mat
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_current/G2_CJ_Plant_Export.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_current/G2_CJ_Plant_Export.slx
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_current/G2_CJ_Plant_Export_types.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_current/MATLAB_运行输出.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_current/g2_cj_enable_wind.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_current/g2_cj_export_reference.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_current/g2_cj_route_wind_airdata.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_current/g2_reference_input.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_current/g2_wind_input.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_current/validation_status.ini
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_current/wind_interface_check.ini
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_current/wind_reference_baseline.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_current/wind_reference_baseline.mat
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_current/wind_reference_info.ini
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_current/zero_reference_baseline.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_current/zero_reference_baseline.mat
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_current/zero_reference_info.ini
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_handoff/MATLAB_运行输出.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_handoff/diagnosis.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_handoff/handoff/g2_reference_input.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_handoff/handoff/g2_wind_input.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_handoff/handoff/wind_reference_baseline.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_handoff/handoff/wind_reference_baseline.mat
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_handoff/handoff/wind_reference_info.ini
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_handoff/handoff/wind_zero_difference.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_handoff/handoff/zero_reference_baseline.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_handoff/handoff/zero_reference_baseline.mat
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_handoff/handoff/zero_reference_info.ini
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/wind_handoff/风接入诊断.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/CMakeLists.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/README.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/analyze.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/assets/rocket_aisheng_d75/manifest.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/assets/rocket_aisheng_d75/meshes/fuselage_cut.stl
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/assets/rocket_aisheng_d75/meshes/pod_azimuth_bearing_housing.dae
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/assets/rocket_aisheng_d75/meshes/pod_azimuth_yoke.dae
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/assets/rocket_aisheng_d75/meshes/pod_fixed_cowling.dae
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/assets/rocket_aisheng_d75/meshes/pod_lens_bezel.dae
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/assets/rocket_aisheng_d75/meshes/pod_mount_ring_6xM3.dae
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/assets/rocket_aisheng_d75/meshes/pod_optical_window.dae
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/assets/rocket_aisheng_d75/meshes/pod_pitch_ball_shell.dae
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/assets/rocket_aisheng_d75/meshes/pod_pitch_pivot_cap_left.dae
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/assets/rocket_aisheng_d75/meshes/pod_pitch_pivot_cap_right.dae
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/assets/rocket_aisheng_d75/meshes/rocket_nacelle.stl
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/assets/rocket_aisheng_d75/meshes/rocket_propeller_10in.stl
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/assets/rocket_aisheng_d75/meshes/rocket_tail.stl
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/assets/rocket_aisheng_d75/meshes/rocket_tail_fins.stl
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/assets/rocket_aisheng_d75/model.config
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/assets/rocket_aisheng_d75/model.sdf
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/assets/rocket_aisheng_d75/parameters.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/assets/rocket_aisheng_d75/px4/4024_gz_rocket_aisheng_d75
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/assets/rocket_aisheng_d75/tests/world.sdf
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/environment.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/fixture/aircraft.sdf
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/prepare.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/probe.cc
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/run_probe.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/inventory_project.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data plot/1510Prop_J_by_V.pdf
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data plot/1510Prop_RPM_by_V.pdf
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data plot/1512Prop_J_by_V.pdf
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data plot/1512Prop_RPM_by_V.pdf
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data plot/AeroB0_alpha_by_V.pdf
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data plot/AeroB15_alpha_by_V.pdf
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data plot/AeroB30_alpha_by_V.pdf
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data plot/AeroB5_alpha_by_V.pdf
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data plot/AeroB60_alpha_by_V.pdf
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data plot/AeroB90_alpha_by_V.pdf
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data plot/AeroV20_alpha_by_beta.pdf
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data plot/AeroV40_alpha_by_beta.pdf
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data plot/AeroV5_alpha_by_beta.pdf
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data plot/AeroV60_alpha_by_beta.pdf
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data plot/AeroV80_alpha_by_beta.pdf
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data plot/plot_aerodata.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data plot/plot_propdata.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data process/interp_aero_table.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data process/map_pwm_Dshot.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data process/read_aerodata.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data process/read_propdata.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/5315KV380_1313_tx4h1/5-80sweep.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/5315KV380_1313_tx4h1/hover_sweep.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/5315KV380_1313_tx4h1/large_step.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/5315KV380_1313_tx4h1/largethr_sweep.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/5315KV380_1313_tx4h1/small_step.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/5315KV380_1313_tx4h1/steadybio_step.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/5315KV380_1313_tx4h1_mapped/5-80sweep_mapped.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/5315KV380_1313_tx4h1_mapped/hover_sweep_mapped.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/5315KV380_1313_tx4h1_mapped/large_step_mapped.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/5315KV380_1313_tx4h1_mapped/largethr_sweep_mapped.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/5315KV380_1313_tx4h1_mapped/small_step_mapped.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/5315KV380_1313_tx4h1_mapped/steadybio_step_mapped.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/KV350_1512/hover_sweep1.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/KV350_1512/hover_sweep2.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/KV350_1512/large_step1.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/KV350_1512/large_step2.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/KV350_1512/largethr_sweep.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/KV350_1512/small_step.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/KV350_1512/steadybio_step.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/KV380_1512/hover_sweep.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/KV380_1512/large_step.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/KV380_1512/largeth_sweep.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/KV380_1512/small_step.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/KV380_1512/steadybio_step1.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/KV380_1512/steadybio_step2.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/V5315KV300_1512_tx4h1/PRBS_step1.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/V5315KV300_1512_tx4h1/PRBS_step2.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/V5315KV300_1512_tx4h1/hover_sweep1.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/V5315KV300_1512_tx4h1/hover_sweep2.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/V5315KV300_1512_tx4h1/large_step1.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/V5315KV300_1512_tx4h1/large_step2.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/V5315KV300_1512_tx4h1/largethr_sweep2.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/V5315KV300_1512_tx4h1/small_step1.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/V5315KV300_1512_tx4h1/small_step2.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/motor data/V5315KV300_1512_tx4h1/steadybio_step1.csv
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/制导状态.xlsx
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/旋翼/15x10动力数据_-5~65米每秒_20260917.xlsx
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/旋翼/15x12动力数据_-5~85米每秒_20260923.xlsx
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/旋翼/APC1512E.xlsx
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/旋翼/Scaled_1512EPropeller_Data.xlsx
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/机身/r_aoa_20260914.xlsx
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/机身/r_aos_20260923(作废).xlsx
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/机身/r_aos_xz_20260928(作废).xlsx
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/机身/纵横向耦合气动特性20261019.xlsx
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data source/求解数据.xlsx
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data.xlsx
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/read_aeromain.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/read_motormain.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/read_propmain.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ_RflySim/CJ_RFlySim.slx
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ_RflySim/CJ_RFlySim_ert_rtw/CJ_RFlySim.cpp
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ_RflySim/CJ_RFlySim_ert_rtw/CJ_RFlySim.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ_RflySim/CJ_RFlySim_ert_rtw/CJ_RFlySim_manifest.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ_RflySim/CJ_RFlySim_ert_rtw/codeInfo.mat
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ_RflySim/CJ_RFlySim_ert_rtw/codedescriptor.dmr
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ_RflySim/CJ_RFlySim_ert_rtw/ert_main.cpp
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ_RflySim/CJ_RFlySim_ert_rtw/rtw_proj.tmw
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ_RflySim/CJ_RFlySim_ert_rtw/rtwtypes.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ_RflySim/CJ_RFlySim_ert_rtw/rtwtypeschksum.mat
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ_RflySim/CJ_RFlySim_ert_rtw/tmwinternal/simulink_cache.xml
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ_RflySim/CJ_RFlySim_ert_rtw/tmwinternal/tr
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ_RflySim/slx2dll/GenerateModelDLLFile.p
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ实体模型/15inch.fbx
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ实体模型/3 point beige.hdr
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ实体模型/PlasticPolystyrene_normalmap.dds
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ实体模型/carbon fiber inlay unidirectional.jpg
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ实体模型/cf_inlay_unidirectional_bump.jpg
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ实体模型/softbox.png
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/Init_CJ.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/Init_Geom.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/Init_IC.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/Model_CJ.slx
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/Motor Verification/motormdl.slx
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/Motor Verification/motormdl_test.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/Motordata_AllParams_KV380_1313.mat
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/Trim/TrimDef/PlotDef.xlsx
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/Trim/TrimDef/TrimDef.xlsx
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/Trim/TrimFcn/read_trim_params.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/Trim/TrimFcn/run_linearization.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/Trim/TrimFcn/run_trim.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/Trim/TrimFcn/trim_verification.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/Trim/TrimPlot/Trimplot_steady_glide_20260908.pdf
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/Trim/TrimPlotFcn/trimplot.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/Trim/Trim_main.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/Trim/tool/OutputNames.xlsx
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/Trim/tool/export_output_names.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/library/library.slx
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/plot_tool/logo.png
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/plot_tool/logo_fig.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/tool/DCM_b2struc.m
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/test_check_workspace.py
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/CJ_G2_Results_全部外部文件.json
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/CJ_G3_Results_全部外部文件.json
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/CJ_全部外部文件.json
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/Gazebo_assets_依赖分组与本机构建物.json
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/Gazebo_assets_全部已跟踪文件.json
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/Gazebo_assets_全部已跟踪路径.txt
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/PX4_全部已跟踪文件.json
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/PX4_全部已跟踪路径.txt
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/PX4_子模块状态.txt
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/PX4_相关文件分组.json
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/PX4_相关文件逐项清单.txt
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/代码基线总索引.json
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/代码范围.txt
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/分支内新增文件清单.txt
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/分支准备验证/cj_branch_g3_build.log
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/分支准备验证/cj_branch_g3_configure.log
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/分支准备验证/cj_branch_guard_tests.log
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/分支准备验证/comparison.json
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/分支准备验证/分支数值对照.log
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/分支准备验证/验证汇总.json
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/外部文件导入映射.json
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/子模块_Tools__simulation__gz.json
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/子模块_platforms__nuttx__NuttX__apps.json
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/子模块_platforms__nuttx__NuttX__nuttx.json
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/子模块_src__drivers__gps__devices.json
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/子模块_src__drivers__uavcan__libdronecan__dsdl.json
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/子模块_src__drivers__uavcan__libdronecan__libuavcan__dsdl_compiler__pydronecan.json
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/子模块_src__lib__events__libevents.json
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/子模块_src__lib__heatshrink__heatshrink.json
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/子模块_src__modules__mavlink__mavlink.json
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/子模块_src__modules__mavlink__mavlink__pymavlink.json
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/子模块_src__modules__uxrce_dds_client__Micro-XRCE-DDS-Client.json
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/工作区.ini

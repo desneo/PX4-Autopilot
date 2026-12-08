@@ -1,0 +1,108 @@
+PX4 / CJ / Gazebo 代码范围与分支基线
+
+一、当前仓库边界
+  PX4：/home/aeroarx/zsh/PX4-Autopilot，工作分支 simulink-sim。
+    基线提交 5addfd2b6f0071aba74ae5c8b2948f97bd4704e1。
+    原分支 serial_dyt_v1.17.0 保持原提交。
+  Gazebo 资产：/home/aeroarx/zsh/px4-gazebo-assets，工作分支 simulink-sim。
+    基线提交 5f53150c20d461bfe8cee110777c2cec488fe441。
+    原 main 保持原提交。资产仓是独立仓库，不会随 PX4 分支自动切换。
+  新分支覆盖两个仓库全部代码，不仅覆盖下列集成相关文件。
+  PX4 当前基线13328个跟踪项，资产基线1189个跟踪文件。
+  PX4递归子模块30项，其中11项已初始化；按gitlink固定各自版本，不切换
+    子模块分支，不下载未初始化且与当前路线无关的子模块。
+
+二、正式场景的集成入口
+  scenarios/02_rocket_two_axis_pod/start.sh
+    场景启动、四种组合选择、多机生成、PX4与吊舱进程生命周期。
+    当前允许资产main，或PX4与资产均为simulink-sim；离线不获取远程提交。
+    后续动力学模式、进程和时钟协调的入口在此范围。
+  scenarios/02_rocket_two_axis_pod/prepare_world.py
+    场景风、地形高度、初始位姿、模型内联、碰撞及吊舱配置。
+    后续可选CJ驱动的安装与原载机动力学插件选择在此范围。
+  scenarios/02_rocket_two_axis_pod/stop.sh
+    当前全局停止规则及共享runtime清理；隔离运行需要另外完善生命周期。
+  scenarios/02_rocket_two_axis_pod/README.md
+    正式入口使用说明。
+  上述目录的全部GUI、靶机/雷达/碰撞管理、检查工具、测试和证据均在
+    PX4_相关文件逐项清单.txt 中逐文件列出；不能只检查飞行动力学。
+
+三、PX4输出、传感器、时钟和载荷依赖
+  src/modules/simulation/pwm_out_sim/：归一化电机输出。
+  src/modules/simulation/simulator_mavlink/：标准HIL传感器/电机与UDP入口。
+  src/lib/mixer_module/、src/modules/control_allocator/：输出函数与电机分配。
+  src/modules/simulation/gz_bridge/：原模式飞行、传感器与通用gimbal桥。
+  src/modules/simulation/dyt_udp_bridge/、aisheng_udp_bridge/、zhongke_udp_bridge/：
+    现有载荷业务链路，保留并验证，不能当作动力学UDP。
+  ROMFS/px4fmu_common/init.d-posix/：SITL、Gazebo、MAVLink与实例启动。
+  platforms/posix/src/px4/common/drv_hrt.cpp、lockstep_scheduler/：仿真时间。
+  boards/px4/sitl/、src/modules/simulation/Kconfig、相关CMakeLists.txt及消息定义。
+  以上是复用/保护/待定的依赖范围，不表示全部需要修改。
+  具体358项文件及角色分组见PX4_相关文件逐项清单.txt、PX4_相关文件分组.json。
+  共享PX4控制器、制导/打击业务和消息格式当前没有修改。
+  rocket专用airframe来自资产生成器并复制到runtime，不在PX4 ROMFS源码中。
+  标准HIL输出不作为每1ms控制器完成ACK，实际映射与时钟仍待联调。
+
+四、资产模型与所有组合的保护范围
+  assembledmodels/rocket_two_axis_pod/ ↔ models/gimbals/two_axis_pod/
+  assembledmodels/rocket_aisheng_d75/ ↔ models/gimbals/aisheng-d75/
+  assembledmodels/rocket_zhongke_d80/ ↔ models/gimbals/zhongke-d80/
+  assembledmodels/rocket_jielian_a2416a/ ↔ models/gimbals/jielian-A2416A/
+  四种组合共同依赖models/vehicles/rocket_racing_quad/及其生成与参数工具。
+  two_axis和Aisheng还依赖three_axis_pod/controller中的共享实现和头文件。
+  中科使用自身controller/vendor/gimbal_core。
+  Jielian生成器跨用Aisheng动态生成器；不能只复制当前选中机型的文件。
+  靶机：models/vehicles/xiaomotuo/、models/vehicles/xiaobianfu/。
+  环境：worlds/geo_32_217857_119_105878/，含world、GUI、地形网格和影像。
+  网关、视频编码/RTSP、地面站、协议和验证也逐文件纳入依赖清单。
+  Gazebo_assets_依赖分组与本机构建物.json列出1189个tracked及6586个现存ignored文件。
+  ignored缓存/虚拟环境/插件产物不受Git分支切换保护，不作为可复用版本依据。
+  当前资产分支仅建立分支，源码未修改；基础资产改动遵循该仓AGENTS.md的边界。
+
+五、CJ模型和验证代码的仓内归属
+  Tools/simulation/simulink_cj/model_source/：原CJ模型、初始化、参数数据及参考源。
+  Tools/simulation/simulink_cj/g2/：带风导出模型、生成代码、动态库接口、MATLAB
+    工具、数值基准和独立对照工具。
+  当前构建入口为g2/CMakeLists.txt，默认仅编译g2/wind_code。
+  当前可编辑导出模型为g2/wind_current/G2_CJ_Plant_Export.slx，版本1.5。
+  g2/packaged_code与split_code为已有比较工具保留的类型/参数基准，不是默认构建源。
+  原工程附带RflySim文件仅作参考，不接入运行链路。
+  Tools/simulation/simulink_cj/g3/：原始外部运动探针及仓内夹具；当前仍为raw
+    命令方式，尚未实现kinematic base或修复停止速度反馈。
+  Tools/simulation/simulink_cj/evidence/：已固化试验报告、原始数据和源快照。
+  外部文件导入映射.json逐文件记录来源SHA256、目标、初始复制SHA256或排除原因。
+  缓存、旧编译库、锁文件和重复交付ZIP不导入；原件仍保留在原路径。
+  原 /home/aeroarx/lyh/CJ、CJ_G2_Results、CJ_G3_Results 作为来源保留，后续代码
+    改造与新试验使用仓内文件，不继续修改这些来源目录。
+  其中所有原始文件也已逐一记录在CJ*_全部外部文件.json中。
+
+六、分支与运行隔离
+  Tools/simulation/simulink_cj/check_workspace.py在新工具构建/试验入口检查两仓
+    均为simulink-sim，记录HEAD/tree，允许开发期有未提交改动。
+  G2、G3使用各自独立构建目录、输出目录，G3使用独立partition。
+  G3吊舱插件在专属build_gimbal构建，不覆盖资产仓controller/build中的库。
+  不替换系统安装的Gazebo、gz-physics或DART库；后端扩展的准确文件及方式
+    要在能力核查后列清，不将尚未确定的改造写成已实现能力。
+  原分支提交保持不变，但同一个checkout的文件、build、runtime和端口并非
+    天然隔离。现有正式start/stop仍为共享规则，不能与主场景并行调用。
+  运动学基座验证继续采用独立夹具，不停止或控制正在运行的主场景。
+  正式新增启动参数及默认/false模式回归尚未实现。
+
+七、完整文件核对入口
+  代码基线总索引.json：两个仓库精确提交、tree、子模块、外部来源根。
+  PX4_全部已跟踪文件.json、PX4_全部已跟踪路径.txt：PX4基线全部跟踪项。
+  Gazebo_assets_全部已跟踪文件.json、Gazebo_assets_全部已跟踪路径.txt：资产全部跟踪文件。
+  PX4_子模块状态.txt、子模块_*.json：递归子模块版本及已初始化模块全部文件。
+  PX4_相关文件逐项清单.txt、PX4_相关文件分组.json：集成相关源文件逐项清单。
+  Gazebo_assets_依赖分组与本机构建物.json：四组合及共享依赖的逐文件分组。
+  CJ_全部外部文件.json、CJ_G2_Results_全部外部文件.json、CJ_G3_Results_全部外部文件.json：
+    来源目录全部文件、SHA256和用途分类。
+  外部文件导入映射.json：纳入分支的文件与排除文件逐项映射。
+  分支内新增文件清单.txt：本次新分支中新增的源码、模型、数据和清单路径。
+  工作区.ini：工作分支、代码基线及当前入口。
+
+八、当前验证结论
+  场景启动分支兼容回归31项通过；分支检查工具11项通过。
+  仓内当前生成代码可独立重建.so；两组Normal/Linux对照及零风数值回归均75/75通过。
+  G3最小机械验证仍为部分通过，待解决机体状态权威和停止速度刷新。
+  当前尚未执行运动学基座后端验证、真实PX4 UDP联调或完整主场景飞行回归。

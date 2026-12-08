@@ -1,0 +1,1064 @@
+{
+  "root": "/home/aeroarx/lyh/CJ",
+  "git_managed": false,
+  "file_count": 151,
+  "files": [
+    {
+      "path": "CJ data/data plot/1510Prop_J_by_V.pdf",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data plot/1510Prop_J_by_V.pdf",
+      "bytes": 223520,
+      "sha256": "6f7f30e83118402d02ca10d20e8259a6bbcc25d83d893b03a02b033fcb7a2684",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data plot/1510Prop_RPM_by_V.pdf",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data plot/1510Prop_RPM_by_V.pdf",
+      "bytes": 219580,
+      "sha256": "9d14f0ed3c3c9529c8ec4572556b381098868d279070acfc995142738cdfdafe",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data plot/1512Prop_J_by_V.pdf",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data plot/1512Prop_J_by_V.pdf",
+      "bytes": 296494,
+      "sha256": "4fe3bb9d1f6d0022c5e82d7b1113d4c271e92be521101409bd94b20db8d047ba",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data plot/1512Prop_RPM_by_V.pdf",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data plot/1512Prop_RPM_by_V.pdf",
+      "bytes": 289065,
+      "sha256": "616b4ad60d0b67f10ddcbc751066d2d33c1dcdb935b8a5dc4a2ee7f699558383",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data plot/AeroB0_alpha_by_V.pdf",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data plot/AeroB0_alpha_by_V.pdf",
+      "bytes": 435568,
+      "sha256": "45603a7b70fb3804731e504af285c07518a6ca728c8bb0ac8d45282f9fb2f941",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data plot/AeroB15_alpha_by_V.pdf",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data plot/AeroB15_alpha_by_V.pdf",
+      "bytes": 421889,
+      "sha256": "ddb3756add436df997dedf0a05c8aa151c6407843408aeaef5d8f29b0bdcc964",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data plot/AeroB30_alpha_by_V.pdf",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data plot/AeroB30_alpha_by_V.pdf",
+      "bytes": 420812,
+      "sha256": "df74bfefb0fd7a13de1029c02b88e681db9471f13b6bbad0d3ec2bdf034f4754",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data plot/AeroB5_alpha_by_V.pdf",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data plot/AeroB5_alpha_by_V.pdf",
+      "bytes": 421866,
+      "sha256": "fe1bc2769532dc5af732d043b6fc9b6e43125d1db32c5d35e5c9900d1558cdb3",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data plot/AeroB60_alpha_by_V.pdf",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data plot/AeroB60_alpha_by_V.pdf",
+      "bytes": 422804,
+      "sha256": "d9d28d1bf047219cabde894b5e45e8ea39167595063513b69f4dfcb9af5bde41",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data plot/AeroB90_alpha_by_V.pdf",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data plot/AeroB90_alpha_by_V.pdf",
+      "bytes": 423774,
+      "sha256": "588a45d9e3dfd9f8ea46e928ec555f41db87e9bf2ff0573db4b37e1bf665c8ac",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data plot/AeroV20_alpha_by_beta.pdf",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data plot/AeroV20_alpha_by_beta.pdf",
+      "bytes": 424642,
+      "sha256": "3e4418fd7fde8dfe2fac9b11ce59796cbcfbbc3f7f503e61fde638c9fcfd056a",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data plot/AeroV40_alpha_by_beta.pdf",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data plot/AeroV40_alpha_by_beta.pdf",
+      "bytes": 424809,
+      "sha256": "78252c8f3666bb6a985dc34b8f74ca9a5c2bf02db5141d22923df1865730ee26",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data plot/AeroV5_alpha_by_beta.pdf",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data plot/AeroV5_alpha_by_beta.pdf",
+      "bytes": 427431,
+      "sha256": "6c9155cbd25f76e742514273f66f2e33697ad85e54c4b97ba3ac7a2496f1c74d",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data plot/AeroV60_alpha_by_beta.pdf",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data plot/AeroV60_alpha_by_beta.pdf",
+      "bytes": 424905,
+      "sha256": "b9e7e6590d4f37984006a7e96cb11596db6b161b31c9d4a55e0bce79822cd707",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data plot/AeroV80_alpha_by_beta.pdf",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data plot/AeroV80_alpha_by_beta.pdf",
+      "bytes": 424999,
+      "sha256": "24aa9d0e82f580eeb887f141bdf3a2374131a88acf288fbc20d6c601157509da",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data plot/plot_aerodata.m",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data plot/plot_aerodata.m",
+      "bytes": 6498,
+      "sha256": "5742e9f2cad3f818207495e513280a89fb1005e847717b14535688216b8749c0",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data plot/plot_propdata.m",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data plot/plot_propdata.m",
+      "bytes": 4795,
+      "sha256": "a05a615269e88171a1728ec6b806a79268354c3d804cc8c11b7076ba7f0c8721",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data process/interp_aero_table.m",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data process/interp_aero_table.m",
+      "bytes": 1773,
+      "sha256": "a0a2ab1440dff0d663eed98ca09019d228dedff57dc91ed511c35e770460e609",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data process/map_pwm_Dshot.m",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data process/map_pwm_Dshot.m",
+      "bytes": 5891,
+      "sha256": "089e9c0b528e30183035df3f1e39cc4a4f038a8f7aa8dc714474bfbab682c7e4",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data process/read_aerodata.m",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data process/read_aerodata.m",
+      "bytes": 3693,
+      "sha256": "4f661944489149cc3407e35c6a39d2ae3105986545e4f0c1ac0ea20ce0478c68",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data process/read_propdata.m",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data process/read_propdata.m",
+      "bytes": 3296,
+      "sha256": "8cc3b3d39631a5e2d4573dc8c40d33fa7049cb37c9ca142e2882f306c7accfbc",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/5315KV380_1313_tx4h1/5-80sweep.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/5315KV380_1313_tx4h1/5-80sweep.csv",
+      "bytes": 233099,
+      "sha256": "bd48fb8f59497e7ee5b1d23b8bb2ec15f3e235fe2bfb2c4143ccd8d9160b8f42",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/5315KV380_1313_tx4h1/hover_sweep.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/5315KV380_1313_tx4h1/hover_sweep.csv",
+      "bytes": 318106,
+      "sha256": "8bd3195812dd7d33aedf0ed30b396e2d0eb49ab46ac4980acf75f5cfc232d1a9",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/5315KV380_1313_tx4h1/large_step.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/5315KV380_1313_tx4h1/large_step.csv",
+      "bytes": 162895,
+      "sha256": "91ed7e286ece8cc183c1608d1bb4977023f0c3b6e97de49d2d865ea824f503c5",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/5315KV380_1313_tx4h1/largethr_sweep.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/5315KV380_1313_tx4h1/largethr_sweep.csv",
+      "bytes": 303965,
+      "sha256": "b60c2c62405efdd870aca676e8f843891278c5896f06324ebf2431b0a3ceda4c",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/5315KV380_1313_tx4h1/small_step.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/5315KV380_1313_tx4h1/small_step.csv",
+      "bytes": 199925,
+      "sha256": "d179a5504a17f954f4b01bd7e3e12a610192beb5312cdfcdb04fe88488d11f0c",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/5315KV380_1313_tx4h1/steadybio_step.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/5315KV380_1313_tx4h1/steadybio_step.csv",
+      "bytes": 1428697,
+      "sha256": "f381ab169eae6ad9add452a255a794ee618d0c076247193383862fdbc1df1231",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/5315KV380_1313_tx4h1_mapped/5-80sweep_mapped.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/5315KV380_1313_tx4h1_mapped/5-80sweep_mapped.csv",
+      "bytes": 235810,
+      "sha256": "c66b7a991a9c0bc73e6c826f8e1e449d89bd1d8ac73b54b9c658e6e63d75a836",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/5315KV380_1313_tx4h1_mapped/hover_sweep_mapped.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/5315KV380_1313_tx4h1_mapped/hover_sweep_mapped.csv",
+      "bytes": 339118,
+      "sha256": "8ac8655d553d4238f3bd96e9db8fb9e5cb6bf5a28f6010a7f3d584353e7b236b",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/5315KV380_1313_tx4h1_mapped/large_step_mapped.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/5315KV380_1313_tx4h1_mapped/large_step_mapped.csv",
+      "bytes": 140936,
+      "sha256": "095d7b394a932aa7eced4ed454f5665afcd0d345515a20de3784b3057ad66b54",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/5315KV380_1313_tx4h1_mapped/largethr_sweep_mapped.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/5315KV380_1313_tx4h1_mapped/largethr_sweep_mapped.csv",
+      "bytes": 321724,
+      "sha256": "b36a1616852e42de26900c9c15d33faf5b2bb02d2f45e771af170f7ad62d3482",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/5315KV380_1313_tx4h1_mapped/small_step_mapped.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/5315KV380_1313_tx4h1_mapped/small_step_mapped.csv",
+      "bytes": 138309,
+      "sha256": "2ed10803579445a10eb908bbae33192aa291b4bad5883eb5e90c073c23961a28",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/5315KV380_1313_tx4h1_mapped/steadybio_step_mapped.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/5315KV380_1313_tx4h1_mapped/steadybio_step_mapped.csv",
+      "bytes": 1398460,
+      "sha256": "cb85f4b5e30a56073ddeb0f15db2e8b8ff07317b7be1f7829972b419a4357697",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/KV350_1512/hover_sweep1.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/KV350_1512/hover_sweep1.csv",
+      "bytes": 309453,
+      "sha256": "3e5dac6778440a39a929983e446628ed2f759666a34a1f777a050e716f907fee",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/KV350_1512/hover_sweep2.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/KV350_1512/hover_sweep2.csv",
+      "bytes": 306260,
+      "sha256": "81a60ea3507a389a4e62fff485b09454b146a05dc1f92241e0012a4539976734",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/KV350_1512/large_step1.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/KV350_1512/large_step1.csv",
+      "bytes": 198612,
+      "sha256": "fe1a7367f8a1e0908e184f7d946e69f71ddfea00149186fdb241625f376f3451",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/KV350_1512/large_step2.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/KV350_1512/large_step2.csv",
+      "bytes": 201089,
+      "sha256": "a87c75ecbafd1df570c6acce46139eee390871bae03f3c7ecb8a96b243fc12e1",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/KV350_1512/largethr_sweep.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/KV350_1512/largethr_sweep.csv",
+      "bytes": 359769,
+      "sha256": "64290f5fd3200587c55d5d2b9e89c5e16d1197fd1a1e25d739f8fc7d51171f1c",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/KV350_1512/small_step.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/KV350_1512/small_step.csv",
+      "bytes": 202594,
+      "sha256": "12076fe8f59c22516c12a87eb43c41c4f42609220e0d4099bc4de61136e1f39d",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/KV350_1512/steadybio_step.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/KV350_1512/steadybio_step.csv",
+      "bytes": 1036113,
+      "sha256": "17e22335bfe4181c96e7deb4aeebc86cc254adc8d629b8e938dac14f18776e8d",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/KV380_1512/hover_sweep.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/KV380_1512/hover_sweep.csv",
+      "bytes": 312987,
+      "sha256": "cc38188c17445c77fb6b6ba89e830b43e01fd870511a7349c000915785281084",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/KV380_1512/large_step.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/KV380_1512/large_step.csv",
+      "bytes": 204447,
+      "sha256": "45cc852113a7222745139035139b90b68f3c27ad6dbdd455c9b44f2159749559",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/KV380_1512/largeth_sweep.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/KV380_1512/largeth_sweep.csv",
+      "bytes": 287578,
+      "sha256": "955636d9a833fa2f52a332c9859b1f1882542bb14568e0ee0a76afe912ec1f3d",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/KV380_1512/small_step.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/KV380_1512/small_step.csv",
+      "bytes": 200519,
+      "sha256": "fa0623b874c669d41b1351ea3296c346ff88acb586e3f9746bbbfef0ea72152f",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/KV380_1512/steadybio_step1.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/KV380_1512/steadybio_step1.csv",
+      "bytes": 69925,
+      "sha256": "beb2d53b9efd35cc0d75be2d934e7130110d83fe1389cf18602e66546d90277a",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/KV380_1512/steadybio_step2.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/KV380_1512/steadybio_step2.csv",
+      "bytes": 1250484,
+      "sha256": "1f75fd35bdea73fd9af8b7219a63b3934d91e06d49b3597f1f65fe6737067ef6",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/V5315KV300_1512_tx4h1/PRBS_step1.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/V5315KV300_1512_tx4h1/PRBS_step1.csv",
+      "bytes": 411489,
+      "sha256": "373ff402a319292a2296b622653d04ec0a3e0567855f3dd5798d97aa3e87beb7",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/V5315KV300_1512_tx4h1/PRBS_step2.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/V5315KV300_1512_tx4h1/PRBS_step2.csv",
+      "bytes": 414489,
+      "sha256": "55062e1e039fa14fc50a1387f9c818fe0432853b4a7732fbfddb9dcae600e420",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/V5315KV300_1512_tx4h1/hover_sweep1.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/V5315KV300_1512_tx4h1/hover_sweep1.csv",
+      "bytes": 305226,
+      "sha256": "006846f25ff4ce5a0c4ce864069cf4d5d867133a9ee2e54db07cace558b60627",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/V5315KV300_1512_tx4h1/hover_sweep2.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/V5315KV300_1512_tx4h1/hover_sweep2.csv",
+      "bytes": 305855,
+      "sha256": "b5d6150094b69ec233ef574a498a2693628c5c326c3b1baeb2a76fbf2afb6614",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/V5315KV300_1512_tx4h1/large_step1.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/V5315KV300_1512_tx4h1/large_step1.csv",
+      "bytes": 240497,
+      "sha256": "36f1bf722e08b033ee1babd9eecdfe0919c4b2fbac2b89fe6ca527b4f79e215b",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/V5315KV300_1512_tx4h1/large_step2.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/V5315KV300_1512_tx4h1/large_step2.csv",
+      "bytes": 243322,
+      "sha256": "1716ffac98d12ea8e17710462be49740169186ee59d2ce575c07220ef18b0881",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/V5315KV300_1512_tx4h1/largethr_sweep2.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/V5315KV300_1512_tx4h1/largethr_sweep2.csv",
+      "bytes": 311985,
+      "sha256": "bc5ab3508b30bbbd6fa25f2d973610bf87c686da6e2a83f682762d645febd5f7",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/V5315KV300_1512_tx4h1/small_step1.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/V5315KV300_1512_tx4h1/small_step1.csv",
+      "bytes": 195351,
+      "sha256": "9419e97c595d30008775017cf55bf30681e255dee2d57a92ffd53f848f9970b2",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/V5315KV300_1512_tx4h1/small_step2.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/V5315KV300_1512_tx4h1/small_step2.csv",
+      "bytes": 195170,
+      "sha256": "a5f44ecad068e6f58b4eecb3997acd19f4adbc2bf89d664da6826feb7fe7eb5b",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/motor data/V5315KV300_1512_tx4h1/steadybio_step1.csv",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/motor data/V5315KV300_1512_tx4h1/steadybio_step1.csv",
+      "bytes": 1475270,
+      "sha256": "34fc0b1278ed9fe6156f91498ac8afb64c4735b76c163f31706b5f9981d3055e",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/制导状态.xlsx",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/制导状态.xlsx",
+      "bytes": 14627,
+      "sha256": "ecbcfea792a9c778c9b52a226944c6ad5b1dfc4252dffdcd6788778dacd45390",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/旋翼/15x10动力数据_-5~65米每秒_20260917.xlsx",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/旋翼/15x10动力数据_-5~65米每秒_20260917.xlsx",
+      "bytes": 63976,
+      "sha256": "ce54f852e4fd91d56b99259430b52c9a835a0787f899d76e164bd54f04ce72f9",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/旋翼/15x12动力数据_-5~85米每秒_20260923.xlsx",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/旋翼/15x12动力数据_-5~85米每秒_20260923.xlsx",
+      "bytes": 88467,
+      "sha256": "34b0c43ad3fe2dae4444a8b5ba8ca7b5262d51c29f1af3f0aa33d862d7b368ad",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/旋翼/APC1512E.xlsx",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/旋翼/APC1512E.xlsx",
+      "bytes": 40231,
+      "sha256": "209e798ad9405d90528c5c6e624f33eb79aef3c647413d65edcfedea3b4ff1dc",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/旋翼/Scaled_1512EPropeller_Data.xlsx",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/旋翼/Scaled_1512EPropeller_Data.xlsx",
+      "bytes": 48752,
+      "sha256": "f690af107f674c6e3d976373de74d031902840a11ee9702b2098e4f13db79830",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/机身/r_aoa_20260914.xlsx",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/机身/r_aoa_20260914.xlsx",
+      "bytes": 5888984,
+      "sha256": "bb275747374d8dd66ae3b97ec0eba0a71e5f54157ff4358737dae4396769aea6",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/机身/r_aos_20260923(作废).xlsx",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/机身/r_aos_20260923(作废).xlsx",
+      "bytes": 11440,
+      "sha256": "21a90aa55cc936a9bdd75ca26bcd608b9e7d1316a264ce4a1a55d5159210de46",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/机身/r_aos_xz_20260928(作废).xlsx",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/机身/r_aos_xz_20260928(作废).xlsx",
+      "bytes": 11404,
+      "sha256": "74eb41cb6a41a40ebe111d0a49d600c22e9e78875e2db6cd020b75e5a76ee5f8",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/机身/纵横向耦合气动特性20261019.xlsx",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/机身/纵横向耦合气动特性20261019.xlsx",
+      "bytes": 30609,
+      "sha256": "aae5eb95669301fc6cfc9dbd5fdab8aa052a97fa687bf1c0920899490f51ba3b",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data source/求解数据.xlsx",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data source/求解数据.xlsx",
+      "bytes": 12516,
+      "sha256": "013f338689a635e0ab8324a308b14eca9152d27d958119f80b1ef97e681247ab",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/data.xlsx",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/data.xlsx",
+      "bytes": 2719893,
+      "sha256": "3e0ca8544bb9fa866e91d8be1710f7e1dba4675562a7809d0b41ca679c01259e",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/read_aeromain.m",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/read_aeromain.m",
+      "bytes": 14502,
+      "sha256": "f3a49bc02c79a23afa54252ef46961282ce111fd8eaacea8ef731b1762e6a9b1",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/read_motormain.m",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/read_motormain.m",
+      "bytes": 17420,
+      "sha256": "e8543f06a877397fc292765874a6e7dd077796b6928c55ff12c736405cff751d",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ data/read_propmain.m",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ data/read_propmain.m",
+      "bytes": 8166,
+      "sha256": "dfea59332b47df0b4a767841b1243878b347519b6c0e454bfc6c154bb6f62196",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ_RflySim/CJ_RFlySim.dll",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ_RflySim/CJ_RFlySim.dll",
+      "bytes": 351232,
+      "sha256": "5bfb82baddc38ca910f4beea734ed8af4fe0883d6abfda7cc4e329458fe8b597",
+      "role": "原工程附带的 RflySim 文件；当前集成不依赖"
+    },
+    {
+      "path": "CJ_RflySim/CJ_RFlySim.slx",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ_RflySim/CJ_RFlySim.slx",
+      "bytes": 232101,
+      "sha256": "f8a6bbb8b358e6940aa8485ce8df892af2b1718a2c66d9b4bac32f5dc58620dc",
+      "role": "原工程附带的 RflySim 文件；当前集成不依赖"
+    },
+    {
+      "path": "CJ_RflySim/CJ_RFlySim.so",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ_RflySim/CJ_RFlySim.so",
+      "bytes": 219472,
+      "sha256": "c1ea70554df047c3ddcd89d695a6ec159d4fdba08541e773e5c5731626ce989c",
+      "role": "原工程附带的 RflySim 文件；当前集成不依赖"
+    },
+    {
+      "path": "CJ_RflySim/CJ_RFlySim_ert_rtw/CJ_RFlySim.cpp",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ_RflySim/CJ_RFlySim_ert_rtw/CJ_RFlySim.cpp",
+      "bytes": 606416,
+      "sha256": "73d5ee5fcef3c1f928f149fbbc66a2405742a2178b2065a5631a9c0457c9a6d9",
+      "role": "原工程附带的 RflySim 文件；当前集成不依赖"
+    },
+    {
+      "path": "CJ_RflySim/CJ_RFlySim_ert_rtw/CJ_RFlySim.h",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ_RflySim/CJ_RFlySim_ert_rtw/CJ_RFlySim.h",
+      "bytes": 177558,
+      "sha256": "f44ffc8ac2e785825c10f139731597443a448663fc5d4c05b61317ebfaf680da",
+      "role": "原工程附带的 RflySim 文件；当前集成不依赖"
+    },
+    {
+      "path": "CJ_RflySim/CJ_RFlySim_ert_rtw/CJ_RFlySim_manifest.txt",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ_RflySim/CJ_RFlySim_ert_rtw/CJ_RFlySim_manifest.txt",
+      "bytes": 445,
+      "sha256": "de970694d1e1e1777bc5adc78a0dc051002f856a1db3f738b199404c4752144f",
+      "role": "原工程附带的 RflySim 文件；当前集成不依赖"
+    },
+    {
+      "path": "CJ_RflySim/CJ_RFlySim_ert_rtw/buildInfo.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ_RflySim/CJ_RFlySim_ert_rtw/buildInfo.mat",
+      "bytes": 52406,
+      "sha256": "955176ab74ee6efde441dfc6cd987da3b7bf36e767899c6b7e7a662cf307e0c0",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "CJ_RflySim/CJ_RFlySim_ert_rtw/codeInfo.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ_RflySim/CJ_RFlySim_ert_rtw/codeInfo.mat",
+      "bytes": 158296,
+      "sha256": "d6a00bbc83a27d9318798e167c9f86f5eea8caa070637cfe41ef6c1374d483a7",
+      "role": "原工程附带的 RflySim 文件；当前集成不依赖"
+    },
+    {
+      "path": "CJ_RflySim/CJ_RFlySim_ert_rtw/codedescriptor.dmr",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ_RflySim/CJ_RFlySim_ert_rtw/codedescriptor.dmr",
+      "bytes": 6508544,
+      "sha256": "9af989ce854c12b72e0c2a5b6dc55bbb6888d99603a26b475c73a856cf5695a8",
+      "role": "原工程附带的 RflySim 文件；当前集成不依赖"
+    },
+    {
+      "path": "CJ_RflySim/CJ_RFlySim_ert_rtw/ert_main.cpp",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ_RflySim/CJ_RFlySim_ert_rtw/ert_main.cpp",
+      "bytes": 3033,
+      "sha256": "d1d5c221b9262ede58c31ebb202977aea88febfd412689502173cc16824e7be1",
+      "role": "原工程附带的 RflySim 文件；当前集成不依赖"
+    },
+    {
+      "path": "CJ_RflySim/CJ_RFlySim_ert_rtw/rtw_proj.tmw",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ_RflySim/CJ_RFlySim_ert_rtw/rtw_proj.tmw",
+      "bytes": 374,
+      "sha256": "2805ab234af89e47c7125848c0b0dd80bfe1dc2f8dc38f9d73c456f9e51b2459",
+      "role": "原工程附带的 RflySim 文件；当前集成不依赖"
+    },
+    {
+      "path": "CJ_RflySim/CJ_RFlySim_ert_rtw/rtwtypes.h",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ_RflySim/CJ_RFlySim_ert_rtw/rtwtypes.h",
+      "bytes": 4722,
+      "sha256": "ecd6f92dd560e6ece0b68590960cc89942d87018fd397911c3133ee8d43d0c4a",
+      "role": "原工程附带的 RflySim 文件；当前集成不依赖"
+    },
+    {
+      "path": "CJ_RflySim/CJ_RFlySim_ert_rtw/rtwtypeschksum.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ_RflySim/CJ_RFlySim_ert_rtw/rtwtypeschksum.mat",
+      "bytes": 1910,
+      "sha256": "25ec6d6d86facb4bc90fe672c2cd7246a9130b1770a820a9ffd088822242a7c1",
+      "role": "原工程附带的 RflySim 文件；当前集成不依赖"
+    },
+    {
+      "path": "CJ_RflySim/CJ_RFlySim_ert_rtw/tmwinternal/simulink_cache.xml",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ_RflySim/CJ_RFlySim_ert_rtw/tmwinternal/simulink_cache.xml",
+      "bytes": 376,
+      "sha256": "e48cec8bd40d396555dcdfbfbba77405b5ebbc81fdbd6f574223ee2f81566ebb",
+      "role": "原工程附带的 RflySim 文件；当前集成不依赖"
+    },
+    {
+      "path": "CJ_RflySim/CJ_RFlySim_ert_rtw/tmwinternal/tr",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ_RflySim/CJ_RFlySim_ert_rtw/tmwinternal/tr",
+      "bytes": 4262535,
+      "sha256": "6bcbd9158286ea6347c9a2485ffd739aa34f0c2be8d39bcb82ada21e2532ea86",
+      "role": "原工程附带的 RflySim 文件；当前集成不依赖"
+    },
+    {
+      "path": "CJ_RflySim/MulticopterModel.zip",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ_RflySim/MulticopterModel.zip",
+      "bytes": 230786,
+      "sha256": "76132cfbbb0ab078ede6cad863188fbfd597e6595a9fbaf1c9dfbc7667b029c0",
+      "role": "原工程附带的 RflySim 文件；当前集成不依赖"
+    },
+    {
+      "path": "CJ_RflySim/slx2dll/GenerateModelDLLFile.p",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ_RflySim/slx2dll/GenerateModelDLLFile.p",
+      "bytes": 8423,
+      "sha256": "9484bb3d0c2a91b311679757801bff746baccec87f7232b5ad982d29d2ec2b3d",
+      "role": "原工程附带的 RflySim 文件；当前集成不依赖"
+    },
+    {
+      "path": "CJ实体模型/15inch.fbx",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ实体模型/15inch.fbx",
+      "bytes": 9834016,
+      "sha256": "958952f62a0ba79c6b217cf96c6f7559085ea3c54ddd0dcbaab6768cbc7ae783",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ实体模型/3 point beige.hdr",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ实体模型/3 point beige.hdr",
+      "bytes": 5572159,
+      "sha256": "6a63851b47447e4196347e142a0e5a22a755a9bb4f06bd6bf305b16c18bbf96c",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ实体模型/PlasticPolystyrene_normalmap.dds",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ实体模型/PlasticPolystyrene_normalmap.dds",
+      "bytes": 1398228,
+      "sha256": "205e6b4670570fe181e2e3ec3fb485cd618e9b8fb53e14370fb2ca32624640fd",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ实体模型/carbon fiber inlay unidirectional.jpg",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ实体模型/carbon fiber inlay unidirectional.jpg",
+      "bytes": 387332,
+      "sha256": "1b716ca7db6d0f707dcfbd23527bdac03d42096d019e14ac2ab3c8a870d3a0c2",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ实体模型/cf_inlay_unidirectional_bump.jpg",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ实体模型/cf_inlay_unidirectional_bump.jpg",
+      "bytes": 64110,
+      "sha256": "4856eddbede710b336d6514076e4db50ad5624ff1329630dc59967679a13fa0e",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "CJ实体模型/softbox.png",
+      "absolute_path": "/home/aeroarx/lyh/CJ/CJ实体模型/softbox.png",
+      "bytes": 70839,
+      "sha256": "b8abd4eb93bd7dc0d09200ed49dda8939c9b65e699c594879d4f0adaa31af790",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "Init_CJ.m",
+      "absolute_path": "/home/aeroarx/lyh/CJ/Init_CJ.m",
+      "bytes": 978,
+      "sha256": "705ad87b99c800f37c6f4cfa05c06f21dc7d7eef9b795d964abacb2998fceace",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "Init_Geom.m",
+      "absolute_path": "/home/aeroarx/lyh/CJ/Init_Geom.m",
+      "bytes": 2017,
+      "sha256": "641081c3a2b81b3d1245e0be09e33ee908a87a6bcc79e7e6ecc7efcf845dff1b",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "Init_IC.m",
+      "absolute_path": "/home/aeroarx/lyh/CJ/Init_IC.m",
+      "bytes": 787,
+      "sha256": "da6c1b43a11fe88b6df31687d577273911653e9bc86a3be7f921bbe9d8b0a82b",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "Model_CJ.slx",
+      "absolute_path": "/home/aeroarx/lyh/CJ/Model_CJ.slx",
+      "bytes": 659052,
+      "sha256": "ea0ea46859de2983e87a1c871b44f2a0bd62a0f875dcdb45091fb6ea238df761",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "Model_CJ.slx.original",
+      "absolute_path": "/home/aeroarx/lyh/CJ/Model_CJ.slx.original",
+      "bytes": 658532,
+      "sha256": "8cb3f907eb5e3caeb38a2d10cb2be7c8cca71814683d536959c22b9eddd271a3",
+      "role": "模型缓存或备份；不作为当前导出入口"
+    },
+    {
+      "path": "Model_CJ.slxc",
+      "absolute_path": "/home/aeroarx/lyh/CJ/Model_CJ.slxc",
+      "bytes": 6941,
+      "sha256": "75b1667ee67d3842aad28c3cad41c03ce4cd9978c60c023f91e0f29221ac7c70",
+      "role": "模型缓存或备份；不作为当前导出入口"
+    },
+    {
+      "path": "Motor Verification/motormdl.slx",
+      "absolute_path": "/home/aeroarx/lyh/CJ/Motor Verification/motormdl.slx",
+      "bytes": 129541,
+      "sha256": "1e61d17fb2c0c28adcf8046d667b31cdd06fe56868a283849086424c56f0208f",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "Motor Verification/motormdl_test.m",
+      "absolute_path": "/home/aeroarx/lyh/CJ/Motor Verification/motormdl_test.m",
+      "bytes": 6542,
+      "sha256": "0139bdbef76620dee60c9ac972b6136d72d04e57bb813a0f779b2b9099b5f734",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "Motordata_AllParams_KV380_1313.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/Motordata_AllParams_KV380_1313.mat",
+      "bytes": 966,
+      "sha256": "67af3c195b5243424c0821073be56bb8742664ad9f4ee7f5feba6ac28ae732a2",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "Trim/TrimDef/PlotDef.xlsx",
+      "absolute_path": "/home/aeroarx/lyh/CJ/Trim/TrimDef/PlotDef.xlsx",
+      "bytes": 10568,
+      "sha256": "af408ac54e84ae4cca27692e2ea3862dd2181356f0605c039038e7945774a98c",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "Trim/TrimDef/TrimDef.xlsx",
+      "absolute_path": "/home/aeroarx/lyh/CJ/Trim/TrimDef/TrimDef.xlsx",
+      "bytes": 13715,
+      "sha256": "859a4a4536afad72234e3cd12b32e3da24504f3921d245a33323272053b0e5bc",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "Trim/TrimDef/~$TrimDef.xlsx",
+      "absolute_path": "/home/aeroarx/lyh/CJ/Trim/TrimDef/~$TrimDef.xlsx",
+      "bytes": 165,
+      "sha256": "5e1375bbd3a424e6f3ec477c8f15caa1fe5c13fdb732b7cbf9a5826234e3bfd9",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "Trim/TrimFcn/read_trim_params.m",
+      "absolute_path": "/home/aeroarx/lyh/CJ/Trim/TrimFcn/read_trim_params.m",
+      "bytes": 1241,
+      "sha256": "cc82279868091e99aee384b4ebb9e4b807a1112170a65b45ea6dfddb7835f990",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "Trim/TrimFcn/run_linearization.m",
+      "absolute_path": "/home/aeroarx/lyh/CJ/Trim/TrimFcn/run_linearization.m",
+      "bytes": 4557,
+      "sha256": "0fe45fea40a3aa9591344c7650d35ef201ddc0f9457749b12129d330b0798904",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "Trim/TrimFcn/run_trim.m",
+      "absolute_path": "/home/aeroarx/lyh/CJ/Trim/TrimFcn/run_trim.m",
+      "bytes": 16409,
+      "sha256": "f83d02e837c047427fc99373347cfdfc9c4a1c8664a8ec748a5b81d21fd8938c",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "Trim/TrimFcn/trim_verification.m",
+      "absolute_path": "/home/aeroarx/lyh/CJ/Trim/TrimFcn/trim_verification.m",
+      "bytes": 5151,
+      "sha256": "15989ff9559759387336ad95c57f68588d1eb4b322c963c203cd79c239ca0834",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "Trim/TrimPlot/Trimplot_steady_glide_20260908.pdf",
+      "absolute_path": "/home/aeroarx/lyh/CJ/Trim/TrimPlot/Trimplot_steady_glide_20260908.pdf",
+      "bytes": 1631018,
+      "sha256": "b6c533e9e5891b575a25b537dc7579d7d95acb75e50ea8c435fb2f7b15bad497",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "Trim/TrimPlotFcn/trimplot.m",
+      "absolute_path": "/home/aeroarx/lyh/CJ/Trim/TrimPlotFcn/trimplot.m",
+      "bytes": 7846,
+      "sha256": "9c4e51aafd9abb3b892bbb854cd62ef6823fc4fd7bb843b01c519a68856e2316",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "Trim/Trim_main.m",
+      "absolute_path": "/home/aeroarx/lyh/CJ/Trim/Trim_main.m",
+      "bytes": 1288,
+      "sha256": "158375e14a84dfdb0af4f8b3a8268772f77d9a952831243ffe7cc3948795c611",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "Trim/tool/OutputNames.xlsx",
+      "absolute_path": "/home/aeroarx/lyh/CJ/Trim/tool/OutputNames.xlsx",
+      "bytes": 10546,
+      "sha256": "a149bae83f868207d7872d7b28017fbd861f1a54d8aa9292808b6e6896f8bddf",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "Trim/tool/export_output_names.m",
+      "absolute_path": "/home/aeroarx/lyh/CJ/Trim/tool/export_output_names.m",
+      "bytes": 1665,
+      "sha256": "4e74b34be4626aac0f80eab5169f154332ba89110ebf9957066f0379db054279",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "library/library.slx",
+      "absolute_path": "/home/aeroarx/lyh/CJ/library/library.slx",
+      "bytes": 1986792,
+      "sha256": "3bb4e24e14aa83f8931ca23e3748895400823652d5715094551fe4ac0b45911b",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "motormdl.slxc",
+      "absolute_path": "/home/aeroarx/lyh/CJ/motormdl.slxc",
+      "bytes": 5133,
+      "sha256": "e037f6a58f25fbeb82ece1521917c7a7668665407c449de6a3971764a674c4d8",
+      "role": "模型缓存或备份；不作为当前导出入口"
+    },
+    {
+      "path": "plot_tool/logo.png",
+      "absolute_path": "/home/aeroarx/lyh/CJ/plot_tool/logo.png",
+      "bytes": 33670,
+      "sha256": "8b006776210f69ecfcf3824e51c53f0f668c0ee69a91887cd8a1be894275613c",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "plot_tool/logo_fig.m",
+      "absolute_path": "/home/aeroarx/lyh/CJ/plot_tool/logo_fig.m",
+      "bytes": 1761,
+      "sha256": "e34cdf081d51e07745f21387bb144d16776a923f5377cefb4b6dd1c4bc89c8a3",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    },
+    {
+      "path": "slprj/_jitprj/jitEngineAccessInfo.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_jitprj/jitEngineAccessInfo.mat",
+      "bytes": 858,
+      "sha256": "33ca92d76861bbd2609e5a8f3182b300281b1b78f7b51baf351e1261f685b689",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_jitprj/sBAAQ9M8G5fN95sGTIGEu8.l",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_jitprj/sBAAQ9M8G5fN95sGTIGEu8.l",
+      "bytes": 25456,
+      "sha256": "dc7fe23b9ed845474005f6c8adbb8678b2ed8d6efa794c45c054e324b68bc09b",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_jitprj/sBAAQ9M8G5fN95sGTIGEu8.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_jitprj/sBAAQ9M8G5fN95sGTIGEu8.mat",
+      "bytes": 1486,
+      "sha256": "25a6ef630496e26dc0bf22ff59ac9bf8e0af48be7de2c35f88d4adc2f8fb5fa9",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_jitprj/sFYZ0qEsoU6f5FqalMmZuvC.l",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_jitprj/sFYZ0qEsoU6f5FqalMmZuvC.l",
+      "bytes": 25456,
+      "sha256": "97d1aeca9342da2429e186b41f8032796485fc23ae1959f8f2bdee90935e0fea",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_jitprj/sFYZ0qEsoU6f5FqalMmZuvC.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_jitprj/sFYZ0qEsoU6f5FqalMmZuvC.mat",
+      "bytes": 1479,
+      "sha256": "7043ef0ab268e7a72a0a3a6efb65ffd3cf025c3a6de2ee8c4aa4b1d8e7239746",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_jitprj/sReoDcN6755YwMBBwFc9JwE.l",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_jitprj/sReoDcN6755YwMBBwFc9JwE.l",
+      "bytes": 19968,
+      "sha256": "2085e32cd8d862ae3f594e655b18216a40e1e222af74d8acdde77712609757c0",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_jitprj/sReoDcN6755YwMBBwFc9JwE.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_jitprj/sReoDcN6755YwMBBwFc9JwE.mat",
+      "bytes": 1260,
+      "sha256": "882aa246167864e41a3089a122cd94b361ea2107cb32253a9947618b6d514ca3",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_jitprj/srzeu5YybRedzykjuGNGN8B.l",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_jitprj/srzeu5YybRedzykjuGNGN8B.l",
+      "bytes": 19968,
+      "sha256": "890bab5f9be09d3ded10e7372578f8cd4a8ff9c9eac626cc7e4d4cd7bfad9181",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_jitprj/srzeu5YybRedzykjuGNGN8B.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_jitprj/srzeu5YybRedzykjuGNGN8B.mat",
+      "bytes": 1259,
+      "sha256": "bb4307f506ba9a239a83344838310e52529911246fa20f7f731162bcb8ba562d",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_sfprj/EMLReport/emlReportAccessInfo.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_sfprj/EMLReport/emlReportAccessInfo.mat",
+      "bytes": 858,
+      "sha256": "1c7b57970acafc5c8d097ecfe9ebe48f001f6e624d8c349cb37c498d0db5b1e5",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_sfprj/EMLReport/sBAAQ9M8G5fN95sGTIGEu8.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_sfprj/EMLReport/sBAAQ9M8G5fN95sGTIGEu8.mat",
+      "bytes": 69518,
+      "sha256": "d91f82aa072dd4a63e8822feb264cc047fb887c650d0b5bbd817319cdf303cf8",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_sfprj/EMLReport/sFYZ0qEsoU6f5FqalMmZuvC.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_sfprj/EMLReport/sFYZ0qEsoU6f5FqalMmZuvC.mat",
+      "bytes": 69454,
+      "sha256": "c66ceb1bfa5a5f4f5a3dad03ae86f7601a53f79128cae00d583168d53c844b9d",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_sfprj/EMLReport/sReoDcN6755YwMBBwFc9JwE.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_sfprj/EMLReport/sReoDcN6755YwMBBwFc9JwE.mat",
+      "bytes": 25693,
+      "sha256": "48bac18c861090c10dade8a89c644e2a571e98b0007e6720e5358ebbd63343bf",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_sfprj/EMLReport/srzeu5YybRedzykjuGNGN8B.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_sfprj/EMLReport/srzeu5YybRedzykjuGNGN8B.mat",
+      "bytes": 25624,
+      "sha256": "febb44e52738db406dcae402de81240d2db9c9279e5c1b302db79b5debfd3647",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_sfprj/motormdl/_self/sfun/info/binfo.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_sfprj/motormdl/_self/sfun/info/binfo.mat",
+      "bytes": 816,
+      "sha256": "6c22650755c4eb9405b029067a6ba9c8f94182691f6c95277e70d6acc3a9ea26",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_sfprj/motormdl/amsi_serial.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_sfprj/motormdl/amsi_serial.mat",
+      "bytes": 228,
+      "sha256": "9b5414b486f4c2616a1ded01fd0dc889440925e83f343de5d7e0a052b98410b2",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_sfprj/precompile/7v5JqhpaYF6vrdrmaZSidC.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_sfprj/precompile/7v5JqhpaYF6vrdrmaZSidC.mat",
+      "bytes": 698,
+      "sha256": "fe18b05b581597d6b05bd9fd33af0e642c78a19abb8b05952e9e25f8c40c4430",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_sfprj/precompile/KVXHDhpk3lKtTgo0SHlXU.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_sfprj/precompile/KVXHDhpk3lKtTgo0SHlXU.mat",
+      "bytes": 706,
+      "sha256": "a5b8e2e7f8d58fbe90782738a905ed4db6f53e2c7b68a608695358782df2171f",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_sfprj/precompile/autoInferAccessInfo.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_sfprj/precompile/autoInferAccessInfo.mat",
+      "bytes": 5115,
+      "sha256": "e59efb75d7497feed51de5ecfd8cb34b1546fdcb6a3855a5e3270f709aa00bce",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_sfprj/precompile/du0TibLA4qZTCKd2MmimdB.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_sfprj/precompile/du0TibLA4qZTCKd2MmimdB.mat",
+      "bytes": 706,
+      "sha256": "d779e9b5092323764ba6a2aa3f677e6159f21126118528c2a432a38057a428ce",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_sfprj/precompile/dwOXtyPhz7egjNXmALCoJF.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_sfprj/precompile/dwOXtyPhz7egjNXmALCoJF.mat",
+      "bytes": 681,
+      "sha256": "cc40d97a2996f972a75d77fdb60efc4fe1881f8640e2bade11a8ef1886ef28cf",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_sfprj/precompile/jFc7DMFn8LiSqqVIeUiHzD.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_sfprj/precompile/jFc7DMFn8LiSqqVIeUiHzD.mat",
+      "bytes": 698,
+      "sha256": "7aa242cc9ae7c045ae40cc809a7f682d97cf1ed55ab50a88931914798f513011",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_sfprj/precompile/sfhb1y4sW9qrcWlwtEVZlB.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_sfprj/precompile/sfhb1y4sW9qrcWlwtEVZlB.mat",
+      "bytes": 719,
+      "sha256": "b0b9e24d53680495337d3cd6fa02269c5cc5efd7e4860bb5f9fc423aca1247e6",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_sfprj/precompile/uRNjG4wQZwO7Xz1AHufe4G.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_sfprj/precompile/uRNjG4wQZwO7Xz1AHufe4G.mat",
+      "bytes": 681,
+      "sha256": "2580eafe35c47e1a14dce826fbf70146a0982799627bf2d583797af527e5a2d6",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/_sfprj/precompile/xbOaLF18YLhznDESY6dKyD.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/_sfprj/precompile/xbOaLF18YLhznDESY6dKyD.mat",
+      "bytes": 719,
+      "sha256": "3d85604998dfb2d7bad4b479d451588ee1436e17603af9e4f512855ff6c586ba",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/sim/varcache/Model_CJ/checksumOfCache.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/sim/varcache/Model_CJ/checksumOfCache.mat",
+      "bytes": 392,
+      "sha256": "164695efb16d5afaa780f535d040218ffaa88b8b4a895211b2084a5c49469763",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/sim/varcache/Model_CJ/simulink_cache.xml",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/sim/varcache/Model_CJ/simulink_cache.xml",
+      "bytes": 376,
+      "sha256": "88fa1527a606397b7b82febcc705d73e965d16204427e0a385a29a72a580abe2",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/sim/varcache/Model_CJ/tmwinternal/simulink_cache.xml",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/sim/varcache/Model_CJ/tmwinternal/simulink_cache.xml",
+      "bytes": 376,
+      "sha256": "65a682be449184316c38db5586cdfd140a41a2499d60e7c7c78569261841d9bc",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/sim/varcache/Model_CJ/varInfo.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/sim/varcache/Model_CJ/varInfo.mat",
+      "bytes": 4640,
+      "sha256": "9978e624550937a7cd60abeb290dae8044a7f6a6acb051f036b9c330fd801a44",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/sim/varcache/motormdl/checksumOfCache.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/sim/varcache/motormdl/checksumOfCache.mat",
+      "bytes": 392,
+      "sha256": "dd342c65e3bc0802a30e0f73e77ad0a15407cf8f82f84fc5bd0d0899f714664d",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/sim/varcache/motormdl/tmwinternal/simulink_cache.xml",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/sim/varcache/motormdl/tmwinternal/simulink_cache.xml",
+      "bytes": 376,
+      "sha256": "6ae959eb8097afc0610f43e9c10c2f21f247e1bac713dfa56b3b97d3716c5adc",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "slprj/sim/varcache/motormdl/varInfo.mat",
+      "absolute_path": "/home/aeroarx/lyh/CJ/slprj/sim/varcache/motormdl/varInfo.mat",
+      "bytes": 1400,
+      "sha256": "67febd139f4c0fecd416f3d219895bf0afbcedd5efaf745096459de30c861501",
+      "role": "构建缓存或工具依赖；不作为业务源码修改"
+    },
+    {
+      "path": "tool/DCM_b2struc.m",
+      "absolute_path": "/home/aeroarx/lyh/CJ/tool/DCM_b2struc.m",
+      "bytes": 717,
+      "sha256": "df9ab5bfa4f5cf5882d4f2ccb8eb071c44de980c3e3106661db4e3ef2d9b98b8",
+      "role": "原始 CJ 模型、初始化、标定数据或配套资料；保留来源"
+    }
+  ]
+}

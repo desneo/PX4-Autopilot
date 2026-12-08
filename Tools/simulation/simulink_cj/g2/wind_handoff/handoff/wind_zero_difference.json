@@ -1,0 +1,9 @@
+{
+  "changed_fields": {
+    "state.WindB_vec[1]": 4.993906200554986,
+    "state.WindB_vec[2]": 3.0,
+    "state.WindB_vec[3]": 0.9843804870650672
+  },
+  "compared_samples": 2001,
+  "all_finite": true
+}

@@ -1,0 +1,436 @@
+{
+  "root": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink",
+  "branch": "",
+  "head": "33af200d25ec6f0925b49b1ba82bbf1294ea5f72",
+  "tree": "7b02be9919773f5798f35645c50254509125aadb",
+  "tracked_count": 61,
+  "files": [
+    {
+      "path": ".editorconfig",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/.editorconfig",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "6e5636570f6fcb93dc23cef69eb4b59fca1d255f"
+    },
+    {
+      "path": ".github/dependabot.yml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/.github/dependabot.yml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "be006de9a1ae3b9628e796c74277cd6d61e0a34a"
+    },
+    {
+      "path": ".github/stale.yml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/.github/stale.yml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "7330bce1b0c976802a60ed751816a9fc982c73cc"
+    },
+    {
+      "path": ".github/workflows/docs_build_and_deploy.yml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/.github/workflows/docs_build_and_deploy.yml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "7d10bfaff97f88c635fa8ba155554175a0036cbc"
+    },
+    {
+      "path": ".github/workflows/fetch_dialect_ardupilotmega.yml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/.github/workflows/fetch_dialect_ardupilotmega.yml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "98f0426d146cfc96e398f3da9b0ba9914044960c"
+    },
+    {
+      "path": ".github/workflows/test_and_deploy.yml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/.github/workflows/test_and_deploy.yml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "bc86d8255b4927351a2087b867c50d0363a6ffe4"
+    },
+    {
+      "path": ".gitignore",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/.gitignore",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "e18b5e7785dfff88a5e6f53c55deb47de5fd7bc0"
+    },
+    {
+      "path": ".gitmodules",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/.gitmodules",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "6175c424495a759159e5214f9f38ce0d3d080678"
+    },
+    {
+      "path": "CMakeLists.txt",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/CMakeLists.txt",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "8aadc9afcd95b46603d89ad8257094ece0cf9369"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/CONTRIBUTING.md",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "5016b30ee8a3ebcd559f57e6a2a4a71c640d5e56"
+    },
+    {
+      "path": "COPYING",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/COPYING",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "6f1d4c61b0e2de896454cac2a3300e6d47371254"
+    },
+    {
+      "path": "MAVLinkConfig.cmake.in",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/MAVLinkConfig.cmake.in",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "d6f37a3f76649cd42eabc50f1106aecbbeacea0e"
+    },
+    {
+      "path": "README.md",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "47585644594db181957a261ca683d6f1ce4920eb"
+    },
+    {
+      "path": "component_metadata/actuators.example.json",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/component_metadata/actuators.example.json",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "d08f98b59384b6deefe7b8afa870451034bf5f66"
+    },
+    {
+      "path": "component_metadata/actuators.schema.json",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/component_metadata/actuators.schema.json",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "d299ae18a264f466f83e874139f747824a0aceb4"
+    },
+    {
+      "path": "component_metadata/actuators.translation.json",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/component_metadata/actuators.translation.json",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "00943a7c3d55389177e440f5b90908b1baca07e2"
+    },
+    {
+      "path": "component_metadata/general.schema.json",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/component_metadata/general.schema.json",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "718da6c98cf2a174bbf7294fa8461cc7bdf315be"
+    },
+    {
+      "path": "component_metadata/parameter.schema.json",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/component_metadata/parameter.schema.json",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "6b89bec44266d0d93c519c01e859279f2130a63c"
+    },
+    {
+      "path": "component_metadata/parameter.translation.json",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/component_metadata/parameter.translation.json",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "b7334b4c6aa6ba06f9e51a89b904059b79cc932b"
+    },
+    {
+      "path": "component_metadata/peripherals.schema.json",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/component_metadata/peripherals.schema.json",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "8de723b45317e0ed6f35baa48033304aa008c004"
+    },
+    {
+      "path": "component_metadata/translation.schema.json",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/component_metadata/translation.schema.json",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "00c24a7134aab65d8034cfdfb224ad5957b32786"
+    },
+    {
+      "path": "doc/Doxyfile",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/doc/Doxyfile",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "89f179d6997528ec0188576357ef6096a34aaf5a"
+    },
+    {
+      "path": "doc/README.md",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/doc/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "5555d1f353d574443ffa8dd75e90108322a2f024"
+    },
+    {
+      "path": "doc/mavlink.css",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/doc/mavlink.css",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "9c0acb3303512a97ca60dfd84392bd53b5432cfb"
+    },
+    {
+      "path": "doc/mavlink.php",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/doc/mavlink.php",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "c7bdb7d4390599c3d8a8cb856e91a87c830e5091"
+    },
+    {
+      "path": "doc/mavlink_gitbook.py",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/doc/mavlink_gitbook.py",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "ae5863487a85f8c59659992a32f3e09ad80b5fcd"
+    },
+    {
+      "path": "doc/mavlink_to_html_table.xsl",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/doc/mavlink_to_html_table.xsl",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "64ad50f182a824fbb3a428bae7992f913e070009"
+    },
+    {
+      "path": "doc/mavlink_to_html_table_gitbook.xsl",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/doc/mavlink_to_html_table_gitbook.xsl",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "782705d950a05e001125cce90e80846aca8a715f"
+    },
+    {
+      "path": "doc/mavlink_xml_to_markdown.py",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/doc/mavlink_xml_to_markdown.py",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "33107900fb018c44a5c59fecd689bfa4a09cabe8"
+    },
+    {
+      "path": "doc/requirements.txt",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/doc/requirements.txt",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "595508023e37123057bb0ea917426d246d2b1107"
+    },
+    {
+      "path": "examples/c/CMakeLists.txt",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/examples/c/CMakeLists.txt",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "2fc9a2af456b245cd7c7aff69b8dd3cb872f1a7f"
+    },
+    {
+      "path": "examples/c/README.md",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/examples/c/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "e9043efd08c8531224b36dd6545a14a3ab665d04"
+    },
+    {
+      "path": "examples/c/udp_example.c",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/examples/c/udp_example.c",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "26fbb0bf074d560623d8d12ec8c3397c806babce"
+    },
+    {
+      "path": "mavgenerate.py",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/mavgenerate.py",
+      "mode": "100755",
+      "type": "blob",
+      "git_object": "75b4821241e57922ef5729e17ec728c4ed2d2aeb"
+    },
+    {
+      "path": "message_definitions/v1.0/ASLUAV.xml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/message_definitions/v1.0/ASLUAV.xml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "4e80a5ac7827ae4ee4c1b56220e14bf1b6ad8c1b"
+    },
+    {
+      "path": "message_definitions/v1.0/AVSSUAS.xml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/message_definitions/v1.0/AVSSUAS.xml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "7138758a4c3be2278ee18fac75bc6243a47e6f98"
+    },
+    {
+      "path": "message_definitions/v1.0/all.xml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/message_definitions/v1.0/all.xml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "1c22ea18bbaaac3a48c240033b2dd4814f3ea434"
+    },
+    {
+      "path": "message_definitions/v1.0/ardupilotmega.xml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/message_definitions/v1.0/ardupilotmega.xml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "85ed066f7ec023c3b1d78e34c910602475ab7e0d"
+    },
+    {
+      "path": "message_definitions/v1.0/common.xml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/message_definitions/v1.0/common.xml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "3eb44e6bfe1eeb82e836f09a3af475d0dcf135e0"
+    },
+    {
+      "path": "message_definitions/v1.0/csAirLink.xml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/message_definitions/v1.0/csAirLink.xml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "2f6c7da7d8978c451a17cd3a76c66bc6d56e1f79"
+    },
+    {
+      "path": "message_definitions/v1.0/cubepilot.xml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/message_definitions/v1.0/cubepilot.xml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "65b58c8c1865f3aba7b8874f652e27c23a564e89"
+    },
+    {
+      "path": "message_definitions/v1.0/development.xml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/message_definitions/v1.0/development.xml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "c86c158a908429e7f0e33c7e5c6088c5584f1827"
+    },
+    {
+      "path": "message_definitions/v1.0/icarous.xml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/message_definitions/v1.0/icarous.xml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "7dbdb95ebbe60f8b3016c00493ce129635d58014"
+    },
+    {
+      "path": "message_definitions/v1.0/loweheiser.xml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/message_definitions/v1.0/loweheiser.xml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "0dc5b5bb8acd6556588bbc707141a74a62ca7cf7"
+    },
+    {
+      "path": "message_definitions/v1.0/marsh.xml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/message_definitions/v1.0/marsh.xml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "4dffecb026d9080caedf40feafaf1a83583cbcc0"
+    },
+    {
+      "path": "message_definitions/v1.0/matrixpilot.xml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/message_definitions/v1.0/matrixpilot.xml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "0fa3af57453fdce38ebe405682db294901855021"
+    },
+    {
+      "path": "message_definitions/v1.0/minimal.xml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/message_definitions/v1.0/minimal.xml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "1b1e1a07717459e95a09c21a791fbbb51e453676"
+    },
+    {
+      "path": "message_definitions/v1.0/paparazzi.xml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/message_definitions/v1.0/paparazzi.xml",
+      "mode": "100755",
+      "type": "blob",
+      "git_object": "45c9ec5542f968363e46af249801026106fc9dcf"
+    },
+    {
+      "path": "message_definitions/v1.0/python_array_test.xml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/message_definitions/v1.0/python_array_test.xml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "7e4b72e146792f03b04a574463322f976c761397"
+    },
+    {
+      "path": "message_definitions/v1.0/standard.xml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/message_definitions/v1.0/standard.xml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "c9ba5f25c279309115eb5e725cc231ce5358fe59"
+    },
+    {
+      "path": "message_definitions/v1.0/storm32.xml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/message_definitions/v1.0/storm32.xml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "16c4611c2f9ea6514d70d56e02ff9496617592ec"
+    },
+    {
+      "path": "message_definitions/v1.0/test.xml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/message_definitions/v1.0/test.xml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "c680207462ddf5673f3d789bdc10fc0fa3684857"
+    },
+    {
+      "path": "message_definitions/v1.0/uAvionix.xml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/message_definitions/v1.0/uAvionix.xml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "63a33e37ceac076b858eb9d1d04b853587089ddc"
+    },
+    {
+      "path": "message_definitions/v1.0/ualberta.xml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/message_definitions/v1.0/ualberta.xml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "5c674c5452cb04a03dae851b58b87d9676e9d644"
+    },
+    {
+      "path": "pymavlink",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/pymavlink",
+      "mode": "160000",
+      "type": "commit",
+      "git_object": "fcaa2c7d25e3169dc66155929c338487941555e9"
+    },
+    {
+      "path": "ruff.toml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/ruff.toml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "7ac5c75dd0632650fcf3501316ba79089dfdb5c8"
+    },
+    {
+      "path": "scripts/format_xml.sh",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/scripts/format_xml.sh",
+      "mode": "100755",
+      "type": "blob",
+      "git_object": "4213c7b6226ec2a48f5300fb0f663577b8ed8254"
+    },
+    {
+      "path": "scripts/test.sh",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/scripts/test.sh",
+      "mode": "100755",
+      "type": "blob",
+      "git_object": "212c215325ed6c433e7ae37ad1469996a7288e9f"
+    },
+    {
+      "path": "scripts/update_c_library.sh",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/scripts/update_c_library.sh",
+      "mode": "100755",
+      "type": "blob",
+      "git_object": "5f940efde425b8a3e9ba1b0685b94bd678e17c83"
+    },
+    {
+      "path": "scripts/update_generated_repos.sh",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/scripts/update_generated_repos.sh",
+      "mode": "100755",
+      "type": "blob",
+      "git_object": "1356e635ec20f09c73cc11168a7f87c93fdbe015"
+    },
+    {
+      "path": "scripts/xml_consistency_check.py",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/modules/mavlink/mavlink/scripts/xml_consistency_check.py",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "0ccc88126f0558bd1ff0ac530f7ac96c1a2c1721"
+    }
+  ]
+}

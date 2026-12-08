@@ -1,0 +1,83 @@
+G2_CJ_Plant_Export 独立 runner 接口审查
+
+范围与状态
+源码目录：/home/aeroarx/lyh/CJ_G2_Results/linux_validation/packaged_code
+本报告依据交付的 ERT C/H 源码静态检查；不代表 MATLAB 对照、运行数值或闭环验收已经通过。生成头声明 model version 1.2、R2025b、ERT、Intel x86-64 Linux 64，Validation result: Not run（G2_CJ_Plant_Export_types.h:4-13）。
+
+1. 可直接调用的 C 接口和数据结构
+入口：
+  void G2_CJ_Plant_Export_initialize(void)
+  void G2_CJ_Plant_Export_step(void)
+  void G2_CJ_Plant_Export_terminate(void)
+输入全局：ExtU_G2_CJ_Plant_Export_T G2_CJ_Plant_Export_U
+输出全局：ExtY_G2_CJ_Plant_Export_T G2_CJ_Plant_Export_Y
+模型对象：RT_MODEL_G2_CJ_Plant_Export_T *const G2_CJ_Plant_Export_M
+状态全局：G2_CJ_Plant_Export_B、_X、_XDis、_DW
+常量：const G2_CJ_Plant_Export_ConstB、const G2_CJ_Plant_Export_ConstP
+证据：G2_CJ_Plant_Export.h:643-737；G2_CJ_Plant_Export.c:29-50。
+
+real_T 为 double（rtwtypes.h:62）。
+输入为 pwm1、pwm2、pwm3、pwm4 四个 double，加 terrain[15]；输入结构字段并不叫 motor1 等。没有 wind、voltage、mass、init_state 根输入。
+输出为 state(slBus1)、atmosphere(slBus2)、force_moment(slBus3)、rpm(slBus4)。
+state 含完整速度/导数、角速度/导数、位置、姿态、q[4]、DCM_n2b[9]、Accb_mps2[3]、PosGPS_vec[3]、gravity_vec[3] 等；atmosphere 为 K、m/s、Pa、kg/m3；force_moment 为 F_b_N[3]/M_b_Nm[3]；rpm 为 RPM1...RPM4。
+证据：G2_CJ_Plant_Export_types.h:22-99。
+结构内部布局不应直接作为 UDP 线格式；runner 应显式序列化。缺少版本/错误查询/实例创建封装，现有 C 接口可由独立 wrapper 包装。
+
+2. 四路输入与模型电机
+pwm1/2/3/4 分别进入对应四套电机动态和启动逻辑，未发现 CS_CJ 二次混控。
+证据：G2_CJ_Plant_Export.c:2425-2427、2585-2587、2724-2726、2857-2859；
+电机静态图与电压修正也分别使用 pwm1...4：4065-4075、4199-4209、4334-4344、4469-4479。
+输出 RPM1...4 分别保存四路启动包络结果：3837-3844。
+动力学中的位置常量与 CJ Init_Geom/DCM 转换相符：2445-2479、3377-3384、3442-3449、3479-3494。
+CJ Prop1 前右、Prop2 后右、Prop3 后左、Prop4 前左。
+保持当前 rocket PX4 Motor 编号、PWM_MAIN_FUNC1...4=101...104 时：
+  CJ pwm1=PX4 controls[0]
+  CJ pwm2=PX4 controls[3]
+  CJ pwm3=PX4 controls[1]
+  CJ pwm4=PX4 controls[2]
+Prop1/3 局部反扭矩取负的生成链在3400、3512附近；最终 body 力矩仍必须用新产物单通道运行核验符号。
+未做电机性能测试。
+
+3. terrain[15] 的实际含义
+生成源码只读取 terrain[0] 一处（c:2100）：
+  z = 导航系 down 位置 - terrain[0]
+z>=0 时启用接地弹簧/阻尼；z<0 为地面上方（c:2100-2147）。
+因此 terrain[0] 是同一局部导航系中的地表 down 坐标，单位米，不是 MSL 海拔，也不是 ENU 正向高度。
+terrain[1]...terrain[14] 在当前生成代码中没有读取，应作为保留字段置零；不能声称支持坡面、接触法线或十五项完整碰撞参数。
+接地支持包含平面速度阻尼、姿态恢复力矩；不能把接地输出变化当成单电机力矩符号测试结果。
+
+4. 参数和初始状态
+模型参数被常量化或内联。质量5.0kg见c:1815、3018附近；惯量常量见data.c:26-28及ConstP；初始位置/速度/角速度为零、初始姿态单位四元数见data.c:19-32；外部风为零见c:3789-3791；GPS原点与50m高度偏置内联于c:1673-1723。
+没有可供运行时随意改质量、风、电压、初值的参数对象；不能在runner配置中宣称支持这些可调项。
+模型并非可重入：可变状态均为全局，模型对象为文件static。当前适用一机一runner进程；同进程共享同一装载实例不能形成独立多机。
+
+5. initialize/terminate 与 reset 边界
+initialize 设置求解器指针、步长0.001、firstInitCond、延迟buffer索引/指针、连续状态初值、部分Merge和landFlag（c:5025-5391）。
+initialize 没有对完整模型对象/B/DW/U/Y做memset，也没有重置clockTick0/clockTick1/TaskCounters/tArray/errorStatus/stopRequestedFlag；四个cold-start initialized_not_empty 等persistent字段也没有清零。
+terminate 是空函数（c:5395-5397）。
+因此 initialize 在全新进程的静态零初始化前提下可用；terminate→initialize 不构成可证明的完整reset。
+runner reset建议使用新进程。若实现wrapper级内存复位，必须完整重置状态并重新建立所有指针、验证与新进程轨迹一致；不得只复制DW快照（DW包含指向自身buffer的PWORK指针）。
+initialize 没有计算根输出，fresh init 后 Y 仍是静态零值，q=[0,0,0,0]并非有效初始姿态。bootstrap不能把该Y当作合法t=0观测。
+模型errorStatus虽可读，但模型计算内没有主动设置非有限状态错误；runner需自行检查有限性、范围与调用并发。
+
+6. 连续输出时序
+ODE4有21个连续状态，base step=0.001（h:671-672，c:5072）。
+外层major step执行输出/离散更新后，在c:4934调用ODE4。ODE4于694、703、713递归调用step进行minor输出计算，在719-720才完成最终RK4加权连续状态；之后没有重新计算根输出。
+state、force_moment、atmosphere输出赋值在c:3698-3836，minor调用也会执行；因此外层step返回时，Y.state等可能对应最后RK stage临时状态x(t)+h*f2，而X已是修正后的RK4端点。不能把返回Y和修正后的X视为严格同一状态快照。
+RPM输出只在major且TID2==0更新（c:2417-2418、3837-3844）；TID2周期10个base step，即0.01s（c:644-652）。base1ms不意味着RPM也每1ms刷新。
+该时序是交付源码中的实际机制，连续输出警告不能仅以代码生成成功关闭。
+生产wrapper必须冻结输出采样语义，并通过X/Y与MATLAB对照验证。不得调用第二次major step仅为刷新输出，否则会额外推进1ms并更新delay与离散状态。若采用minor-only输出评估或其他输出适配，须作为独立wrapper方案验证其不更新历史/积分状态，不能直接当作现有已支持API。
+
+7. 16个TransportDelay固定buffer机制
+四电机各四条delay，DW中每条RWORK[6145]（h:134-149），其中首项保存初始时间，随后由PWORK指向3072个值+3072个时间。buffer容量在initialize设为3072（c:5121-5164及其余相同块）。
+delay为约0.018s与0.35s（c:3943-4001及其他三机分支）。
+16条buffer仅在外层major更新区4482-4931每1ms写一次，minor不会追加历史；head循环推进，撞tail时tail循环推进，始终固定容量，不malloc/realloc。
+rt_TDelayInterpolate读取时根据缓存时间线性插值（c:171起）；查询早于最老样本时会使用最老两点外推（208-235），不会主动errorStatus报buffer不足。
+容量不是“仿真只能跑3.072秒”；它保存约3.071秒的滚动历史。当前最长delay0.35s小于历史跨度，静态检查不显示因3072容量必然不足，但需要覆盖多次环形回绕、启动/停转边沿和MATLAB一致性的运行验证。
+
+8. 独立runner边界与待验证项
+代码依赖emmintrin/SSE2（c:20）、libm和交付的非有限数辅助源，符合头声明x86-64 Linux；不适用于直接声明为可移植ARM产物。
+ert_main.c是示例循环，不是UDP runner；其循环没有墙钟或协议调度，不能直接拿来当受控步进服务。
+当前源码支持全新进程中的固定参数、固定步长、单实例C调用；其可编译与运行结果以单独验证为准。
+阻断严格端点传感器闭环验收的主要未闭合项是：输出时序一致性、首帧有效输出与bootstrap、reset生命周期、四路力矩运行符号、传感器比力/坐标转换、延迟环形buffer回绕一致性。
+数值容差需依据MATLAB固定输入参考数据和应用指标冻结；本报告不虚构误差阈值。

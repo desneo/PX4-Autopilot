@@ -1,0 +1,1367 @@
+{
+  "root": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz",
+  "branch": "",
+  "head": "b6127f4ec20de867e215fb5f78ae88b80f371909",
+  "tree": "2659339333bff65aa93182c1e582260c5563d156",
+  "tracked_count": 194,
+  "files": [
+    {
+      "path": ".github/workflows/auto-update.yml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/.github/workflows/auto-update.yml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "8acdd1616e8e3581cb5bc23c6ea6c45f070237da"
+    },
+    {
+      "path": ".github/workflows/model-download.yml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/.github/workflows/model-download.yml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "87aba0ee97146bac247fd7fdbeacd2cbdd47f77e"
+    },
+    {
+      "path": ".github/workflows/sdf_parser.yml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/.github/workflows/sdf_parser.yml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "27c40a9d99933df3f00760470ad89f5d38d7e3b6"
+    },
+    {
+      "path": ".gitignore",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/.gitignore",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "a75b99e46dd812d369b0f7fc301fde6da5ebf2c5"
+    },
+    {
+      "path": "LICENSE",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/LICENSE",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "31cdce6559fe0028ae86a703171f797bcf8d72ca"
+    },
+    {
+      "path": "README.md",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "6528bc6cbe105d5cee1ea4b74f9626361ed5bbf2"
+    },
+    {
+      "path": "fuel_upload.sh",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/fuel_upload.sh",
+      "mode": "100755",
+      "type": "blob",
+      "git_object": "247f2595cbe719e1656a2b165340ba3e72f120f4"
+    },
+    {
+      "path": "models/LW20/meshes/LW20.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/LW20/meshes/LW20.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "7453b63a19715694868ca8d9f4c0e1cae6943b48"
+    },
+    {
+      "path": "models/LW20/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/LW20/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "139dc8dc6fed719f3315d491e6f3616fb7435a71"
+    },
+    {
+      "path": "models/LW20/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/LW20/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "bcc487b5f8fcdeabe2855c1e33d0a76257a61e1a"
+    },
+    {
+      "path": "models/OakD-Lite/LICENSE",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/OakD-Lite/LICENSE",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "3e6603245349acf75950dfad6a5c3c4136384cb6"
+    },
+    {
+      "path": "models/OakD-Lite/meshes/OakDLite.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/OakD-Lite/meshes/OakDLite.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "c25cf044b93e70fd1e3bc6f05eb55272dd68dfa1"
+    },
+    {
+      "path": "models/OakD-Lite/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/OakD-Lite/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "14a07f1460a681e60e67246d033634c953bcff9c"
+    },
+    {
+      "path": "models/OakD-Lite/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/OakD-Lite/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "15a418c913ed2fd4c58ce01df28e345c7e4884b4"
+    },
+    {
+      "path": "models/OakD-Lite/thumbnails/1.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/OakD-Lite/thumbnails/1.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "2d3c9092bd42eebf4630c94c10151dd39afbc078"
+    },
+    {
+      "path": "models/OakD-Lite/thumbnails/2.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/OakD-Lite/thumbnails/2.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "46e80d7b8a875e5355ae3e78d80da6c7324ec3c0"
+    },
+    {
+      "path": "models/OakD-Lite/thumbnails/3.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/OakD-Lite/thumbnails/3.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "1aa6c3ae0651f342c9d7e1d338d20ce50c4cbb4b"
+    },
+    {
+      "path": "models/OakD-Lite/thumbnails/4.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/OakD-Lite/thumbnails/4.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "f6bf0cafed4fb13f1d25473785b653e28f954f98"
+    },
+    {
+      "path": "models/OakD-Lite/thumbnails/5.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/OakD-Lite/thumbnails/5.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "a1acc6aa60df46d4b061492adf65c0f0beb7586b"
+    },
+    {
+      "path": "models/advanced_plane/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/advanced_plane/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "92b629df7baba56d2261dc38b1d3206c54a64217"
+    },
+    {
+      "path": "models/advanced_plane/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/advanced_plane/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "a722fbad8876e99fdb9fe9e67f6d6390c8e4a823"
+    },
+    {
+      "path": "models/airspeed/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/airspeed/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "0b6e565f299a038c899ab326ef54802d21f5ebda"
+    },
+    {
+      "path": "models/airspeed/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/airspeed/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "4454a5f2728f2d2ec1300ac76552441ffc0b47e6"
+    },
+    {
+      "path": "models/arucotag/arucotag.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/arucotag/arucotag.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "3830003ae024bb0c9c2ec8a3537be9c45589be7c"
+    },
+    {
+      "path": "models/arucotag/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/arucotag/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "9066cbbd1c707b9de5aeeeb2158e0af3578bb51f"
+    },
+    {
+      "path": "models/arucotag/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/arucotag/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "7698c63a66e345c8aa6dbcb78cec0fe8038420e6"
+    },
+    {
+      "path": "models/atmos/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/atmos/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "1c239d3d509d8fb5c62459edc11d457a55663b0b"
+    },
+    {
+      "path": "models/gimbal/meshes/cgo3_camera_remeshed_v1.stl",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/gimbal/meshes/cgo3_camera_remeshed_v1.stl",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "d5f6f5861cd2f99ddce619f73da8d42dd48cafe3"
+    },
+    {
+      "path": "models/gimbal/meshes/cgo3_horizontal_arm_remeshed_v1.stl",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/gimbal/meshes/cgo3_horizontal_arm_remeshed_v1.stl",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "fb9e76c07cd9f5099602e83294c2bf012957ff68"
+    },
+    {
+      "path": "models/gimbal/meshes/cgo3_mount_remeshed_v1.stl",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/gimbal/meshes/cgo3_mount_remeshed_v1.stl",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "ed383a76e91036db6d4815aa74396a3669f1fc7e"
+    },
+    {
+      "path": "models/gimbal/meshes/cgo3_vertical_arm_remeshed_v1.stl",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/gimbal/meshes/cgo3_vertical_arm_remeshed_v1.stl",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "438b87d4e9cfe6f158de11acad8add478795d73b"
+    },
+    {
+      "path": "models/gimbal/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/gimbal/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "ef6f19b459860f017699c15b391cb9c4ee1b02cd"
+    },
+    {
+      "path": "models/gimbal/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/gimbal/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "90d8fd6e0923be1ac990c3c6e239ce8f531c1d06"
+    },
+    {
+      "path": "models/helipad/helipad.jpg",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/helipad/helipad.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "ec542d336f3a20eae873dd280408d82d2701f6d1"
+    },
+    {
+      "path": "models/helipad/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/helipad/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "f7d74342c450f2f299efd4007089a753425e09e5"
+    },
+    {
+      "path": "models/helipad/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/helipad/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "b4ca8928a6fc508be5ef19743547cd6ef7b9e947"
+    },
+    {
+      "path": "models/lawnmower/meshes/wheel_link.STL",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/lawnmower/meshes/wheel_link.STL",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "af0acf57eddc63e18beb80a8805a1b925ab02c25"
+    },
+    {
+      "path": "models/lawnmower/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/lawnmower/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "992511dc1b34ee6bc738316ed55419c5111a7aa1"
+    },
+    {
+      "path": "models/lawnmower/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/lawnmower/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "3fb7f6cc45a65a450cde6ede87f7242585a78b21"
+    },
+    {
+      "path": "models/lidar_2d_v2/meshes/lidar_2d_v2.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/lidar_2d_v2/meshes/lidar_2d_v2.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "8456a7aebd8846b208237ade93304584860b76ea"
+    },
+    {
+      "path": "models/lidar_2d_v2/meshes/lidar_2d_v2.jpg",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/lidar_2d_v2/meshes/lidar_2d_v2.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "a9cf732364c909e1e86e705fbc6822a639c0b7eb"
+    },
+    {
+      "path": "models/lidar_2d_v2/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/lidar_2d_v2/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "c3a4b4a5741c9571edad92518c7584a2a9c33732"
+    },
+    {
+      "path": "models/lidar_2d_v2/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/lidar_2d_v2/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "25d5abd546e2f387d6eff99cda784c4bf455752a"
+    },
+    {
+      "path": "models/lidar_2d_v2/thumbnails/1.jpg",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/lidar_2d_v2/thumbnails/1.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "f022a98dc02bf9bd229143d006533577cb66598a"
+    },
+    {
+      "path": "models/lidar_2d_v2/thumbnails/2.jpg",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/lidar_2d_v2/thumbnails/2.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "8a543213d9330176e9fb82b9285413404cc47264"
+    },
+    {
+      "path": "models/lidar_2d_v2/thumbnails/3.jpg",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/lidar_2d_v2/thumbnails/3.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "a3bde117ea4d867f1ff6371400bbb0affbc3f199"
+    },
+    {
+      "path": "models/lidar_2d_v2/thumbnails/4.jpg",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/lidar_2d_v2/thumbnails/4.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "b508b546ea99f94065cc3c67000e7605e19d0e67"
+    },
+    {
+      "path": "models/lidar_2d_v2/thumbnails/5.jpg",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/lidar_2d_v2/thumbnails/5.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "2ed646845e2a2187ce4a977075bcad447fce92f3"
+    },
+    {
+      "path": "models/mono_cam/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/mono_cam/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "8dc965f0a7a36afb0e663e1bf04f0243c9494240"
+    },
+    {
+      "path": "models/mono_cam/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/mono_cam/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "b86deec62699b8a0dcb7cdbe5b92f2bf7c26223f"
+    },
+    {
+      "path": "models/moving_platform/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/moving_platform/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "052b4a10c17400d1691a7914af4cb6c467f90115"
+    },
+    {
+      "path": "models/moving_platform/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/moving_platform/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "1e66fb201ee54b115a0c7beb911f63bfad94f7e7"
+    },
+    {
+      "path": "models/omnicopter/meshes/iris_prop_ccw.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/omnicopter/meshes/iris_prop_ccw.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "eb6fe937f9711845f0eace482cacfc955a3e0048"
+    },
+    {
+      "path": "models/omnicopter/meshes/iris_prop_cw.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/omnicopter/meshes/iris_prop_cw.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "f939111fdb1820b8bea4276f5c736d5ee5166530"
+    },
+    {
+      "path": "models/omnicopter/meshes/omnicopter.stl",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/omnicopter/meshes/omnicopter.stl",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "1e27af17497d67ebe520dd87d8c167a0e552e2fc"
+    },
+    {
+      "path": "models/omnicopter/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/omnicopter/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "a090295062ecb311c8bbab9ed953f1d9a0a2e168"
+    },
+    {
+      "path": "models/omnicopter/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/omnicopter/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "a37927a20a44c5f27253818f59eb366dfab859ac"
+    },
+    {
+      "path": "models/omnicopter/thumbnails/omnicopter.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/omnicopter/thumbnails/omnicopter.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "be4d12fe2a36e6f5be5e7ffbf62c8392669eb0cf"
+    },
+    {
+      "path": "models/optical_flow/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/optical_flow/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "304e86687c176fef57ef5a783a6bc268fb3348e5"
+    },
+    {
+      "path": "models/optical_flow/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/optical_flow/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "7179cc59ff80e32ec85360fc8342ec539359ab61"
+    },
+    {
+      "path": "models/px4vision/meshes/body.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/px4vision/meshes/body.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "1a53d6a374daa1e7f2594586991dd2030715a170"
+    },
+    {
+      "path": "models/px4vision/meshes/iris_prop_ccw.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/px4vision/meshes/iris_prop_ccw.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "eb6fe937f9711845f0eace482cacfc955a3e0048"
+    },
+    {
+      "path": "models/px4vision/meshes/iris_prop_cw.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/px4vision/meshes/iris_prop_cw.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "f939111fdb1820b8bea4276f5c736d5ee5166530"
+    },
+    {
+      "path": "models/px4vision/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/px4vision/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "82f9eac095ffc4c5123bc8df096d7d91950dfbd9"
+    },
+    {
+      "path": "models/px4vision/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/px4vision/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "45228f193f98d3cd3f7f6bdac59dff409ebe1b6b"
+    },
+    {
+      "path": "models/px4vision/thumbnails/px4_vision_front.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/px4vision/thumbnails/px4_vision_front.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "8440d32c4b07362286c609d74518103a8fd8c5e2"
+    },
+    {
+      "path": "models/px4vision/thumbnails/px4_vision_top.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/px4vision/thumbnails/px4_vision_top.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "949b19eedf23ac19e3d1c6df75115091cedc89d3"
+    },
+    {
+      "path": "models/px4vision/thumbnails/px4vision_diagonal.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/px4vision/thumbnails/px4vision_diagonal.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "e1b0e9800d2a4b5a71d0379a819e92a2fd1fcdf5"
+    },
+    {
+      "path": "models/quadtailsitter/meshes/body.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/quadtailsitter/meshes/body.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "0a39a6de297db07ebadf1cfddd8008fe816be4ac"
+    },
+    {
+      "path": "models/quadtailsitter/meshes/iris_prop_ccw.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/quadtailsitter/meshes/iris_prop_ccw.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "eb6fe937f9711845f0eace482cacfc955a3e0048"
+    },
+    {
+      "path": "models/quadtailsitter/meshes/iris_prop_cw.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/quadtailsitter/meshes/iris_prop_cw.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "f939111fdb1820b8bea4276f5c736d5ee5166530"
+    },
+    {
+      "path": "models/quadtailsitter/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/quadtailsitter/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "4f9e1cfd160fc0622cc38f5b57a66d19bd50cc93"
+    },
+    {
+      "path": "models/quadtailsitter/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/quadtailsitter/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "fdc98b2724077008f1a75ac48bdc5051af59e2ba"
+    },
+    {
+      "path": "models/r1_rover/meshes/antenna_link.STL",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/r1_rover/meshes/antenna_link.STL",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "52b64139e803748984dc1507b6169b6fb77cbd8c"
+    },
+    {
+      "path": "models/r1_rover/meshes/battery_link.STL",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/r1_rover/meshes/battery_link.STL",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "7630a50b9466bba85c743daa1d5b1e0318210d17"
+    },
+    {
+      "path": "models/r1_rover/meshes/chassis_link.STL",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/r1_rover/meshes/chassis_link.STL",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "01cba27aee238801f77148307e877c153c5f44d1"
+    },
+    {
+      "path": "models/r1_rover/meshes/housing_link.STL",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/r1_rover/meshes/housing_link.STL",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "953ccbe2c56bb311b5b12c54422a910841bcabe0"
+    },
+    {
+      "path": "models/r1_rover/meshes/top_link.STL",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/r1_rover/meshes/top_link.STL",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "d551d78fcbf3cc9db34e4d4df480f97be94f9600"
+    },
+    {
+      "path": "models/r1_rover/meshes/wheel_link.STL",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/r1_rover/meshes/wheel_link.STL",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "af0acf57eddc63e18beb80a8805a1b925ab02c25"
+    },
+    {
+      "path": "models/r1_rover/meshes/wheel_link_simple.STL",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/r1_rover/meshes/wheel_link_simple.STL",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "367796e537cf082bd29bd88fa2d40024477f3f8a"
+    },
+    {
+      "path": "models/r1_rover/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/r1_rover/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "b24d67cd740796f201662751611f8fcd4722f397"
+    },
+    {
+      "path": "models/r1_rover/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/r1_rover/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "af9e1b094eed0e5d982e3dafc2e9f239d314ea24"
+    },
+    {
+      "path": "models/rc_cessna/meshes/body.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rc_cessna/meshes/body.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "606f95644b469f83517ea92b9dfaf7b011201e63"
+    },
+    {
+      "path": "models/rc_cessna/meshes/elevators.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rc_cessna/meshes/elevators.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "3970f92d058df5a694034f1c02d699f03a6516c7"
+    },
+    {
+      "path": "models/rc_cessna/meshes/iris_prop_ccw.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rc_cessna/meshes/iris_prop_ccw.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "eb6fe937f9711845f0eace482cacfc955a3e0048"
+    },
+    {
+      "path": "models/rc_cessna/meshes/iris_prop_cw.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rc_cessna/meshes/iris_prop_cw.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "f939111fdb1820b8bea4276f5c736d5ee5166530"
+    },
+    {
+      "path": "models/rc_cessna/meshes/left_aileron.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rc_cessna/meshes/left_aileron.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "f122be3c5ca5c4f18b3048e46742fa78ce342027"
+    },
+    {
+      "path": "models/rc_cessna/meshes/left_flap.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rc_cessna/meshes/left_flap.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "1dcdcda5a5d3fb52dc276f341c76f77544edbc0f"
+    },
+    {
+      "path": "models/rc_cessna/meshes/propeller_ccw.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rc_cessna/meshes/propeller_ccw.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "1f2679e42915e0ea05ca4755bd01432393361b6b"
+    },
+    {
+      "path": "models/rc_cessna/meshes/propeller_cw.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rc_cessna/meshes/propeller_cw.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "04044f34383510bc8c570abc6fd546affc583d8e"
+    },
+    {
+      "path": "models/rc_cessna/meshes/right_aileron.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rc_cessna/meshes/right_aileron.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "be8604365a1828838f6c081f275312b93eb92e3d"
+    },
+    {
+      "path": "models/rc_cessna/meshes/right_flap.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rc_cessna/meshes/right_flap.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "199aaf8f976a6456c9d1931a35d0d66819e81e60"
+    },
+    {
+      "path": "models/rc_cessna/meshes/rudder.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rc_cessna/meshes/rudder.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "76f00eb2fd4a13cea04ebd6354f12081304f0b21"
+    },
+    {
+      "path": "models/rc_cessna/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rc_cessna/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "d41b4c618063d6e419239de32bf7283c52e10eed"
+    },
+    {
+      "path": "models/rc_cessna/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rc_cessna/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "edba03b866e58ab66291dc45378c6c5672cec17b"
+    },
+    {
+      "path": "models/rover_ackermann/meshes/rover_ackermann_base.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rover_ackermann/meshes/rover_ackermann_base.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "828e4594faf8ff8e315b0e13f8a48215566832a2"
+    },
+    {
+      "path": "models/rover_ackermann/meshes/rover_ackermann_wheel.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rover_ackermann/meshes/rover_ackermann_wheel.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "8ab839fde093e8074a841722d0e7811d559f3d3f"
+    },
+    {
+      "path": "models/rover_ackermann/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rover_ackermann/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "5dba73f1449d3532c98ea7a4b5800515fafe2445"
+    },
+    {
+      "path": "models/rover_ackermann/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rover_ackermann/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "af5346ea0d5e13e77bb44ce1ba1a02ad4c2c6d2c"
+    },
+    {
+      "path": "models/rover_differential/meshes/rover_differential_base.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rover_differential/meshes/rover_differential_base.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "9160157774cbba44bc69d89b977b005e1eecdcbe"
+    },
+    {
+      "path": "models/rover_differential/meshes/rover_differential_wheel.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rover_differential/meshes/rover_differential_wheel.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "8ab839fde093e8074a841722d0e7811d559f3d3f"
+    },
+    {
+      "path": "models/rover_differential/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rover_differential/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "6808d9f011db92676ed80530ac5c04dd7beee34b"
+    },
+    {
+      "path": "models/rover_differential/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rover_differential/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "dba245ed502537178293e1ede3b67d9bb5712a38"
+    },
+    {
+      "path": "models/rover_mecanum/meshes/rover_mec_base.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rover_mecanum/meshes/rover_mec_base.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "828e4594faf8ff8e315b0e13f8a48215566832a2"
+    },
+    {
+      "path": "models/rover_mecanum/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rover_mecanum/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "41467c2e1d35b3608c9383bbc13460778f68d07e"
+    },
+    {
+      "path": "models/rover_mecanum/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/rover_mecanum/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "695bf5d6755ee8fcd4338d220bf32c965eaf38ad"
+    },
+    {
+      "path": "models/spacecraft_2d/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/spacecraft_2d/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "a444f118c2755bd389e7cb7cb6c6b902402df66c"
+    },
+    {
+      "path": "models/standard_vtol/meshes/iris_prop_ccw.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/standard_vtol/meshes/iris_prop_ccw.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "eb6fe937f9711845f0eace482cacfc955a3e0048"
+    },
+    {
+      "path": "models/standard_vtol/meshes/iris_prop_cw.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/standard_vtol/meshes/iris_prop_cw.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "f939111fdb1820b8bea4276f5c736d5ee5166530"
+    },
+    {
+      "path": "models/standard_vtol/meshes/x8_elevon_left.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/standard_vtol/meshes/x8_elevon_left.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "8ba4ff1e06b0e9c3a67fe7f1e335fd08818af492"
+    },
+    {
+      "path": "models/standard_vtol/meshes/x8_elevon_right.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/standard_vtol/meshes/x8_elevon_right.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "8396bea7f1c59f0ee7deed0b9a22a9f587737d35"
+    },
+    {
+      "path": "models/standard_vtol/meshes/x8_wing.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/standard_vtol/meshes/x8_wing.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "1d9f8de47797435fcc1e01fab3170cfa1fb35012"
+    },
+    {
+      "path": "models/standard_vtol/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/standard_vtol/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "c3f018d76c85b4d2928133d1e69c066c249d29e1"
+    },
+    {
+      "path": "models/standard_vtol/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/standard_vtol/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "c3b0bf86532ef4f27e5e27608e88d22ac13e19de"
+    },
+    {
+      "path": "models/tiltrotor/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/tiltrotor/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "e1c7d50ce5ab4bfddb69da5fa2b836ce5a16d930"
+    },
+    {
+      "path": "models/tiltrotor/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/tiltrotor/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "28afcb15d03eaaca4210ff033a0497aa57bd896f"
+    },
+    {
+      "path": "models/uuv_bluerov2_heavy/meshes/BlueROV2heavy.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/uuv_bluerov2_heavy/meshes/BlueROV2heavy.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "064fc8dba638782f594a65a5a36f9b15a9db8afc"
+    },
+    {
+      "path": "models/uuv_bluerov2_heavy/meshes/prop.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/uuv_bluerov2_heavy/meshes/prop.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "93325f6b59d6381d39b31d3bffd74840d1de884e"
+    },
+    {
+      "path": "models/uuv_bluerov2_heavy/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/uuv_bluerov2_heavy/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "908df739f6e88093d0bfbbb346b77b0a79071e96"
+    },
+    {
+      "path": "models/uuv_bluerov2_heavy/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/uuv_bluerov2_heavy/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "b033561872e65e37051c88d6190ee26814f6b1a3"
+    },
+    {
+      "path": "models/x500/LICENSE",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500/LICENSE",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "3e6603245349acf75950dfad6a5c3c4136384cb6"
+    },
+    {
+      "path": "models/x500/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "d927576e36881202e3845846f49d3db834a34427"
+    },
+    {
+      "path": "models/x500/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "f5ca2f36a4d891fc3742d00e12f54b8619a4a2ad"
+    },
+    {
+      "path": "models/x500/thumbnails/1.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500/thumbnails/1.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "0ab16c68cef67e1a9a056c5ed3722e31cd58e3e4"
+    },
+    {
+      "path": "models/x500/thumbnails/2.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500/thumbnails/2.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "07edeb2033a548b6ce4ef8a3ec45770f3b77596c"
+    },
+    {
+      "path": "models/x500/thumbnails/3.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500/thumbnails/3.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "539da06919937ebcd9df3757abbce5290140d95c"
+    },
+    {
+      "path": "models/x500/thumbnails/4.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500/thumbnails/4.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "dc38aa2fc8df04ea892392d49f897e71f1054513"
+    },
+    {
+      "path": "models/x500/thumbnails/5.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500/thumbnails/5.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "9e3401e305cc1058b14834c4fcd3bed09cb674ce"
+    },
+    {
+      "path": "models/x500_base/LICENSE",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_base/LICENSE",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "3e6603245349acf75950dfad6a5c3c4136384cb6"
+    },
+    {
+      "path": "models/x500_base/materials/textures/CF.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_base/materials/textures/CF.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "1b52fe90d84ecb3a9fcdacdf7f0465b2d49e1bca"
+    },
+    {
+      "path": "models/x500_base/materials/textures/nxp.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_base/materials/textures/nxp.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "20cf4ee3f0732ff5da5067c89218b29f1b6f7878"
+    },
+    {
+      "path": "models/x500_base/materials/textures/rd.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_base/materials/textures/rd.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "c8cce08d51b2c57be9fe9ad718e142e088d4c0b2"
+    },
+    {
+      "path": "models/x500_base/meshes/1345_prop_ccw.stl",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_base/meshes/1345_prop_ccw.stl",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "0bc8fd219df5082e91e4196fe405344474eddf75"
+    },
+    {
+      "path": "models/x500_base/meshes/1345_prop_cw.stl",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_base/meshes/1345_prop_cw.stl",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "38bb36c251181e5e5335619b66e8a9420223d2ae"
+    },
+    {
+      "path": "models/x500_base/meshes/5010Base.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_base/meshes/5010Base.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "2410622662cef9e2f4cf001b3617647d4c7eedda"
+    },
+    {
+      "path": "models/x500_base/meshes/5010Bell.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_base/meshes/5010Bell.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "24b41e5a3acb46c9e88467c4c7e56ca0057f1cb6"
+    },
+    {
+      "path": "models/x500_base/meshes/CF.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_base/meshes/CF.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "1b52fe90d84ecb3a9fcdacdf7f0465b2d49e1bca"
+    },
+    {
+      "path": "models/x500_base/meshes/NXP-HGD-CF.dae",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_base/meshes/NXP-HGD-CF.dae",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "92f1ac693ae28f8e5bb5e3c6da4d3fe9880d918e"
+    },
+    {
+      "path": "models/x500_base/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_base/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "37382f6e5466d85f08b2d8347d3c6b40afa59be3"
+    },
+    {
+      "path": "models/x500_base/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_base/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "bdeb665c08a8411c265ff1eb8c15f119b9bf4462"
+    },
+    {
+      "path": "models/x500_base/thumbnails/1.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_base/thumbnails/1.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "0ab16c68cef67e1a9a056c5ed3722e31cd58e3e4"
+    },
+    {
+      "path": "models/x500_base/thumbnails/2.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_base/thumbnails/2.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "07edeb2033a548b6ce4ef8a3ec45770f3b77596c"
+    },
+    {
+      "path": "models/x500_base/thumbnails/3.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_base/thumbnails/3.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "539da06919937ebcd9df3757abbce5290140d95c"
+    },
+    {
+      "path": "models/x500_base/thumbnails/4.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_base/thumbnails/4.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "dc38aa2fc8df04ea892392d49f897e71f1054513"
+    },
+    {
+      "path": "models/x500_base/thumbnails/5.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_base/thumbnails/5.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "9e3401e305cc1058b14834c4fcd3bed09cb674ce"
+    },
+    {
+      "path": "models/x500_depth/LICENSE",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_depth/LICENSE",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "3e6603245349acf75950dfad6a5c3c4136384cb6"
+    },
+    {
+      "path": "models/x500_depth/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_depth/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "891284fec96347ef689cf8ea806947e58645fb9c"
+    },
+    {
+      "path": "models/x500_depth/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_depth/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "ae58503526bc298dfcce476d1dc92dce94808896"
+    },
+    {
+      "path": "models/x500_depth/thumbnails/1.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_depth/thumbnails/1.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "0a7a688b43dd18cca07ac0b59c76a60d41c9f803"
+    },
+    {
+      "path": "models/x500_depth/thumbnails/2.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_depth/thumbnails/2.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "8876cee7534eb8681f6292d0d3a56202ed1146f5"
+    },
+    {
+      "path": "models/x500_depth/thumbnails/3.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_depth/thumbnails/3.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "10710ee1979951b8a2bafb46b2c57458331600b1"
+    },
+    {
+      "path": "models/x500_depth/thumbnails/4.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_depth/thumbnails/4.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "ee39ae279c559a0b4f52ff84e06e23276492b607"
+    },
+    {
+      "path": "models/x500_depth/thumbnails/5.png",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_depth/thumbnails/5.png",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "e4f62327d36c3912b6213454b78b5703d4b06038"
+    },
+    {
+      "path": "models/x500_flow/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_flow/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "164fd23b606756c73c30cdd2f52991cf2975df2b"
+    },
+    {
+      "path": "models/x500_flow/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_flow/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "ac3edbbae35813353172e4df746df8b02f4834ac"
+    },
+    {
+      "path": "models/x500_gimbal/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_gimbal/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "b3b0e0bf247a4d04ef004e1dbbe7826d817df066"
+    },
+    {
+      "path": "models/x500_gimbal/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_gimbal/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "7353b6a6fe6396ef05cc4e5a56fea37a564fc73c"
+    },
+    {
+      "path": "models/x500_lidar_2d/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_lidar_2d/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "9f3c71a73ae1077404ec6e5916ba991af45282b9"
+    },
+    {
+      "path": "models/x500_lidar_2d/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_lidar_2d/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "3805d612a06ed9333758715618f2021fd7cb8d90"
+    },
+    {
+      "path": "models/x500_lidar_down/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_lidar_down/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "e8ae81bc7fcc6f42f97f2eba07083f0e17e74fe6"
+    },
+    {
+      "path": "models/x500_lidar_down/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_lidar_down/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "8ed7c4ffeb9039e10fdefa53043c30c65b314850"
+    },
+    {
+      "path": "models/x500_lidar_front/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_lidar_front/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "edf06eb75abcb682fa414d16252f5f0754a1d202"
+    },
+    {
+      "path": "models/x500_lidar_front/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_lidar_front/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "c2f1ebdc73e0344a7667ccae31bbaf19dd6d5417"
+    },
+    {
+      "path": "models/x500_mono_cam/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_mono_cam/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "2c3d0edd423faaeb53fe00c16df7ecd2a2087d8e"
+    },
+    {
+      "path": "models/x500_mono_cam/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_mono_cam/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "888714d7a218bed58e009c58b449d1d3c0a27223"
+    },
+    {
+      "path": "models/x500_mono_cam_down/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_mono_cam_down/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "24bce97328c7592bbc87f9d589b2c530d0e9314f"
+    },
+    {
+      "path": "models/x500_mono_cam_down/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_mono_cam_down/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "b5b69e7d8cef287687bca6e06621fbd62dd011a0"
+    },
+    {
+      "path": "models/x500_vision/model.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_vision/model.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "d68e90f4b2340a174d4039cb8311046e08e533a5"
+    },
+    {
+      "path": "models/x500_vision/model.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/models/x500_vision/model.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "0b58f29265e4bb66a28679e31a609cb2d457817b"
+    },
+    {
+      "path": "sdf_parsing/CMakeLists.txt",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/sdf_parsing/CMakeLists.txt",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "b5126c0ea68a7dafe8b1b3c123b93e5dc9fffde7"
+    },
+    {
+      "path": "sdf_parsing/check_sdf.cc",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/sdf_parsing/check_sdf.cc",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "d6d3e5a026380d617b7769e6a16a56664a19d06c"
+    },
+    {
+      "path": "server.config",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/server.config",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "0001356a3a813ae5b34f0738cec5c69e3f20e8dd"
+    },
+    {
+      "path": "simulation-gazebo",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/simulation-gazebo",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "e1f89546d5cdd606ae3cf271242e629649ce43d7"
+    },
+    {
+      "path": "tests/test_model.py",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/tests/test_model.py",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "2a17ad28994daace0baff2bf7417af021546c3ee"
+    },
+    {
+      "path": "tools/avl_automation/README.md",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/tools/avl_automation/README.md",
+      "mode": "100755",
+      "type": "blob",
+      "git_object": "472cee03b661dc52f8c1b9e98d85b7bcf23b2bcb"
+    },
+    {
+      "path": "tools/avl_automation/avl_out_parse.py",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/tools/avl_automation/avl_out_parse.py",
+      "mode": "100755",
+      "type": "blob",
+      "git_object": "ecc38e0bd031549e9f0de498800924300ddf20cf"
+    },
+    {
+      "path": "tools/avl_automation/avl_steps.txt",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/tools/avl_automation/avl_steps.txt",
+      "mode": "100755",
+      "type": "blob",
+      "git_object": "48c20a52c1c62111e095d5557cced7c67ef96c6c"
+    },
+    {
+      "path": "tools/avl_automation/input.yml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/tools/avl_automation/input.yml",
+      "mode": "100755",
+      "type": "blob",
+      "git_object": "3231757b098b5fa64f3116588ee7e4f9a9bb8c8b"
+    },
+    {
+      "path": "tools/avl_automation/input_avl.py",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/tools/avl_automation/input_avl.py",
+      "mode": "100755",
+      "type": "blob",
+      "git_object": "1a260efe886791f683d46b4b4f5382157fa85e0b"
+    },
+    {
+      "path": "tools/avl_automation/process.sh",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/tools/avl_automation/process.sh",
+      "mode": "100755",
+      "type": "blob",
+      "git_object": "fb8e8a19fb3d53eeee7007cc581092d76bd0d5e1"
+    },
+    {
+      "path": "tools/avl_automation/templates/advanced_lift_drag_template.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/tools/avl_automation/templates/advanced_lift_drag_template.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "d024658bdb98af3261b13e34488d51508b56fb19"
+    },
+    {
+      "path": "tools/avl_automation/templates/control_surface.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/tools/avl_automation/templates/control_surface.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "79d5b38e974c09b1d29b5946588b5febd320745f"
+    },
+    {
+      "path": "worlds/aruco.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/worlds/aruco.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "e1757f3feaeaea39813394cc6dd2722ad5a6097c"
+    },
+    {
+      "path": "worlds/baylands.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/worlds/baylands.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "a5a0674989051264499a0e51fbc97d6885a87712"
+    },
+    {
+      "path": "worlds/default.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/worlds/default.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "584b51f228e7be9582b54c41dfe9da5ced941ec5"
+    },
+    {
+      "path": "worlds/forest.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/worlds/forest.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "577e1bb329c47d87558db32355ed4f27ae18dbac"
+    },
+    {
+      "path": "worlds/frictionless.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/worlds/frictionless.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "bbb4ea47d7c64850d5f6738ba8b162ef21690bf6"
+    },
+    {
+      "path": "worlds/kthspacelab.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/worlds/kthspacelab.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "d4f2245b6752f7d58c8402bbe75f35ac865a18b2"
+    },
+    {
+      "path": "worlds/lawn.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/worlds/lawn.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "e6490efc7456255806aeba64ad677e39b7ba7a15"
+    },
+    {
+      "path": "worlds/moving_platform.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/worlds/moving_platform.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "7ea1ae0d44ff7b43545765aaf85f2db636d8df22"
+    },
+    {
+      "path": "worlds/rover.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/worlds/rover.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "214e248f74253f5d3478bba549e48af2a0a9e67c"
+    },
+    {
+      "path": "worlds/underwater.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/worlds/underwater.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "79a2463811240570445a35e9199621a34aba8a95"
+    },
+    {
+      "path": "worlds/walls.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/worlds/walls.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "b84e50a71f64ee078a036093ffcd3238e8f56c03"
+    },
+    {
+      "path": "worlds/windy.sdf",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/gz/worlds/windy.sdf",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "6941981238606fab7e042326b07869783e82fea0"
+    }
+  ]
+}

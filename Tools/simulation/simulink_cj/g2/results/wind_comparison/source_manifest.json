@@ -1,0 +1,42 @@
+{
+  "model_version": "1.5",
+  "handoff_zip_sha256": "e7e9aa427ca68bd5e17c0c9addbd55539d40b2680d775c83f2e1e9e29559cba9",
+  "generated_code_zip_sha256": "b73a5aff080d9af44a6889667c5ff37dec308a3450fde6114c0cc64662e58652",
+  "generated_files_unchanged": true,
+  "source_sha256": {
+    "G2_CJ_Plant_Export.c": "bb7c758598adf411a33e65452abff7d5722b1a190adbd91c21a4c19c4738772e",
+    "G2_CJ_Plant_Export.h": "0fbada97b8e99abae95e968bf66e610ade901fddaeca4bde7a2dc415f72b5c84",
+    "G2_CJ_Plant_Export_data.c": "bf254ea21e8f469206d4b861e23029a7da060679bc2788c5959d8e03434001ca",
+    "G2_CJ_Plant_Export_private.h": "1be14915db71b15efd51ffc7b30bca68a6a55b307414df32d929e00b98dd0fef",
+    "G2_CJ_Plant_Export_types.h": "644e832eae94243c38b69cad7978654d77266d60311a259471e53dc6a43c1c7b",
+    "buildInfo.mat": "d2f37f7af201dd79726d77d72ef25dd3b4d1ae843993adf99ce76e125c105442",
+    "ert_main.c": "9b2d84be08f2f4873c139d15b7d6674af585eb3f071ea8bf95bb626a5129d3c9",
+    "rtGetInf.c": "cfd391e6fb611ca4aa1c49a416b605eaad272a2933f68c4fba90b2aa996171dd",
+    "rtGetInf.h": "e8d673b15df09fe2e491391d55257038b48f104a74b1ef06a455931c1645d1e0",
+    "rtGetNaN.c": "ad58a3c3915a5f46d6f7fac3fe950a2e0b8434e0368e7d38f3a6fcfe6eca916d",
+    "rtGetNaN.h": "2160fa07da16271c5a0074a0857b5cc87ee465a233f89e51fe5aa64e4dab9808",
+    "rt_assert.h": "9ce6251fb5d5418452a6cc2979ac17b62508d4b10c5f7784e560097c97d94c6a",
+    "rt_defines.h": "d4529e9ee35e09becacda3f2b23420384d3a7429dc60066180f3068bb213140c",
+    "rt_nonfinite.c": "b0f985662e684b4c9527f70aafcc551d612b19ca0be015584c18359b53b4a688",
+    "rt_nonfinite.h": "8cf060f27d4e54c283cd7afd9600850b9203d89bcdac355ff606d4e6a54f7bd4",
+    "rtw_continuous.h": "ad4bc2e39d46a2618a6c238a810d8c1c542e3de592ae307f5275ba77bc0acb94",
+    "rtw_solver.h": "0e7c6251b33a9b0677f9578a8cfdc62cc89db9d5882f4be0f989f513f1a4f793",
+    "rtwtypes.h": "92b4204ac3e84d8e00c7c7ea0006910b455f17264788be99577bb2b73cfcd131"
+  },
+  "input_and_reference_sha256": {
+    "g2_reference_input.csv": "4008fa1b5d13d3df6206ef9f11b5fcffb1579392cd87f1f780415e62c2954f85",
+    "g2_wind_input.csv": "72af06cb421fe03e4eacf1a2cd6b1ee6109c45235cbdc7dc7e01e3ce1daaed2d",
+    "zero_reference_baseline.csv": "b51eed72bf5514c1be3796cb7b93363d1b9a7bf7bd40bda060d1e281c18d7757",
+    "wind_reference_baseline.csv": "515fd2cef4a61b77ca8bd29c53399f4a7b9582bd456d210d533fdfe6f73b80ec",
+    "zero_reference_baseline.mat": "0f710e42eac7a414bf6848d17cfb92a969a577e7a8226e675c814bf2a9d224af",
+    "wind_reference_baseline.mat": "1c28cb79e7494bc8e4b502185d3277f49ed04e66ad2cf9b7ca21f6234d92be99"
+  },
+  "runner_sha256": "eb843da317c0fbec82da2769a8e73081467091143b7918cf63aa5b3fd43366b6",
+  "comparison_script_sha256": "d9df4f56ebc060e6d4ef3cd968670ba4dd01580ea885ad5c155a85d812f45dd7",
+  "library_sha256": "c2bcc473cd4d1d3e44afaacf2b71c60e2f7636250213b9b07c47cc3e784aea76",
+  "compiler": "GCC 13.3.0; CMake Release; -fno-fast-math; -ffp-contract=off; -Wl,-z,defs",
+  "build_command": "cmake -S . -B build_wind -DCMAKE_BUILD_TYPE=Release -DCJ_G2_SPLIT=ON -DCJ_G2_WIND=ON -DCJ_GENERATED_DIR=/home/aeroarx/lyh/CJ_G2_Results/linux_validation/wind_code",
+  "comparison_command": "python3 compare_wind.py",
+  "snapshot_contract": "set motors/terrain/wind -> output -> copy Y/time -> update",
+  "status": "zero,wind,zero_regression passed; Gazebo/PX4 scene integration pending"
+}

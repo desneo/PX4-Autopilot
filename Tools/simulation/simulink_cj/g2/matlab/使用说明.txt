@@ -1,0 +1,52 @@
+CJ 风输入与气动链路接入
+
+范围
+  直接修改并保存当前 G2_CJ_Plant_Export.slx，沿用同一个模型名。
+  根第 6 口 wind_ned[3] 接入运动方程，并进入空气数据、机体和四桨气流计算。
+  不创建单独零风模型，不修改 Model_CJ、library、PX4 或 Gazebo 源码。
+  电机标定、气动系数、内部大气模型、ode4 和 1 ms 步长保持原有实现。
+
+Windows MATLAB 操作
+  将压缩包全部解压到 D:\Project\CJ_G2_Results\wind，覆盖该目录同名脚本。
+  保持已初始化的当前 G2_CJ_Plant_Export 已加载、停止，Fast Restart 为 off。
+  执行：
+
+    addpath('D:\Project\CJ_G2_Results\wind');
+    clear g2_cj_enable_wind g2_cj_export_reference g2_cj_route_wind_airdata
+    handoffZip = g2_cj_enable_wind;
+
+  此处只清除函数缓存，不清空初始化参数，不调用 Init_CJ。
+  函数支持在已经具有 wind_ned 输入的当前模型上继续接通实际气动链路。
+  修改后先更新检查再原位保存，随后生成一次代码并运行两组 Normal 仿真。
+  成功或物理关系检查失败时均打印 CJ_G2_Wind_Handoff.zip 的完整路径。
+  请回传该完整 ZIP；validation_status.ini 会明确标识 passed 或 failed。
+  Windows Normal 检查通过仍不等于 Linux 数值对照通过。
+
+风气流连接
+  EOM 中 Va=Vb-DCM_n2b*wind_ned；WindB_vec 字段实际承载 Va。
+  只将空气数据 From17/18/19 的来源换成 Va 三分量，计算 TAS/alpha/beta。
+  Vehicle Model 使用私有总线副本：将 u_b/v_b/w_b 赋值为 Va，供机体和四桨计算局部气流。
+  根 state 的地速、位置积分、导航速度、IMU 和地面支撑仍使用真实运动状态。
+  私有总线直接使用 Va，不再次减风。
+
+输入
+  四个电机标量、terrain[15]、wind_ned[3]，共六个根端口。
+  CSV 共 23 列：time,motor1..4,terrain1..15,wind_n,wind_e,wind_d。
+  风是 NED 矢量 [北向,东向,向下]，单位 m/s，当前水平风的垂直分量为零。
+  根风口按 1 ms 采样并在积分步内保持。
+  场景风向为 ENU 去向角：0 度向东、90 度向北。
+  Gazebo 到 CJ 的实时环境链路仍待正式集成；当前只验证 CJ 风接口和气动耦合。
+
+用例与产物
+  同一模型，零风和有风两组的电机、地形和时间输入完全相同。
+  有风为 0..0.5 s 向东 3 m/s，0.5..1 s 向北 3 m/s，1..2 s 向北 5 m/s。
+  每组 2 秒、1 ms、2001 点，保存 75 个输出标量。
+  检查 Va 关系、TAS=norm(Va)、有风合力差；不验证电机或气动标定精度。
+  结果目录 wind_reference_日期时间/handoff 保留两组输入、原始 MAT、CSV 和 INI。
+  当前 SLX、Bus、头文件、脚本、唯一源码包在 Normal 仿真前保存。
+  后续数值检查失败会生成标记 failed 的诊断 ZIP，并继续报告原错误。
+  Linux 侧用本次源码完成两组动态库/Simulink 对照和零风回归。
+
+执行条件
+  当前 Linux 环境没有 MATLAB，脚本经过静态审查，运行结果需由 Windows MATLAB 确认。
+  原连接、端口或类型不符合已核实模型时停止，不修改未知模块继续。

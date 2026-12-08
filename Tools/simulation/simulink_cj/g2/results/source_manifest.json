@@ -1,0 +1,30 @@
+{
+  "handoff_sha256": "f3f934b82066b0603850c1f7ba1d507b19ca480feace4825f079d71552c4933d",
+  "generated_files_unchanged": true,
+  "source_sha256": {
+    "G2_CJ_Plant_Export.c": "55857ef97cef4135abf865c46186968292c0684e8f57696d6e27cee1327dc6de",
+    "G2_CJ_Plant_Export.h": "543a5c4db91ea0b38c7fec3b0869f511bca1e4593c9e087b5858d7a0f7cb76d5",
+    "G2_CJ_Plant_Export_data.c": "fed737e2bc65deed637dbd22bcc3b5d23b05d3f7627ffea0d9e94cfb90802b47",
+    "G2_CJ_Plant_Export_private.h": "e7f0efad0298b8fa24355463478c160f8342a2bef0bf651acaefa53f0b6d1a53",
+    "G2_CJ_Plant_Export_types.h": "cf66b7824b6c0c9eaab0035af7cb727c223b2011dfd2b21082690c68b1dcedad",
+    "buildInfo.mat": "e18add98c4670e2b9341bda84a4a910a27a86b24370eabb6df589d57c1daf938",
+    "ert_main.c": "cbe5ed363256a887351b61f6e251c79e78906f738e1857aa366f51fd85f479de",
+    "rtGetInf.c": "53c0dd3afe0c7b7e9e7f992eecb2949b8f297b84861fbcfe4e562bc1cd93a1d8",
+    "rtGetInf.h": "843f6246796097fa31ec0f70b09e83790241a0bf5acc5dfcc9234cf7e41e3686",
+    "rtGetNaN.c": "4ceaaa7788e4fad88686c62cc5670f9fe250cc5fc32b1c986f588361794741f9",
+    "rtGetNaN.h": "38683f563a5af473da062debb0dbb42829c0c23c4ccdd755f0a9f0056fb52fe3",
+    "rt_assert.h": "c4b844519c387aad0dd185b57c679c8311b6cf4c27473927d82c7f4c1b550a10",
+    "rt_defines.h": "c01f4e14c0e7094dcb60b9aa250f9df5cc5fea55f7de8d59ab8b14ce428f28ee",
+    "rt_nonfinite.c": "4c999367465cd007d192a46f40fa9e2335bb316ea1d90859434fe537c9535b43",
+    "rt_nonfinite.h": "4ae45f0ae21337c91d3e44e97e5dc5f353b08b048ed50e7d5fd727a0bb497dd9",
+    "rtw_continuous.h": "ad4bc2e39d46a2618a6c238a810d8c1c542e3de592ae307f5275ba77bc0acb94",
+    "rtw_solver.h": "0e7c6251b33a9b0677f9578a8cfdc62cc89db9d5882f4be0f989f513f1a4f793",
+    "rtwtypes.h": "f17b0553c7539286ce201a440a0679b50e63126f6c6d8fa2758b2d8a883a56d1"
+  },
+  "shared_library_sha256": "d72b7b4be84b6d74f4becc54755826e7a4403c0060b32fc8bc3bf98fcf99f776",
+  "compiler": "GCC 13.3.0",
+  "build": "CMake Release; -fno-fast-math; -ffp-contract=off; -Wl,-z,defs",
+  "sanitizers": "AddressSanitizer+UndefinedBehaviorSanitizer; 10000 steps, time-varying symmetric inputs, no reported errors",
+  "matlab_consistency": "pending",
+  "output_timing": "step-only raw minor-stage outputs; not accepted as final major-step snapshot"
+}

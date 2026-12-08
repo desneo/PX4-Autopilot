@@ -1,0 +1,26 @@
+{
+  "partition": "cj_g3_raw_1ms_1888254",
+  "command": [
+    "gz",
+    "sim",
+    "-s",
+    "-r",
+    "--headless-rendering",
+    "-v",
+    "2",
+    "/home/aeroarx/lyh/CJ_G3_Results/runs/raw_1ms/world.sdf"
+  ],
+  "pid": 1888261,
+  "状态": "完成",
+  "跟踪曾有效": true,
+  "暂停恢复": {
+    "before": 6.282,
+    "after": 6.282,
+    "pause_reply": "data: true\n\n",
+    "resume_reply": "data: true\n\n",
+    "pause_exit": 0,
+    "resume_exit": 0
+  },
+  "末时刻": 20.041,
+  "图像帧数": 608
+}

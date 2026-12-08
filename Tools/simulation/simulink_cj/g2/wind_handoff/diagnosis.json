@@ -1,0 +1,15 @@
+{
+  "input_zip_sha256": "a511cd7c5e2ba2ed071e3ab8ff6a4fced8042ce77a7a0a096ff016db7cc07438",
+  "samples": 2001,
+  "output_scalars": 75,
+  "all_values_finite": true,
+  "relative_velocity_relation_max_error_mps": 0.0,
+  "tas_vs_relative_speed_max_error_mps": 4.9708863170181825,
+  "zero_vs_wind_max_force_difference_N": 0.0,
+  "different_output_columns": [
+    "state.WindB_vec[1]",
+    "state.WindB_vec[2]",
+    "state.WindB_vec[3]"
+  ],
+  "status": "wind reaches relative-velocity diagnostic; actual aerodynamic airdata/velocity branch not coupled; repair not yet executed in MATLAB"
+}

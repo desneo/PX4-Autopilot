@@ -1,0 +1,219 @@
+{
+  "root": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices",
+  "branch": "",
+  "head": "0b9695881bd1e8f830ab4538ab3acc0050019eba",
+  "tree": "f5767d514a856d7ffd7e84572a736ef6b04405bc",
+  "tracked_count": 30,
+  "files": [
+    {
+      "path": ".editorconfig",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/.editorconfig",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "b118e58061cb72af7f3a0d53b9c6b5761cea3640"
+    },
+    {
+      "path": ".github/workflows/linux_debug.yml",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/.github/workflows/linux_debug.yml",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "5313ee8786331ddcf51e6399c33faaa9f8163f9e"
+    },
+    {
+      "path": ".gitignore",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/.gitignore",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "378eac25d311703f3f2cd456d8036da525cd0366"
+    },
+    {
+      "path": "CMakeLists.txt",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/CMakeLists.txt",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "ec078d6822128205427b9176be0e8a410018f8df"
+    },
+    {
+      "path": "LICENSE.md",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/LICENSE.md",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "61840bf0e5c2c9ae5a75af208830e9222069c51f"
+    },
+    {
+      "path": "README.md",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "bf310faffba67601a2aa9ab96ba77fd551ce936d"
+    },
+    {
+      "path": "gps-parser-test.cpp",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/gps-parser-test.cpp",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "878ee4bc91ddff6b2374b7a007cd90faa70a4be0"
+    },
+    {
+      "path": "src/ashtech.cpp",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/src/ashtech.cpp",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "21e60f2f52756e56103e9394aaba6817df019c22"
+    },
+    {
+      "path": "src/ashtech.h",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/src/ashtech.h",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "e73ad8c8d163dd6eae8e2298693ec5d8a9840dac"
+    },
+    {
+      "path": "src/base_station.h",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/src/base_station.h",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "b34e49f5d59c3715a7450dacae372f7fa2b14a97"
+    },
+    {
+      "path": "src/crc.cpp",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/src/crc.cpp",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "ed6200ef3443a2f3d71563058ecd4b52f0b70f16"
+    },
+    {
+      "path": "src/crc.h",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/src/crc.h",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "dacdb0b7e06d119a95f806bb0afde456b09f3e01"
+    },
+    {
+      "path": "src/emlid_reach.cpp",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/src/emlid_reach.cpp",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "0b44e3a5c542182c200e49c917f787aec3a5c951"
+    },
+    {
+      "path": "src/emlid_reach.h",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/src/emlid_reach.h",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "58fcbfd9ab08ac0e0f216373591b795726f549d2"
+    },
+    {
+      "path": "src/femtomes.cpp",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/src/femtomes.cpp",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "ad92d3b295f5b1e8a46a2f06cb2c8914f53f535b"
+    },
+    {
+      "path": "src/femtomes.h",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/src/femtomes.h",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "3d8b39103744353a32abaf563d6a4e967e2ba5fd"
+    },
+    {
+      "path": "src/gps_helper.cpp",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/src/gps_helper.cpp",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "eaa687b2f27cc91f87b58225deaa122d56b21ad7"
+    },
+    {
+      "path": "src/gps_helper.h",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/src/gps_helper.h",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "d9c5afcf0b9c684475863833692af61ba102d2e7"
+    },
+    {
+      "path": "src/mtk.cpp",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/src/mtk.cpp",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "be839c94b97029f22622b676033f79a4b4b7d7d4"
+    },
+    {
+      "path": "src/mtk.h",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/src/mtk.h",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "0e533775487357b8145ac6cc88f52c2b08e50cfe"
+    },
+    {
+      "path": "src/nmea.cpp",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/src/nmea.cpp",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "d75af67a7fab1bae9ce5387c19b7ba9b36389fda"
+    },
+    {
+      "path": "src/nmea.h",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/src/nmea.h",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "d20df31bf01d0b0fc099b7dd98019daa90dd5c4a"
+    },
+    {
+      "path": "src/rtcm.cpp",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/src/rtcm.cpp",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "69e4d400db86e9c6aebe3f55f49b261368a7002d"
+    },
+    {
+      "path": "src/rtcm.h",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/src/rtcm.h",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "86cbc00edaf56b47f318a15c3a2f19c413fe1f52"
+    },
+    {
+      "path": "src/sbf.cpp",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/src/sbf.cpp",
+      "mode": "100755",
+      "type": "blob",
+      "git_object": "2269b48b1d9caa5c6969e4e69b7f13cbf29ab234"
+    },
+    {
+      "path": "src/sbf.h",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/src/sbf.h",
+      "mode": "100755",
+      "type": "blob",
+      "git_object": "e46615ccc2b656fa98ac86a066cb997c4be139b3"
+    },
+    {
+      "path": "src/ubx.cpp",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/src/ubx.cpp",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "887d5d7ff574cf9e2266ce0b6697546feaf98bc6"
+    },
+    {
+      "path": "src/ubx.h",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/src/ubx.h",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "a1634c6bca2e4e46708cd055efa008dd53e34750"
+    },
+    {
+      "path": "src/unicore.cpp",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/src/unicore.cpp",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "81a67c5c9c25ff2034d1ea92d8d6c70aea89bd65"
+    },
+    {
+      "path": "src/unicore.h",
+      "absolute_path": "/home/aeroarx/zsh/PX4-Autopilot/src/drivers/gps/devices/src/unicore.h",
+      "mode": "100644",
+      "type": "blob",
+      "git_object": "4335b64fa156be1689958adc1c14d1f41666e658"
+    }
+  ]
+}

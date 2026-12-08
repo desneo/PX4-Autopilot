@@ -1,0 +1,3 @@
+[ 50%] Building CXX object CMakeFiles/cj-g3-probe.dir/probe.cc.o
+[100%] Linking CXX shared library lib/libcj-g3-probe.so
+[100%] Built target cj-g3-probe

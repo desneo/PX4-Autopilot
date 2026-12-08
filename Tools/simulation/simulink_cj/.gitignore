@@ -1,0 +1,10 @@
+# 各分支的本地构建和新测试输出不作为源码提交。
+_local/
+g2/_local/
+g3/runs/
+g3/build/
+g3/build_gimbal/
+__pycache__/
+*.pyc
+# 原 CJ 的标定图与资料属于来源副本，覆盖 Tools 的通用 PDF 忽略规则。
+!model_source/**/*.pdf
