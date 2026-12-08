@@ -68,7 +68,9 @@ PX4 / CJ / Gazebo 代码范围与分支基线
   g2/packaged_code与split_code为已有比较工具保留的类型/参数基准，不是默认构建源。
   原工程附带RflySim文件仅作参考，不接入运行链路。
   Tools/simulation/simulink_cj/g3/：原始外部运动探针及仓内夹具；当前仍为raw
-    命令方式，尚未实现kinematic base或修复停止速度反馈。
+    命令方式，原始探针不作为运动学基座入口。
+  Tools/simulation/simulink_cj/kinematic/：独立运动学基座实现。完整实现文件
+    见运动学基座文件清单.txt；构建、状态契约、运行和验收见该目录README.txt。
   Tools/simulation/simulink_cj/evidence/：已固化试验报告、原始数据和源快照。
   外部文件导入映射.json逐文件记录来源SHA256、目标、初始复制SHA256或排除原因。
   缓存、旧编译库、锁文件和重复交付ZIP不导入；原件仍保留在原路径。
@@ -81,8 +83,9 @@ PX4 / CJ / Gazebo 代码范围与分支基线
     均为simulink-sim，记录HEAD/tree，允许开发期有未提交改动。
   G2、G3使用各自独立构建目录、输出目录，G3使用独立partition。
   G3吊舱插件在专属build_gimbal构建，不覆盖资产仓controller/build中的库。
-  不替换系统安装的Gazebo、gz-physics或DART库；后端扩展的准确文件及方式
-    要在能力核查后列清，不将尚未确定的改造写成已实现能力。
+  不替换系统安装的Gazebo、gz-physics或DART库；私有后端派生gz-physics的
+    DART实现，只对已登记根FreeJoint启用ACCELERATION，保留子关节动力学。
+    私有源码及开发依赖位于同级cj-sim-deps，版本和SHA由dependencies.ini锁定。
   原分支提交保持不变，但同一个checkout的文件、build、runtime和端口并非
     天然隔离。现有正式start/stop仍为共享规则，不能与主场景并行调用。
   运动学基座验证继续采用独立夹具，不停止或控制正在运行的主场景。
@@ -104,5 +107,6 @@ PX4 / CJ / Gazebo 代码范围与分支基线
 八、当前验证结论
   场景启动分支兼容回归31项通过；分支检查工具11项通过。
   仓内当前生成代码可独立重建.so；两组Normal/Linux对照及零风数值回归均75/75通过。
-  G3最小机械验证仍为部分通过，待解决机体状态权威和停止速度刷新。
-  当前尚未执行运动学基座后端验证、真实PX4 UDP联调或完整主场景飞行回归。
+  运动学基座已有后端、状态桥、driver、独立CJ进程和隔离场景入口。
+  当前验收结果和数据路径见kinematic目录的验收结果.txt。
+  真实PX4 UDP联调、正式启动参数和完整主场景飞行回归尚未执行。

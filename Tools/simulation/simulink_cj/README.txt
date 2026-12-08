@@ -5,7 +5,8 @@ CJ / Simulink 集成目录
   修改、构建和测试前运行：
     python3 -B Tools/simulation/simulink_cj/check_workspace.py
   该检查只核对分支及记录版本，允许开发期有未提交修改。
-  当前目录未实现运动学基座，也未接通 PX4 UDP 闭环。
+  私有 ACCELERATION 运动学基座与独立验证入口已实现，见 kinematic/README.txt。
+  CJ 独立进程可按Gazebo请求逐步调用.so；PX4 UDP飞控闭环尚未接通。
 
 目录及入口
   model_source/：CJ 原工程源码、模型和数据的仓内副本。
@@ -23,6 +24,8 @@ CJ / Simulink 集成目录
   g3/：独立 Gazebo raw 驱动探针、夹具和分析工具。
   g3/fixture/aircraft.sdf、g3/assets/：独立试验使用的装配及网格，
     不依赖正在运行场景或 /tmp 中的生成模型。
+  kinematic/：私有物理后端、状态桥、driver 与独立场景验证。
+    构建、CSV/CJ进程输入、GUI定位及物理边界见kinematic/README.txt。
   evidence/：G3 原始数据、报告、源快照，以及集成验证清单。
   inventory_project.py：重新生成完整仓库、子模块和外部来源清单。
 
@@ -34,7 +37,8 @@ CJ / Simulink 集成目录
   G3 命令及限制见 g3/README.txt。
 
 产物与运行保护
-  g2/build*、g2/_local、g3/build、g3/build_gimbal、g3/runs 仅存放本地新产物。
+  g2/build*、g2/_local、g3/build、g3/build_gimbal、g3/runs、kinematic/_local
+    仅存放本地新产物。
   它们不复用旧 /home/aeroarx/lyh/CJ_G2_Results 或 CJ_G3_Results 的构建目录。
   G3 吊舱插件使用专属构建目录，不覆盖资产仓源目录内的 controller/build。
   既有 evidence 和数值基准不覆盖，新运行使用新名称及独立 partition。
@@ -46,7 +50,7 @@ MATLAB 工作方式
   后续修改以仓内当前导出模型及脚本为交接依据。
   Windows MATLAB 所在的 D:\Project\CJ 不会因 Linux 切分支而自动进入 Git。
   新模型或生成代码必须交回此目录并核对来源后，再用于本分支的构建和测试。
-  此次目录整理未在 Windows 执行 MATLAB，也未重新生成动力学代码。
+  独立运动学基座的合成轨迹与 CSV 回放不需要 MATLAB。
 
 范围和完整文件清单
   scenarios/02_rocket_two_axis_pod/docs/simulink-sim/代码范围.txt

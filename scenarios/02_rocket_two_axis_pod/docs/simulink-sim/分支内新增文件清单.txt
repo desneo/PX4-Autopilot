@@ -83,6 +83,10 @@
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/stats.jsonl
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/telemetry.jsonl
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/g3/raw_4ms/world.sdf
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/kinematic/D75_停稳相机.png
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/kinematic/D75_运动相机.png
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/kinematic/相机帧来源.json
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/kinematic/验收摘要.json
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/evidence/集成验证清单.txt
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/CMakeLists.txt
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g2/cj_g2_adapter.c
@@ -265,6 +269,30 @@
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/probe.cc
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/g3/run_probe.py
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/inventory_project.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/.gitignore
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/CMakeLists.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/README.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/analyze_case.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/backend/CjSimulationFeatures.cc
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/backend/CjSimulationFeatures.hh
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/backend/plugin.cc
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/bridge.cc
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/build.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/cj_playback.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/cj_worker.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/dependencies.ini
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/driver.cc
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/freeze_evidence.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/include/cj_kinematic.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/run_case.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/tests/backend_test.cc
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/tests/driver_test.cc
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/tests/inertia_test.cc
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/tests/test_cj_playback.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/tests/test_cj_worker.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/tests/test_run_case.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/validate.py
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/验收结果.txt
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data plot/1510Prop_J_by_V.pdf
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data plot/1510Prop_RPM_by_V.pdf
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/model_source/CJ data/data plot/1512Prop_J_by_V.pdf
@@ -410,3 +438,4 @@
 /home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/子模块_src__modules__mavlink__mavlink__pymavlink.json
 /home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/子模块_src__modules__uxrce_dds_client__Micro-XRCE-DDS-Client.json
 /home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/工作区.ini
+/home/aeroarx/zsh/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/docs/simulink-sim/运动学基座文件清单.txt
