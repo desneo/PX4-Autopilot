@@ -259,15 +259,22 @@ class UnifiedLauncherTests(unittest.TestCase):
         self.assertFalse(self.calls('cmake'))
         self.assertFalse(self.calls('setsid'))
 
-    def test_offline_rejects_assets_outside_main(self):
-        result = self.run_script(argv=('--offline',),
-                                 env=dict(self.env, FIXTURE_ASSETS_BRANCH='feature/local'))
-        self.assertEqual(result.returncode, 1, result.stdout+result.stderr)
-        self.assertIn('资产仓当前不是 main 分支', result.stderr)
-        git_calls = [row['argv'] for row in self.calls('git')]
-        self.assertTrue(any('branch' in argv for argv in git_calls))
-        self.assertFalse(any('fetch' in argv or 'merge-base' in argv for argv in git_calls))
-        self.assertFalse(self.calls('setsid'))
+    def test_allows_assets_outside_main_without_origin_main_check(self):
+        for extra in ((), ('--offline',)):
+            with self.subTest(extra=extra):
+                (self.root/'started').unlink(missing_ok=True)
+                (self.root/'stopping').unlink(missing_ok=True)
+                (self.root/'calls.jsonl').unlink(missing_ok=True)
+                result = self.run_script(
+                    argv=['--aircraft-model', MODELS[2], '--advertise-host', '192.0.2.56', *extra],
+                    env=dict(self.env, FIXTURE_ASSETS_BRANCH='feature/local',
+                             FIXTURE_FETCH_FAIL='1', FIXTURE_ASSETS_BEHIND='1'),
+                )
+                self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
+                git_calls = [row['argv'] for row in self.calls('git')]
+                self.assertTrue(any('branch' in argv for argv in git_calls))
+                self.assertFalse(any('fetch' in argv or 'merge-base' in argv for argv in git_calls))
+                self.assertTrue(self.calls('setsid'))
 
     def test_help_lists_offline_and_wind_coordinates_without_probing_tools(self):
         result = self.run_script(argv=('--help',))

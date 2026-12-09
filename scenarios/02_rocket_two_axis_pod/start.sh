@@ -262,17 +262,16 @@ if [[ ! -e $ASSETS_ROOT ]]; then
 		echo "ERROR: 资产仓下载失败：${ASSETS_URL}" >&2
 		exit 1
 	}
-elif [[ ! -d $ASSETS_ROOT/.git ]]; then
+elif [[ ! -e $ASSETS_ROOT/.git ]]; then
 	echo "ERROR: 资产路径不是 Git 仓库：${ASSETS_ROOT}" >&2
 	exit 1
 fi
 
-if [[ $(git -C "$ASSETS_ROOT" branch --show-current) != main ]]; then
-	echo "ERROR: 资产仓当前不是 main 分支：${ASSETS_ROOT}" >&2
-	exit 1
-fi
+ASSETS_BRANCH=$(git -C "$ASSETS_ROOT" branch --show-current)
 if ((OFFLINE)); then
 	echo "离线模式：使用本地资产仓，跳过 origin/main 远程版本检查：${ASSETS_ROOT}"
+elif [[ $ASSETS_BRANCH != main ]]; then
+	echo "资产仓当前分支为 ${ASSETS_BRANCH:-detached HEAD}，跳过 origin/main 远程版本检查：${ASSETS_ROOT}"
 else
 	echo "检查资产仓远程 main：${ASSETS_ROOT}"
 	git -C "$ASSETS_ROOT" fetch --quiet origin main || {
