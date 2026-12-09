@@ -43,7 +43,7 @@ class TrackingAcceptanceMathTest(unittest.TestCase):
 
     def test_default_trajectory_has_inside_and_outside_fov_margin(self):
         args = argparse.Namespace(
-            udp_port=8001, forward_m=500.0, cross_m=80.0,
+            tcp_port=8001, forward_m=500.0, cross_m=80.0,
             outside_m=220.0, lost_hold_s=0.8)
         MODULE.validate_args(args)
         half = args.forward_m * math.tan(math.radians(37.0 / 2.0))
@@ -53,11 +53,11 @@ class TrackingAcceptanceMathTest(unittest.TestCase):
     def test_invalid_port_or_reacquire_window_is_rejected(self):
         baseline = dict(forward_m=500.0, cross_m=80.0,
                         outside_m=220.0, lost_hold_s=0.8)
-        with self.assertRaisesRegex(ValueError, "UDP端口"):
-            MODULE.validate_args(argparse.Namespace(udp_port=0, **baseline))
+        with self.assertRaisesRegex(ValueError, "TCP端口"):
+            MODULE.validate_args(argparse.Namespace(tcp_port=0, **baseline))
         with self.assertRaisesRegex(ValueError, "重捕获"):
             MODULE.validate_args(argparse.Namespace(
-                udp_port=8001, **{**baseline, "lost_hold_s": 2.1}))
+                tcp_port=8001, **{**baseline, "lost_hold_s": 2.1}))
 
     def test_nonfinite_target_geometry_is_rejected(self):
         source = MODULE.ModelPose((0.0, 0.0, 0.0), (1.0, 0.0, 0.0, 0.0))

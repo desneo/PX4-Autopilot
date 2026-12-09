@@ -135,60 +135,64 @@ def service_worker(connection, partition: str, world: str) -> None:
 
 
 class BinaryLink:
-    """A2416A标准UDP控制/遥测链路，心跳维持同一客户端会话。"""
+    """A2416A 标准 TCP 主动连接控制/遥测链路。"""
+
+    DISCRETE_INTERVAL = 0.25
 
     def __init__(self, protocol, host: str, port: int, record):
         self.protocol = protocol
         self.destination = (host, port)
         self.record = record
-        self.socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self.socket.bind(("0.0.0.0", 0))
+        self.socket = socket.create_connection(self.destination, timeout=5.0)
+        self.socket.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         self.socket.settimeout(0.05)
+        self._parser = protocol.telemetry_stream_parser()
         self.closed = threading.Event()
         self.lock = threading.Lock()
+        self.send_lock = threading.Lock()
+        self._last_discrete_at = 0.0
         self.latest = None
         self.latest_at = 0.0
         self.receive_thread = threading.Thread(target=self._receive, daemon=True)
-        self.heartbeat_thread = threading.Thread(target=self._heartbeat, daemon=True)
         self.receive_thread.start()
-        self.heartbeat_thread.start()
 
     def _send_one(self, command: int) -> None:
-        self.socket.sendto(self.protocol.make_control(command), self.destination)
-
-    def _heartbeat(self) -> None:
-        while not self.closed.is_set():
-            try:
-                self._send_one(self.protocol.CMD_HEARTBEAT)
-            except OSError:
-                pass
-            self.closed.wait(0.1)
+        self.socket.sendall(self.protocol.make_control(command))
 
     def _receive(self) -> None:
         while not self.closed.is_set():
             try:
-                raw, source = self.socket.recvfrom(2048)
-                frame = self.protocol.decode_telemetry(raw)
+                chunk = self.socket.recv(4096)
             except socket.timeout:
                 continue
-            except (OSError, ValueError):
-                continue
-            now = time.monotonic()
-            with self.lock:
-                self.latest = frame
-                self.latest_at = now
-            self.record("binary", {
-                "source": list(source),
-                "raw_hex": raw.hex(),
-                "fields": asdict(frame),
-            })
+            except OSError:
+                break
+            if not chunk:
+                break
+            for raw in self._parser.feed(chunk):
+                try:
+                    frame = self.protocol.decode_telemetry(raw)
+                except ValueError:
+                    continue
+                now = time.monotonic()
+                with self.lock:
+                    self.latest = frame
+                    self.latest_at = now
+                self.record("binary", {
+                    "source": list(self.destination),
+                    "raw_hex": raw.hex(),
+                    "fields": asdict(frame),
+                })
 
     def send_discrete(self, command: int) -> float:
-        """协议离散命令发送3次，网关在200 ms窗口内去重。"""
-        stamp = time.monotonic()
-        for _ in range(3):
+        """单条离散命令发送 1 帧，连续离散命令间隔不低于 220 ms。"""
+        with self.send_lock:
+            remaining = self.DISCRETE_INTERVAL - (time.monotonic() - self._last_discrete_at)
+            if self._last_discrete_at > 0 and remaining > 0:
+                time.sleep(remaining)
+            stamp = time.monotonic()
             self._send_one(command)
-            time.sleep(0.02)
+            self._last_discrete_at = time.monotonic()
         self.record("command", {"command": command})
         return stamp
 
@@ -198,9 +202,11 @@ class BinaryLink:
 
     def close(self) -> None:
         self.closed.set()
+        try:
+            self.socket.close()
+        except OSError:
+            pass
         self.receive_thread.join(timeout=1)
-        self.heartbeat_thread.join(timeout=1)
-        self.socket.close()
 
 
 class TrackingAcceptance:
@@ -248,7 +254,7 @@ class TrackingAcceptance:
             args=(child, args.partition, args.world), daemon=True)
         self.service_process.start()
         child.close()
-        self.binary = BinaryLink(codec, args.udp_host, args.udp_port, self.record)
+        self.binary = BinaryLink(codec, args.tcp_host, args.tcp_port, self.record)
 
     def record(self, kind: str, value: dict) -> None:
         now = time.monotonic()
@@ -498,7 +504,7 @@ class TrackingAcceptance:
             "aircraft_model": self.args.aircraft_model,
             "target": TARGET_NAME,
             "topic_prefix": self.args.topic_prefix,
-            "udp": f"{self.args.udp_host}:{self.args.udp_port}",
+            "tcp": f"{self.args.tcp_host}:{self.args.tcp_port}",
             "forward_m": self.args.forward_m,
             "cross_m": self.args.cross_m,
             "outside_m": self.args.outside_m,
@@ -506,7 +512,7 @@ class TrackingAcceptance:
             "reacquire_s": reacquire_s,
             "cases": self.cases,
             "evidence": (
-                "Gazebo真实xiaomotuo实体位姿、插件50 Hz测量和标准104字节UDP遥测；"
+                "Gazebo真实xiaomotuo实体位姿、插件50 Hz测量和标准104字节TCP遥测；"
                 "没有注入或伪造插件遥测"
             ),
         }
@@ -519,7 +525,7 @@ class TrackingAcceptance:
                 self.binary.send_discrete(self.protocol.CMD_RECOGNITION_OFF)
                 self.binary.close()
             except Exception as exc:
-                errors.append("UDP清理：" + str(exc))
+                errors.append("TCP清理：" + str(exc))
         if self.created_target and self.service_connection is not None:
             try:
                 scene = self.request("scene")
@@ -569,8 +575,8 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--world", default="geo_32_217857_119_105878")
     result.add_argument("--aircraft-model", default="rocket_jielian_a2416a_1")
     result.add_argument("--topic-prefix", default="/uav_1/pod")
-    result.add_argument("--udp-host", default="127.0.0.1")
-    result.add_argument("--udp-port", type=int, default=8001)
+    result.add_argument("--tcp-host", "--udp-host", dest="tcp_host", default="127.0.0.1")
+    result.add_argument("--tcp-port", "--udp-port", dest="tcp_port", type=int, default=8001)
     result.add_argument("--forward-m", type=positive_float, default=500.0)
     result.add_argument("--cross-m", type=positive_float, default=80.0)
     result.add_argument("--outside-m", type=positive_float, default=220.0)
@@ -580,8 +586,8 @@ def parser() -> argparse.ArgumentParser:
 
 
 def validate_args(args) -> None:
-    if not 1 <= args.udp_port <= 65535:
-        raise ValueError("UDP端口必须在1～65535")
+    if not 1 <= args.tcp_port <= 65535:
+        raise ValueError("TCP端口必须在1～65535")
     half_fov_m = args.forward_m * math.tan(math.radians(37.0 / 2.0))
     if args.cross_m >= half_fov_m * 0.8:
         raise ValueError("横穿偏移必须留在37度水平视场内并保留20%裕量")

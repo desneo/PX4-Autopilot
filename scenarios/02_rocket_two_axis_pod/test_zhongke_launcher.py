@@ -317,6 +317,19 @@ class UnifiedLauncherTests(unittest.TestCase):
                     path.write_text(current)
                 self.reset_invocation()
                 actual = self.start(model, extra=('--simulink=false', '--offline', '--gui', '-n', '2'))
+                if model == 'rocket_jielian_a2416a':
+                    # A2416A 控制/遥测端口已由 UDP 8001 切换为 TCP 8001，其余启动行为与基线一致。
+                    expected['stdout'] = expected['stdout'].replace(
+                        '导引头指令/遥测：udp://', '导引头指令/遥测：tcp://')
+                    kind, raw_tsv = expected['files']['interfaces.tsv']
+                    expected['files']['interfaces.tsv'] = (
+                        kind, raw_tsv.replace(b'\tcontrol_udp\t', b'\tcontrol_tcp\t', 1))
+                    tcp_opt = json.dumps({
+                        'argv': [1, 1, 2, 1], 'partition': None,
+                        'server_config': None, 'system_plugin_path': None,
+                        'tool': 'port_option',
+                    }, sort_keys=True)
+                    expected['calls'] = sorted([*expected['calls'], tcp_opt, tcp_opt])
                 self.assertEqual(self.public_snapshot(actual), expected)
 
     def test_start_true_executes_actual_safe_entry_and_preserves_original_argv(self):
@@ -747,7 +760,7 @@ class UnifiedLauncherTests(unittest.TestCase):
         rows = self.runtime.joinpath('interfaces.tsv').read_text().splitlines()
         self.assertEqual(
             rows[0].split('\t'),
-            ['aircraft_id', 'model', 'mavsdk_udp', 'control_udp', 'aisheng_binary_udp',
+            ['aircraft_id', 'model', 'mavsdk_udp', 'control_tcp', 'aisheng_binary_udp',
              'json_forward_udp', 'rtsp_url', 'ground_station_config'],
         )
         self.assertEqual(len(rows), 3)
@@ -792,7 +805,7 @@ class UnifiedLauncherTests(unittest.TestCase):
     def test_tcp_time_wait_allows_two_aircraft_and_closes_every_probe(self):
         cases = ((MODELS[1], (8001, 8002, 8554, 8555)),
                  (MODELS[2], (8566, 8567)),
-                 (MODELS[3], (8554, 8555)))
+                 (MODELS[3], (8001, 8002, 8554, 8555)))
         for model, ports in cases:
             with self.subTest(model=model):
                 (self.root/'started').unlink(missing_ok=True)
@@ -811,7 +824,7 @@ class UnifiedLauncherTests(unittest.TestCase):
         cases = ((MODELS[2], '8881', 'UDP'), (MODELS[2], '9001', 'UDP'),
                  (MODELS[1], '8001', 'TCP'), (MODELS[1], '8002', 'TCP'),
                  (MODELS[1], '8555', 'TCP'), (MODELS[2], '8567', 'TCP'),
-                 (MODELS[3], '8555', 'TCP'), (MODELS[3], '8002', 'UDP'))
+                 (MODELS[3], '8555', 'TCP'), (MODELS[3], '8002', 'TCP'))
         for model, port, protocol in cases:
             with self.subTest(model=model, port=port, protocol=protocol):
                 (self.root/'calls.jsonl').unlink(missing_ok=True)

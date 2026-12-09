@@ -511,8 +511,8 @@ import sys
 count = int(sys.argv[1])
 kind = sys.argv[2]
 ranges = [(9000, count)]
-if kind != "aisheng":
-    ranges.insert(0, (dict(two_axis=8770, zhongke=8880, jielian=8001)[kind], count))
+if kind not in ("aisheng", "jielian"):
+    ranges.insert(0, (dict(two_axis=8770, zhongke=8880)[kind], count))
 if kind == "aisheng":
     ranges += [(7001, count)]
 if kind == "jielian":
@@ -527,6 +527,7 @@ if kind == "aisheng":
 if kind == "zhongke":
     probes += [(socket.SOCK_STREAM, 8566 + offset) for offset in range(count)]
 if kind == "jielian":
+    probes += [(socket.SOCK_STREAM, 8001 + offset) for offset in range(count)]
     probes += [(socket.SOCK_STREAM, 8554 + offset) for offset in range(count)]
 sockets = []
 try:
@@ -769,7 +770,7 @@ if [[ $BRIDGE_KIND == two_axis ]]; then
 elif [[ $BRIDGE_KIND == zhongke ]]; then
 	printf 'aircraft_id\tmodel\tmavsdk_udp\tcontrol_udp\tzhongke_binary_udp\tjson_forward_udp\trtsp_url\n' > "$RUNTIME_DIR/interfaces.tsv"
 elif [[ $BRIDGE_KIND == jielian ]]; then
-	printf 'aircraft_id\tmodel\tmavsdk_udp\tcontrol_udp\taisheng_binary_udp\tjson_forward_udp\trtsp_url\tground_station_config\n' > "$RUNTIME_DIR/interfaces.tsv"
+	printf 'aircraft_id\tmodel\tmavsdk_udp\tcontrol_tcp\taisheng_binary_udp\tjson_forward_udp\trtsp_url\tground_station_config\n' > "$RUNTIME_DIR/interfaces.tsv"
 else
 	printf 'aircraft_id\tmodel\tmavsdk_udp\tcontrol_tcp\taisheng_binary_udp\tjson_forward_udp\trtsp_url\n' > "$RUNTIME_DIR/interfaces.tsv"
 fi
@@ -891,7 +892,7 @@ for ((i = 0; i < COUNT; i++)); do
 		echo "  中科指令/遥测： udp://${ADVERTISE_HOST}:${udp_port}（16字节控制/32字节遥测）"
 	elif [[ $BRIDGE_KIND == two_axis ]]; then
 		echo "  吊仓指令/遥测： udp://${ADVERTISE_HOST}:${udp_port}"
-	elif [[ $BRIDGE_KIND == aisheng ]]; then
+	elif [[ $BRIDGE_KIND == aisheng || $BRIDGE_KIND == jielian ]]; then
 		echo "  导引头指令/遥测：tcp://${ADVERTISE_HOST}:${udp_port}"
 	else
 		echo "  导引头指令/遥测：udp://${ADVERTISE_HOST}:${udp_port}"
