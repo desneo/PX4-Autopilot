@@ -17,9 +17,11 @@ def main(argv=None):
     arguments=list(sys.argv[1:] if argv is None else argv)
     if sum(item=='--simulink' or item.startswith('--simulink=') for item in arguments)>1:
         print('ERROR: --simulink只能指定一次',file=sys.stderr);return 2
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--simulink',choices=['true'],default='true')
-    parser.parse_args(arguments)
+    parser=argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
+    parser.add_argument('--simulink',action='store_true',help='仅停止登记的CJ场景，无需指定值')
+    args=parser.parse_args(arguments)
+    if not args.simulink:
+        parser.error('CJ定向停止需要--simulink；原全局停止请使用stop.sh并省略该开关')
     pointer=ROOT/'_local/active.json'
     if not pointer.is_file():
         print('ERROR: 正式停止链路尚未就绪：没有CJ正式进程登记；未停止任何进程。',file=sys.stderr);return 1

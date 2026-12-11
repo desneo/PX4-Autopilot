@@ -105,7 +105,7 @@ elif name in ('python3','component-python'):
     allowed_entries = {root/'PX4-Autopilot/Tools/simulation/simulink_cj/runtime'/filename
                        for filename in ('launcher.py','stop.py')}
     if len(args) >= 2 and args[0] == '-B' and pathlib.Path(args[1]).resolve() in allowed_entries:
-        # 仅这两个实际安全入口交给真解释器；不能吞掉 true 分支造成虚假通过。
+        # 仅这两个实际安全入口交给真解释器；不能吞掉CJ分支造成虚假通过。
         interpreter=os.environ['FIXTURE_REAL_PYTHON']
         os.execv(interpreter, [interpreter, *args])
     elif args and args[0] == '-':
@@ -164,7 +164,7 @@ class UnifiedLauncherTests(unittest.TestCase):
         self.cj_runtime = self.px4/'Tools/simulation/simulink_cj/runtime'
         self.cj_runtime.mkdir(parents=True)
         # 实际入口现会执行只读ABI预检；复制其stdlib依赖，仍不提供CJ库或私有后端。
-        # true必须因真实预检拒绝，不能用缺模块ImportError冒充安全失败。
+        # CJ模式必须因真实预检拒绝，不能用缺模块ImportError冒充安全失败。
         for name in ('launcher.py','stop.py','lifecycle.py','model.py','config.ini'):
             shutil.copy2(RUNTIME_ENTRIES/name, self.cj_runtime/name)
         shutil.copy2(RUNTIME_ENTRIES.parent/'check_workspace.py', self.cj_runtime.parent/'check_workspace.py')
@@ -282,27 +282,20 @@ class UnifiedLauncherTests(unittest.TestCase):
         (self.runtime/'pids/protected.pid').write_text('990001\n')
         (self.runtime/'保留.txt').write_text('已有运行目录必须保持')
 
-    def test_explicit_false_matches_default_for_all_four_models_without_cj_dependencies(self):
-        # 连安全入口都不存在时，缺省和false仍须使用完整旧链路。
+    def test_default_uses_all_four_models_without_cj_dependencies(self):
+        # 无开关时，即使CJ入口不存在也须使用完整原链路。
         shutil.rmtree(self.cj_runtime)
         for model in MODELS:
-            expected = None
-            for mode in ((), ('--simulink', 'false'), ('--simulink=false',)):
-                with self.subTest(model=model, mode=mode):
-                    self.reset_invocation()
-                    result = self.start(model, extra=('--offline', '--gui', '-n', '2',
-                        '--enable-collision', '--wind-speed', '12.5', '--wind-direction', '90', *mode))
-                    snapshot = self.public_snapshot(result)
-                    self.assertFalse(any('--simulink' in part for row in self.calls()
-                                         for part in row['argv'] if isinstance(part, str)))
-                    if expected is None:
-                        expected = snapshot
-                    else:
-                        self.assertEqual(snapshot, expected)
-                    self.assertFalse((self.px4/'Tools/simulation/simulink_cj/g2').exists())
-                    self.assertFalse((self.px4/'Tools/simulation/simulink_cj/kinematic').exists())
+            with self.subTest(model=model):
+                self.reset_invocation()
+                self.start(model, extra=('--offline', '--gui', '-n', '2',
+                    '--enable-collision', '--wind-speed', '12.5', '--wind-direction', '90'))
+                self.assertFalse(any('--simulink' in part for row in self.calls()
+                                     for part in row['argv'] if isinstance(part, str)))
+                self.assertFalse((self.px4/'Tools/simulation/simulink_cj/g2').exists())
+                self.assertFalse((self.px4/'Tools/simulation/simulink_cj/kinematic').exists())
 
-    def test_false_start_matches_pinned_legacy_script_for_all_four_models(self):
+    def test_default_start_matches_pinned_legacy_script_for_all_four_models(self):
         baseline = self.baseline_script('start.sh')
         path = self.scene/'start.sh'
         current = path.read_text()
@@ -316,7 +309,7 @@ class UnifiedLauncherTests(unittest.TestCase):
                 finally:
                     path.write_text(current)
                 self.reset_invocation()
-                actual = self.start(model, extra=('--simulink=false', '--offline', '--gui', '-n', '2'))
+                actual = self.start(model, extra=('--offline', '--gui', '-n', '2'))
                 if model == 'rocket_jielian_a2416a':
                     # A2416A 控制/遥测端口已由 UDP 8001 切换为 TCP 8001，其余启动行为与基线一致。
                     expected['stdout'] = expected['stdout'].replace(
@@ -332,11 +325,11 @@ class UnifiedLauncherTests(unittest.TestCase):
                     expected['calls'] = sorted([*expected['calls'], tcp_opt, tcp_opt])
                 self.assertEqual(self.public_snapshot(actual), expected)
 
-    def test_start_true_executes_actual_safe_entry_and_preserves_original_argv(self):
+    def test_start_flag_executes_actual_safe_entry_and_preserves_original_argv(self):
         self.seed_protected_runtime()
         shutil.rmtree(self.assets)
         for model in MODELS:
-            for mode in (('--simulink', 'true'), ('--simulink=true',)):
+            for mode in (('--simulink',),):
                 with self.subTest(model=model, mode=mode):
                     (self.root/'calls.jsonl').unlink(missing_ok=True)
                     argv = ['--aircraft-model', model, '--offline', '--gui', '-n', '2',
@@ -353,15 +346,15 @@ class UnifiedLauncherTests(unittest.TestCase):
                     self.assertTrue((self.runtime/'pids/protected.pid').exists())
                     self.assertFalse((self.root/'started').exists())
 
-    def test_invalid_simulink_mode_is_rejected_without_any_external_tool(self):
-        invalid = [('--simulink',), ('--simulink', ''), ('--simulink=',),
-                   ('--simulink', '--offline'), ('--simulink', '-n')]
-        for value in ('True', 'FALSE', 'TRUE', 'False', 'yes', 'no', '1', '0',
+    def test_valued_or_repeated_simulink_flag_is_rejected_without_run_side_effects(self):
+        invalid = [('--simu',), ('--simulink', ''), ('--simulink=',),
+                   ('--simulink', '--simulink')]
+        for value in ('true', 'false', 'True', 'FALSE', 'TRUE', 'False', 'yes', 'no', '1', '0',
                       ' true', 'false ', 'true=false'):
             invalid.extend([('--simulink', value), ('--simulink=' + value,)])
-        for first in (('--simulink', 'false'), ('--simulink=true',)):
-            for second in (('--simulink=false',), ('--simulink', 'true')):
-                invalid.append((*first, *second))
+        invalid.extend([('--simulink', '--simulink=true'),
+                        ('--simulink=false', '--simulink'),
+                        ('--simulink=true', '--simulink=false')])
         self.seed_protected_runtime()
         for script in ('start.sh', 'stop.sh'):
             for argv in invalid:
@@ -370,26 +363,28 @@ class UnifiedLauncherTests(unittest.TestCase):
                     result = self.run_script(script, argv,
                         env=dict(self.env, FIXTURE_RECORD_EXTERNAL='1', FIXTURE_EXISTING='1'))
                     self.assertEqual(result.returncode, 2, result.stdout+result.stderr)
-                    self.assertFalse(self.calls())
+                    # 未知参数允许读取帮助文本；不得进入路径解析、构建、探测或清理。
+                    self.assertTrue(all(row['tool'] == 'cat' and not row['argv']
+                                        for row in self.calls()))
                     self.assertTrue((self.runtime/'保留.txt').exists())
 
-    def test_true_still_validates_all_existing_start_parameters_before_dispatch(self):
+    def test_flag_still_validates_all_existing_start_parameters_before_dispatch(self):
         invalid = [('-n', '0'), ('--encoder', 'cpu'), ('--wind-speed', 'nan'),
                    ('--wind-direction', '360'), ('--flight-vibration', 'bad'),
                    ('--aircraft-model', 'bad'), ('--target-sysid', '0'),
                    ('--aircraft-model', MODELS[2], '--tracking-backend', 'csrt')]
         for argv in invalid:
             with self.subTest(argv=argv):
-                result = self.run_script(argv=('--simulink=true', *argv),
+                result = self.run_script(argv=('--simulink', *argv),
                     env=dict(self.env, FIXTURE_RECORD_EXTERNAL='1'))
                 self.assertEqual(result.returncode, 2, result.stdout+result.stderr)
                 self.assertFalse(self.calls())
                 self.assertFalse(self.runtime.exists())
 
-    def test_stop_true_executes_actual_safe_entry_without_search_or_cleanup(self):
+    def test_stop_flag_executes_actual_safe_entry_without_search_or_cleanup(self):
         self.seed_protected_runtime()
         (self.root/'alive').touch()
-        for argv in (('--simulink', 'true'), ('--simulink=true',)):
+        for argv in (('--simulink',),):
             with self.subTest(argv=argv):
                 (self.root/'calls.jsonl').unlink(missing_ok=True)
                 result = self.run_script('stop.sh', argv,
@@ -405,15 +400,14 @@ class UnifiedLauncherTests(unittest.TestCase):
                 self.assertTrue((self.runtime/'pids/protected.pid').exists())
                 self.assertTrue((self.runtime/'保留.txt').exists())
 
-    def test_false_and_default_stop_match_legacy_with_and_without_processes(self):
+    def test_default_stop_matches_legacy_with_and_without_processes(self):
         baseline = self.baseline_script('stop.sh')
         path = self.scene/'stop.sh'
         current = path.read_text()
         shutil.rmtree(self.cj_runtime)
         for running in (False, True):
             expected = None
-            variants = [('baseline', ()), ('default', ()), ('false', ('--simulink', 'false')),
-                        ('equals', ('--simulink=false',))]
+            variants = [('baseline', ()), ('default', ())]
             for variant, argv in variants:
                 with self.subTest(running=running, variant=variant):
                     self.reset_invocation()
@@ -507,6 +501,10 @@ class UnifiedLauncherTests(unittest.TestCase):
         result = self.run_script(argv=('--help',))
         self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
         self.assertIn('--offline', result.stdout)
+        self.assertIn('--simulink', result.stdout)
+        self.assertNotIn('--simulink BOOL', result.stdout)
+        self.assertNotIn('--simulink true|false', result.stdout)
+        self.assertNotIn('当前正式链路尚未就绪，不启动场景', result.stdout)
         self.assertIn('--wind-speed', result.stdout)
         self.assertIn('--wind-direction', result.stdout)
         self.assertIn('0°向东(+X)、90°向北(+Y)', result.stdout)

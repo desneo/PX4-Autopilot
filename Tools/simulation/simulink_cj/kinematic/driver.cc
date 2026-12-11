@@ -1,6 +1,8 @@
 // 外部运动只通过共享桥提交；PostUpdate 对 ECM 和物理后端均只读。
 #include "cj_kinematic.h"
 #include "cj_gazebo_environment.h"
+#include "cj_performance.h"
+#include "cj_parallel_requests.h"
 #include <gz/common/Console.hh>
 #include <gz/math/Pose3.hh>
 #include <gz/plugin/Register.hh>
@@ -19,18 +21,24 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <cerrno>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <deque>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <limits>
 #include <map>
+#include <memory>
+#include <mutex>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <vector>
 #include <sys/socket.h>
 #include <sys/time.h>
@@ -201,6 +209,8 @@ class SocketSource
   SocketSource(const SocketSource &)=delete;
   SocketSource &operator=(const SocketSource &)=delete;
   ~SocketSource() {if(socket>=0)::close(socket);}
+  int Descriptor() const {return socket;}
+  void SetRecorder(cj::diagnostics::Recorder *value) {profile=value;}
   void Connect(const std::string &path)
   {
     static_assert(sizeof(CJKinematicsState)==152 && sizeof(CJKinematicsFrame)==336,
@@ -226,22 +236,45 @@ class SocketSource
   }
   CJKinematicsFrame Request(std::uint64_t sequence,std::int64_t start,std::int64_t end)
   {
+    using cj::diagnostics::Scope;using cj::diagnostics::Span;
+    Scope total(profile,Span::RpcTotal);
     if(socket<0) throw std::runtime_error("CJ worker 尚未连接");
     const std::int64_t request[2]={start,end};
-    SocketWriteExact(socket,request,sizeof(request));
-    CJKinematicsFrame frame{}; SocketReadExact(socket,&frame,sizeof(frame));
-    ValidateSocketFrame(frame,sequence,start,end); return frame;
+    {Scope span(profile,Span::RpcSend);SocketWriteExact(socket,request,sizeof(request));}
+    CJKinematicsFrame frame{};
+    {Scope span(profile,Span::RpcReceive);SocketReadExact(socket,&frame,sizeof(frame));}
+    {Scope span(profile,Span::RpcValidate);ValidateSocketFrame(frame,sequence,start,end);}
+    return frame;
   }
-  CJKinematicsFrame RequestEnvironment(const CJEnvironmentRequestV1 &request)
+  void BeginEnvironment(const CJEnvironmentRequestV1 &request)
   {
     static_assert(sizeof(CJEnvironmentRequestV1)==256 && offsetof(CJEnvironmentRequestV1,base_position_enu)==48,
                   "env_v1 请求布局必须与 Python <4IQ3q26d 一致");
-    if(socket<0)throw std::runtime_error("CJ环境worker尚未连接");
-    SocketWriteExact(socket,&request,sizeof(request));
-    CJKinematicsFrame frame{};SocketReadExact(socket,&frame,sizeof(frame));
-    ValidateSocketFrame(frame,request.seq,request.start_ns,request.end_ns);return frame;
+    if(socket<0||pending||broken)throw std::runtime_error("CJ环境socket未连接、仍有请求或已经失效");
+    try {
+      cj::diagnostics::Scope span(profile,cj::diagnostics::Span::RpcSend);
+      SocketWriteExact(socket,&request,sizeof(request));pendingRequest=request;pending=true;
+    }catch(...){broken=true;throw;}
   }
- private: int socket{-1};
+  CJKinematicsFrame FinishEnvironment()
+  {
+    if(!pending||broken)throw std::runtime_error("CJ环境socket没有可接收的请求");
+    try {
+      CJKinematicsFrame frame{};
+      {cj::diagnostics::Scope span(profile,cj::diagnostics::Span::RpcReceive);SocketReadExact(socket,&frame,sizeof(frame));}
+      {cj::diagnostics::Scope span(profile,cj::diagnostics::Span::RpcValidate);
+        ValidateSocketFrame(frame,pendingRequest.seq,pendingRequest.start_ns,pendingRequest.end_ns);}
+      pending=false;return frame;
+    }catch(...){pending=false;broken=true;throw;}
+  }
+  CJKinematicsFrame RequestEnvironment(const CJEnvironmentRequestV1 &request)
+  {
+    cj::diagnostics::Scope total(profile,cj::diagnostics::Span::RpcTotal);
+    BeginEnvironment(request);return FinishEnvironment();
+  }
+ private:
+  int socket{-1};cj::diagnostics::Recorder *profile{nullptr};
+  bool pending{false},broken{false};CJEnvironmentRequestV1 pendingRequest{};
 };
 
 struct LinkSample
@@ -317,6 +350,82 @@ Entity FindWorld(Entity entity,const gz::sim::EntityComponentManager &ecm)
   return worlds.front();
 }
 
+// 同一world只有一个协调器；暂停回调不采样、不发送、不改变序号。
+class Coordinator final:public gz::sim::System,public gz::sim::ISystemConfigure,
+  public gz::sim::ISystemConfigurePriority,public gz::sim::ISystemPreUpdate
+{
+ public:
+  gz::sim::System::PriorityType ConfigurePriority() override{return -150;}
+  ~Coordinator() override{if(batch)batch->Detach(this);batch.reset();ParallelRegistry::Prune();}
+  void Configure(const Entity &entity,const std::shared_ptr<const sdf::Element> &sdf,
+      gz::sim::EntityComponentManager &ecm,gz::sim::EventManager &) override
+  {
+    if(!ecm.Component<gz::sim::components::World>(entity))throw std::runtime_error("CJ Coordinator必须挂在world上");
+    const auto *name=ecm.Component<gz::sim::components::Name>(entity);
+    if(!name)throw std::runtime_error("CJ Coordinator缺少world名称");
+    worldName=name->Data();
+    const auto count=Option<unsigned int>(sdf,"expected_models",0);
+    const auto step=Nanoseconds(Option<double>(sdf,"step_size",.001));
+    targetRtf=Option<double>(sdf,"real_time_factor",0.0);
+    if(!std::isfinite(targetRtf)||targetRtf<0.0)
+      throw std::runtime_error("CJ Coordinator real_time_factor 必须为非负有限数");
+    const double catchupS=Option<double>(sdf,"max_catchup_s",0.05);
+    if(!std::isfinite(catchupS)||catchupS<0.0)
+      throw std::runtime_error("CJ Coordinator max_catchup_s 必须为非负有限数");
+    maxCatchupNs=std::chrono::nanoseconds(static_cast<std::int64_t>(std::llround(catchupS*1e9)));
+    batch=ParallelRegistry::Acquire(&ecm,entity,worldName);batch->Attach(this,count,step);
+    if(cj::diagnostics::Requested())profile=std::make_unique<cj::diagnostics::Recorder>("coordinator",worldName);
+  }
+  void PreUpdate(const gz::sim::UpdateInfo &info,gz::sim::EntityComponentManager &) override
+  {
+    if(info.paused){paceActive=false;return;}
+    if(!batch)throw std::runtime_error("CJ Coordinator尚未配置");
+    const auto dtNs=std::chrono::duration_cast<std::chrono::nanoseconds>(info.dt).count();
+    const auto simEndNs=std::chrono::duration_cast<std::chrono::nanoseconds>(info.simTime).count();
+    PaceRealTime(dtNs,simEndNs);
+    CJWorldEnvironmentSnapshot environment{};
+    if(cj_world_environment_copy(worldName.c_str(),&environment)!=0)
+      batch->Poison("CJ Coordinator没有当前world环境快照");
+    batch->Step(this,dtNs,simEndNs,environment,false,profile.get());
+  }
+ private:
+  void PaceRealTime(std::int64_t dtNs,std::int64_t simEndNs)
+  {
+    if(targetRtf<=0.0) return;
+    auto now=std::chrono::steady_clock::now();
+    if(!paceActive || simEndNs<=lastPaceSimEndNs || dtNs<=0)
+    {
+      paceTarget=now;
+      lastPaceSimEndNs=simEndNs;
+      paceActive=true;
+      return;
+    }
+    const std::int64_t simAdvanceNs=simEndNs-lastPaceSimEndNs;
+    lastPaceSimEndNs=simEndNs;
+    const std::int64_t wallStepNs=(std::abs(targetRtf-1.0)<=1e-12)
+        ? simAdvanceNs
+        : static_cast<std::int64_t>(std::llround(static_cast<double>(simAdvanceNs)/targetRtf));
+    paceTarget+=std::chrono::nanoseconds(wallStepNs);
+    if(paceTarget>now)
+    {
+      if(paceTarget-now>std::chrono::microseconds(100))
+        std::this_thread::sleep_until(paceTarget-std::chrono::microseconds(80));
+      while(std::chrono::steady_clock::now()<paceTarget) {}
+    }
+    else if(now-paceTarget>maxCatchupNs)
+    {
+      paceTarget=now-maxCatchupNs;
+    }
+  }
+  std::string worldName;std::shared_ptr<ParallelBatch>batch;
+  std::unique_ptr<cj::diagnostics::Recorder>profile;
+  double targetRtf{0.0};
+  std::chrono::nanoseconds maxCatchupNs{50000000};
+  std::chrono::steady_clock::time_point paceTarget{};
+  std::int64_t lastPaceSimEndNs{0};
+  bool paceActive{false};
+};
+
 class Driver final:public gz::sim::System,public gz::sim::ISystemConfigure,
   public gz::sim::ISystemConfigurePriority,public gz::sim::ISystemPreUpdate,
   public gz::sim::ISystemPostUpdate
@@ -324,7 +433,20 @@ class Driver final:public gz::sim::System,public gz::sim::ISystemConfigure,
  public:
   gz::sim::System::PriorityType ConfigurePriority() override { return -100; }
   ~Driver() override
-  { if (registered) cj_kinematic_unregister(worldName.c_str(),modelName.c_str()); }
+  {
+    StopIo();
+    if(parallelRegistered)ParallelRegistry::Remove(batch,this);
+    batch.reset();ParallelRegistry::Prune();
+    if(registered)cj_kinematic_unregister(worldName.c_str(),modelName.c_str());
+  }
+  void CheckBridge(std::uint64_t next)const
+  {
+    CJKinematicsStatus status{};
+    if(!next||next!=frameSequence+1||cj_kinematic_status(worldName.c_str(),modelName.c_str(),&status)!=0||
+       status.error_code||status.has_pending||status.submitted_seq!=next-1||
+       status.taken_seq!=next-1||status.observed_seq!=next-1)
+      throw std::runtime_error("并行Driver共享桥序号/消费/观测状态不一致，禁止发布批次");
+  }
   void Configure(const Entity &entity,const std::shared_ptr<const sdf::Element> &sdf,
       gz::sim::EntityComponentManager &ecm,gz::sim::EventManager &) override
   {
@@ -335,6 +457,9 @@ class Driver final:public gz::sim::System,public gz::sim::ISystemConfigure,
     const auto *name=ecm.Component<gz::sim::components::Name>(world);
     if (!name) throw std::runtime_error("CJ 驱动无法定位 world");
     worldName=name->Data();
+    if(cj::diagnostics::Requested())
+      profile=std::make_unique<cj::diagnostics::Recorder>("driver",worldName+"::"+modelName);
+    live.SetRecorder(profile.get());
     const auto rootName=Option<std::string>(sdf,"base_link","base_link");
     base=model.LinkByName(ecm,rootName);
     mount=model.LinkByName(ecm,Option<std::string>(sdf,"mount_link","mount_link"));
@@ -359,21 +484,49 @@ class Driver final:public gz::sim::System,public gz::sim::ISystemConfigure,
     sourcePath=Option<std::string>(sdf,"source_csv","");
     socketPath=Option<std::string>(sdf,"source_socket","");
     sourceProtocol=Option<std::string>(sdf,"source_protocol","legacy");
+    parallelRequests=Option<bool>(sdf,"parallel_requests",false);
+    if(parallelRequests&&(sourceProtocol!="env_v1"||socketPath.empty()))
+      throw std::runtime_error("parallel_requests只支持env_v1 socket源");
     if(sourceProtocol!="legacy" && sourceProtocol!="env_v1")throw std::runtime_error("未知CJ请求协议");
     if(sourceProtocol=="env_v1" && socketPath.empty())throw std::runtime_error("env_v1 必须配置source_socket");
     if(!sourcePath.empty() && !socketPath.empty())
       throw std::runtime_error("source_csv 与 source_socket 不可同时指定");
     if (!sourcePath.empty()) csv.Load(sourcePath);
-    if (!socketPath.empty()) live.Connect(socketPath);
+    if (!socketPath.empty()&&!parallelRequests) live.Connect(socketPath);
     positionOffset=Option<Vector3d>(sdf,"position_offset",Vector3d::Zero);
     if (!positionOffset.IsFinite()) throw std::runtime_error("position_offset 必须为有限 ENU 位移");
     disturbances=Option<bool>(sdf,"disturbance",true);
     forceX=Option<double>(sdf,"force_x",3); forceY=Option<double>(sdf,"force_y",-2);
     torqueZ=Option<double>(sdf,"torque_z",.2);
+    if(parallelRequests)
+    {
+      CJKinematicsStatus existing{};
+      if(cj_kinematic_status(worldName.c_str(),modelName.c_str(),&existing)==CJ_KINEMATIC_OK)
+        throw std::runtime_error("并行Driver的world/model桥key已存在，拒绝重复接管");
+      batch=ParallelRegistry::Acquire(&ecm,world,worldName);
+      ParallelClient client;client.owner=this;client.model=modelName;client.socket=socketPath;client.step=stepNs;
+      client.sample=[this,&ecm](const CJWorldEnvironmentSnapshot &environment,std::uint64_t seq,std::int64_t start,std::int64_t end){
+        CheckBridge(seq);if(profile)profile->Context(seq,end);
+        {cj::diagnostics::Scope span(profile.get(),cj::diagnostics::Span::PreSample);
+          preRoot=Sample(base,ecm);preMount=Sample(mount,ecm);preCamera=Sample(camera,ecm);}
+        return EnvironmentRequest(environment,preRoot,seq,start,end);
+      };
+      client.begin=[this](const CJEnvironmentRequestV1 &request){live.BeginEnvironment(request);};
+      client.finish=[this](){return live.FinishEnvironment();};
+      client.validate=[this](const CJKinematicsFrame &candidate){
+        CheckBridge(candidate.seq);
+        ValidateParallelState(Translate(candidate.start,positionOffset));
+        ValidateParallelState(Translate(candidate.end,positionOffset));
+      };
+      client.descriptor=[this](){return live.Descriptor();};
+      ParallelRegistry::Add(batch,std::move(client));parallelRegistered=true;
+    }
     const auto log=Option<std::string>(sdf,"log","");
     if (log.empty()) throw std::runtime_error("CJ 驱动必须指定 log");
     observerPath=Option<std::string>(sdf,"observer",(std::filesystem::path(log).parent_path()/"observer.json").string());
     const auto schemaPath=Option<std::string>(sdf,"schema",(std::filesystem::path(log).parent_path()/"schema.json").string());
+    csvBuffer.resize(262144);
+    stream.rdbuf()->pubsetbuf(csvBuffer.data(),static_cast<std::streamsize>(csvBuffer.size()));
     stream.open(log,std::ios::trunc); if (!stream) throw std::runtime_error("无法写入状态 CSV："+log);
     stream<<std::setprecision(17); Header();
     std::ofstream schema(schemaPath); if (!schema) throw std::runtime_error("无法写入 schema");
@@ -383,18 +536,30 @@ class Driver final:public gz::sim::System,public gz::sim::ISystemConfigure,
       "\"native\":\"共享桥读取物理后端，非命令回显\",\"paused\":\"observer.json持续采样，states.csv仅物理步\"}\n";
     if (cj_kinematic_register(worldName.c_str(),modelName.c_str(),rootName.c_str())!=0)
       throw std::runtime_error("共享桥模型注册失败");
-    registered=true; ready=true;
+    registered=true;
+    if(parallelRequests)live.Connect(socketPath);
+    StartIo();
+    ready=true;
   }
   void PreUpdate(const gz::sim::UpdateInfo &info,gz::sim::EntityComponentManager &ecm) override
   {
     if (!ready || info.paused) return;
+    using cj::diagnostics::Scope;using cj::diagnostics::Span;
+    Scope total(profile.get(),Span::PreTotal);
     const auto dt=std::chrono::duration_cast<std::chrono::nanoseconds>(info.dt).count();
     if (dt!=stepNs) throw std::runtime_error("CJ 驱动物理步长与 step_size 不符");
     const auto end=std::chrono::duration_cast<std::chrono::nanoseconds>(info.simTime).count();
     if (end<dt) throw std::runtime_error("CJ 驱动时间小于一个物理步");
     const auto sequence=frameSequence+1;
-    preRoot=Sample(base,ecm); preMount=Sample(mount,ecm); preCamera=Sample(camera,ecm);
-    if(!socketPath.empty())
+    if(profile)profile->Context(sequence,end);
+    if(!parallelRequests){Scope span(profile.get(),Span::PreSample);
+      preRoot=Sample(base,ecm);preMount=Sample(mount,ecm);preCamera=Sample(camera,ecm);}
+    if(parallelRequests)
+    {
+      frame=batch->Consume(this,modelName,sequence,end-dt,end);
+      frame.start=Translate(frame.start,positionOffset);frame.end=Translate(frame.end,positionOffset);
+    }
+    else if(!socketPath.empty())
     {
       if(sourceProtocol=="env_v1")
       {
@@ -413,6 +578,7 @@ class Driver final:public gz::sim::System,public gz::sim::ISystemConfigure,
       frame.start=At(frame.start_ns); frame.end=At(frame.end_ns);
     }
     frameSequence=sequence;
+    Scope submit(profile.get(),Span::PreSubmit);
     if (cj_kinematic_submit(worldName.c_str(),modelName.c_str(),&frame)!=0)
       throw std::runtime_error("CJ 共享桥拒绝端点帧");
     force=Vector3d::Zero; torque=Vector3d::Zero; disturbance=0;
@@ -428,42 +594,190 @@ class Driver final:public gz::sim::System,public gz::sim::ISystemConfigure,
   void PostUpdate(const gz::sim::UpdateInfo &info,const gz::sim::EntityComponentManager &ecm) override
   {
     if (!ready) return;
+    using cj::diagnostics::Scope;using cj::diagnostics::Span;
+    const bool physical=!info.paused&&info.dt>info.dt.zero();
+    Scope total(profile.get(),Span::PostTotal,physical);
+    Scope sample(profile.get(),Span::PostSample,physical);
     const auto root=Sample(base,ecm), installation=Sample(mount,ecm), optical=Sample(camera,ecm);
     const auto sensor=gz::sim::Link(camera).SensorByName(ecm,sensorName);
     const bool sensorPresent=sensor!=gz::sim::kNullEntity && ecm.Component<gz::sim::components::Camera>(sensor);
     const auto sensorPose=sensorPresent?gz::sim::worldPose(sensor,ecm):LinkSample{}.pose;
     CJKinematicsObservation native{};
     const bool nativeValid=cj_kinematic_copy_observed(worldName.c_str(),modelName.c_str(),&native)==0;
+    sample.Stop();
+    RethrowIoError();
     WriteObserver(info,root,installation,optical,sensorPresent,sensorPose,ecm,native,nativeValid);
     if (info.paused || info.dt<=info.dt.zero()) return;
-    stream<<Seconds(frame.end_ns)<<','<<Seconds(stepNs)<<','<<Seconds(frame.start_ns)<<','<<disturbance;
-    WriteState(stream,frame.end); WriteState(stream,frame.start);
-    WritePose(stream,gz::sim::worldPose(model.Entity(),ecm));
-    WriteLink(stream,root); WriteLink(stream,installation); WriteLink(stream,optical);
-    stream<<','<<sensorPresent; WritePose(stream,sensorPose);
-    WriteVec(stream,sensorPresent?sensorPose.Rot().RotateVector(Vector3d::UnitX):Vector3d(kNaN,kNaN,kNaN));
-    WriteVec(stream,root.linear+root.angular.Cross(installation.pose.Pos()-root.pose.Pos()));
-    WriteVec(stream,Vec(frame.end.v)+Vec(frame.end.w).Cross(installation.pose.Pos()-Vec(frame.end.p)));
-    stream<<','<<Joint(yaw,ecm,false)<<','<<Joint(yaw,ecm,true)<<','<<Joint(pitch,ecm,false)<<','<<Joint(pitch,ecm,true);
-    WriteVec(stream,force); WriteVec(stream,torque);
-    stream<<','<<root.available<<','<<installation.available<<','<<optical.available
-      <<','<<frame.seq<<','<<Seconds(frame.start_ns);
-    WriteLink(stream,preRoot); WriteLink(stream,preMount); WriteLink(stream,preCamera);
-    const bool nativeFresh=nativeValid && native.seq==frame.seq && native.start_ns==frame.start_ns && native.end_ns==frame.end_ns;
-    stream<<','<<nativeValid<<','<<nativeFresh<<','<<(nativeValid?native.seq:0)<<','<<(nativeValid?Seconds(native.end_ns):kNaN);
-    if (nativeValid) WriteState(stream,native.end);
-    else for(int i=0;i<13;++i) stream<<','<<kNaN;
-    if (nativeValid) WriteState(stream,native.start);
-    else for(int i=0;i<13;++i) stream<<','<<kNaN;
-    // solve 后、端点约束前的 native 状态单列保留，防止端点投影掩盖受力漂移。
-    if (nativeValid)
-    { WriteState(stream,native.integrated); WriteVec(stream,Vec(native.integrated.a)); WriteVec(stream,Vec(native.integrated.alpha)); }
-    else for(int i=0;i<19;++i) stream<<','<<kNaN;
-    stream<<','<<(nativeValid?native.native_step:0)<<','<<(nativeValid?native.actuator_type:-1)
-      <<','<<(nativeValid?native.is_kinematic:-1)<<','<<preRoot.available<<','<<preMount.available<<','<<preCamera.available;
-    stream<<'\n'; if (++rows%100==0) stream.flush();
+    Scope csvSpan(profile.get(),Span::CsvWrite);
+    CsvRecord record{};
+    record.frame=frame; record.stepNs=stepNs; record.disturbance=disturbance;
+    record.modelPose=gz::sim::worldPose(model.Entity(),ecm);
+    record.root=root; record.installation=installation; record.optical=optical;
+    record.sensorPresent=sensorPresent; record.sensorPose=sensorPose;
+    record.joints[0]=Joint(yaw,ecm,false); record.joints[1]=Joint(yaw,ecm,true);
+    record.joints[2]=Joint(pitch,ecm,false); record.joints[3]=Joint(pitch,ecm,true);
+    record.force=force; record.torque=torque;
+    record.preRoot=preRoot; record.preMount=preMount; record.preCamera=preCamera;
+    record.native=native; record.nativeValid=nativeValid;
+    EnqueueCsv(record);
+    csvSpan.Stop();total.Stop();
+    if(profile)profile->Flush();
   }
  private:
+  struct CsvRecord
+  {
+    CJKinematicsFrame frame{};
+    std::int64_t stepNs{0};
+    int disturbance{0};
+    Pose3d modelPose;
+    LinkSample root,installation,optical,preRoot,preMount,preCamera;
+    bool sensorPresent{false};
+    Pose3d sensorPose;
+    double joints[4]{};
+    Vector3d force{0,0,0},torque{0,0,0};
+    CJKinematicsObservation native{};
+    bool nativeValid{false};
+  };
+  struct ObserverRecord
+  {
+    std::uint64_t seq{0},frameSeq{0};
+    double wallMono{0},simTime{0};
+    bool paused{false};
+    LinkSample root,installation,optical;
+    bool sensorPresent{false};
+    Pose3d sensorPose;
+    double joints[4]{};
+    CJKinematicsObservation native{};
+    bool nativeValid{false};
+  };
+  void FormatCsvRecord(std::ostream &out,const CsvRecord &r)
+  {
+    out<<Seconds(r.frame.end_ns)<<','<<Seconds(r.stepNs)<<','<<Seconds(r.frame.start_ns)<<','<<r.disturbance;
+    WriteState(out,r.frame.end); WriteState(out,r.frame.start);
+    WritePose(out,r.modelPose);
+    WriteLink(out,r.root); WriteLink(out,r.installation); WriteLink(out,r.optical);
+    out<<','<<r.sensorPresent; WritePose(out,r.sensorPose);
+    WriteVec(out,r.sensorPresent?r.sensorPose.Rot().RotateVector(Vector3d::UnitX):Vector3d(kNaN,kNaN,kNaN));
+    WriteVec(out,r.root.linear+r.root.angular.Cross(r.installation.pose.Pos()-r.root.pose.Pos()));
+    WriteVec(out,Vec(r.frame.end.v)+Vec(r.frame.end.w).Cross(r.installation.pose.Pos()-Vec(r.frame.end.p)));
+    out<<','<<r.joints[0]<<','<<r.joints[1]<<','<<r.joints[2]<<','<<r.joints[3];
+    WriteVec(out,r.force); WriteVec(out,r.torque);
+    out<<','<<r.root.available<<','<<r.installation.available<<','<<r.optical.available
+      <<','<<r.frame.seq<<','<<Seconds(r.frame.start_ns);
+    WriteLink(out,r.preRoot); WriteLink(out,r.preMount); WriteLink(out,r.preCamera);
+    const bool nativeFresh=r.nativeValid && r.native.seq==r.frame.seq &&
+      r.native.start_ns==r.frame.start_ns && r.native.end_ns==r.frame.end_ns;
+    out<<','<<r.nativeValid<<','<<nativeFresh<<','<<(r.nativeValid?r.native.seq:0)<<','
+      <<(r.nativeValid?Seconds(r.native.end_ns):kNaN);
+    if (r.nativeValid) WriteState(out,r.native.end);
+    else for(int i=0;i<13;++i) out<<','<<kNaN;
+    if (r.nativeValid) WriteState(out,r.native.start);
+    else for(int i=0;i<13;++i) out<<','<<kNaN;
+    if (r.nativeValid)
+    { WriteState(out,r.native.integrated); WriteVec(out,Vec(r.native.integrated.a)); WriteVec(out,Vec(r.native.integrated.alpha)); }
+    else for(int i=0;i<19;++i) out<<','<<kNaN;
+    out<<','<<(r.nativeValid?r.native.native_step:0)<<','<<(r.nativeValid?r.native.actuator_type:-1)
+      <<','<<(r.nativeValid?r.native.is_kinematic:-1)<<','<<r.preRoot.available<<','<<r.preMount.available<<','<<r.preCamera.available;
+    out<<'\n';
+  }
+  void WriteObserverRecord(const ObserverRecord &r)
+  {
+    const auto temporary=observerPath+".new"; std::ofstream out(temporary,std::ios::trunc);
+    if (!out) throw std::runtime_error("无法写入暂停观测文件");
+    out<<std::setprecision(17)<<"{\"seq\":"<<r.seq<<",\"wall_mono\":"<<r.wallMono
+      <<",\"sim_time\":"<<r.simTime<<",\"paused\":"<<(r.paused?"true":"false");
+    const LinkSample samples[]={r.root,r.installation,r.optical}; const char *names[]={"root","mount","camera"};
+    for(int i=0;i<3;++i)
+    { out<<",\""<<names[i]<<"\":{\"pose\":"; JsonPose(out,samples[i].pose);
+      out<<",\"linear\":"; JsonVector(out,samples[i].linear); out<<",\"angular\":";
+      JsonVector(out,samples[i].angular); out<<",\"velocity_available\":"<<(samples[i].available?"true":"false")<<'}'; }
+    out<<",\"sensor_present\":"<<(r.sensorPresent?"true":"false")<<",\"sensor_pose\":"; JsonPose(out,r.sensorPose);
+    out<<",\"joint\":[";
+    for(int i=0;i<4;++i) {if(i)out<<','; JsonNumber(out,r.joints[i]);}
+    out<<"],\"frame_seq\":"<<r.frameSeq<<",\"native_valid\":"<<(r.nativeValid?"true":"false");
+    if(r.nativeValid)
+    { out<<",\"native_seq\":"<<r.native.seq<<",\"native_time\":"<<Seconds(r.native.end_ns)<<",\"native_pose\":";
+      JsonPose(out,Pose(r.native.end)); out<<",\"native_linear\":"; JsonVector(out,Vec(r.native.end.v));
+      out<<",\"native_angular\":"; JsonVector(out,Vec(r.native.end.w));
+      out<<",\"native_step\":"<<r.native.native_step<<",\"native_is_kinematic\":"<<r.native.is_kinematic
+        <<",\"native_actuator_type\":"<<r.native.actuator_type; }
+    out<<"}\n"; out.close(); if(!out) throw std::runtime_error("暂停观测文件写入失败");
+    std::filesystem::rename(temporary,observerPath);
+  }
+  void StartIo()
+  {
+    ioStopping=false;
+    ioThread=std::thread([this](){
+      std::deque<CsvRecord> localCsv;
+      std::deque<ObserverRecord> localObs;
+      while(true)
+      {
+        {
+          std::unique_lock<std::mutex> lock(ioMutex);
+          ioCv.wait(lock,[this]{return ioStopping || !csvQueue.empty() || !observerQueue.empty();});
+          if(ioStopping && csvQueue.empty() && observerQueue.empty()) break;
+          localCsv.swap(csvQueue);
+          localObs.swap(observerQueue);
+        }
+        try
+        {
+          while(!localObs.empty())
+          {
+            // 多条积压时只保留最新墙钟快照即可代表当前最新观测，但仍顺序落盘最后一条。
+            if(localObs.size()>1){localObs.erase(localObs.begin(),localObs.end()-1);}
+            WriteObserverRecord(localObs.front());
+            localObs.pop_front();
+          }
+          while(!localCsv.empty())
+          {
+            FormatCsvRecord(stream,localCsv.front());
+            localCsv.pop_front();
+            if(++rows%100==0) stream.flush();
+          }
+          if(!stream) throw std::runtime_error("状态 CSV 写入失败");
+        }
+        catch(...)
+        {
+          std::lock_guard<std::mutex> lock(ioMutex);
+          if(!ioError) ioError=std::current_exception();
+          localCsv.clear(); localObs.clear();
+        }
+      }
+    });
+  }
+  void StopIo()
+  {
+    if(ioThread.joinable())
+    {
+      {std::lock_guard<std::mutex> lock(ioMutex); ioStopping=true;}
+      ioCv.notify_all();
+      ioThread.join();
+    }
+    if(stream.is_open()) {stream.flush(); stream.close();}
+  }
+  void RethrowIoError()
+  {
+    std::lock_guard<std::mutex> lock(ioMutex);
+    if(ioError) std::rethrow_exception(ioError);
+  }
+  void EnqueueCsv(const CsvRecord &record)
+  {
+    {
+      std::lock_guard<std::mutex> lock(ioMutex);
+      if(ioError) std::rethrow_exception(ioError);
+      csvQueue.push_back(record);
+    }
+    ioCv.notify_one();
+  }
+  void EnqueueObserver(const ObserverRecord &record)
+  {
+    {
+      std::lock_guard<std::mutex> lock(ioMutex);
+      if(ioError) std::rethrow_exception(ioError);
+      observerQueue.push_back(record);
+    }
+    ioCv.notify_one();
+  }
   CJKinematicsState At(std::int64_t ns) const
   { return Translate(sourcePath.empty()?Synthetic(Seconds(ns)):csv.At(ns),positionOffset); }
   void Header()
@@ -497,33 +811,32 @@ class Driver final:public gz::sim::System,public gz::sim::ISystemConfigure,
     const auto wall=std::chrono::steady_clock::now(); ++observerSequence;
     // 每次 PostUpdate 都采样；墙钟最多 50 Hz 落盘，暂停时仍产生新的序号。
     if (hasObserver && wall-lastObserver<std::chrono::milliseconds(20)) return;
-    const auto temporary=observerPath+".new"; std::ofstream out(temporary,std::ios::trunc);
-    if (!out) throw std::runtime_error("无法写入暂停观测文件");
-    out<<std::setprecision(17)<<"{\"seq\":"<<observerSequence<<",\"wall_mono\":"
-      <<std::chrono::duration<double>(wall.time_since_epoch()).count()<<",\"sim_time\":"
-      <<std::chrono::duration<double>(info.simTime).count()<<",\"paused\":"<<(info.paused?"true":"false");
-    const LinkSample samples[]={root,installation,optical}; const char *names[]={"root","mount","camera"};
-    for(int i=0;i<3;++i)
-    { out<<",\""<<names[i]<<"\":{\"pose\":"; JsonPose(out,samples[i].pose);
-      out<<",\"linear\":"; JsonVector(out,samples[i].linear); out<<",\"angular\":";
-      JsonVector(out,samples[i].angular); out<<",\"velocity_available\":"<<(samples[i].available?"true":"false")<<'}'; }
-    out<<",\"sensor_present\":"<<(sensorPresent?"true":"false")<<",\"sensor_pose\":"; JsonPose(out,sensorPose);
-    out<<",\"joint\":["; const double joints[]={Joint(yaw,ecm,false),Joint(yaw,ecm,true),Joint(pitch,ecm,false),Joint(pitch,ecm,true)};
-    for(int i=0;i<4;++i) {if(i)out<<','; JsonNumber(out,joints[i]);}
-    out<<"],\"frame_seq\":"<<frame.seq<<",\"native_valid\":"<<(nativeValid?"true":"false");
-    if(nativeValid)
-    { out<<",\"native_seq\":"<<native.seq<<",\"native_time\":"<<Seconds(native.end_ns)<<",\"native_pose\":";
-      JsonPose(out,Pose(native.end)); out<<",\"native_linear\":"; JsonVector(out,Vec(native.end.v));
-      out<<",\"native_angular\":"; JsonVector(out,Vec(native.end.w));
-      out<<",\"native_step\":"<<native.native_step<<",\"native_is_kinematic\":"<<native.is_kinematic
-        <<",\"native_actuator_type\":"<<native.actuator_type; }
-    out<<"}\n"; out.close(); if(!out) throw std::runtime_error("暂停观测文件写入失败");
-    std::filesystem::rename(temporary,observerPath); lastObserver=wall; hasObserver=true;
+    cj::diagnostics::Scope span(profile.get(),cj::diagnostics::Span::ObserverWrite,!info.paused);
+    ObserverRecord record{};
+    record.seq=observerSequence; record.frameSeq=frame.seq;
+    record.wallMono=std::chrono::duration<double>(wall.time_since_epoch()).count();
+    record.simTime=std::chrono::duration<double>(info.simTime).count();
+    record.paused=info.paused;
+    record.root=root; record.installation=installation; record.optical=optical;
+    record.sensorPresent=sensorPresent; record.sensorPose=sensorPose;
+    record.joints[0]=Joint(yaw,ecm,false); record.joints[1]=Joint(yaw,ecm,true);
+    record.joints[2]=Joint(pitch,ecm,false); record.joints[3]=Joint(pitch,ecm,true);
+    record.native=native; record.nativeValid=nativeValid;
+    if (!hasObserver)
+      WriteObserverRecord(record);
+    else
+      EnqueueObserver(record);
+    lastObserver=wall; hasObserver=true;
   }
   gz::sim::Model model; Entity base{gz::sim::kNullEntity},mount{gz::sim::kNullEntity},camera{gz::sim::kNullEntity};
   Entity yaw{gz::sim::kNullEntity},pitch{gz::sim::kNullEntity};
   std::string worldName,modelName,sensorName,observerPath,sourcePath,socketPath,sourceProtocol;
-  CsvSource csv; SocketSource live; std::ofstream stream; CJKinematicsFrame frame{};
+  std::unique_ptr<cj::diagnostics::Recorder> profile;
+  std::shared_ptr<ParallelBatch>batch;bool parallelRequests{false},parallelRegistered{false};
+  CsvSource csv; SocketSource live; std::vector<char> csvBuffer; std::ofstream stream; CJKinematicsFrame frame{};
+  std::mutex ioMutex; std::condition_variable ioCv;
+  std::deque<CsvRecord> csvQueue; std::deque<ObserverRecord> observerQueue;
+  std::exception_ptr ioError; std::thread ioThread; bool ioStopping{false};
   LinkSample preRoot,preMount,preCamera;
   std::int64_t stepNs{1000000}; std::uint64_t frameSequence{0},observerSequence{0},rows{0};
   Vector3d force{0,0,0},torque{0,0,0},positionOffset{0,0,0};
@@ -534,6 +847,8 @@ class Driver final:public gz::sim::System,public gz::sim::ISystemConfigure,
 } // namespace cj_kinematic
 
 #ifndef CJ_KINEMATIC_DRIVER_TEST
+GZ_ADD_PLUGIN(cj_kinematic::Coordinator,gz::sim::System,cj_kinematic::Coordinator::ISystemConfigure,
+  cj_kinematic::Coordinator::ISystemConfigurePriority,cj_kinematic::Coordinator::ISystemPreUpdate)
 GZ_ADD_PLUGIN(cj_kinematic::Driver,gz::sim::System,cj_kinematic::Driver::ISystemConfigure,
   cj_kinematic::Driver::ISystemConfigurePriority,cj_kinematic::Driver::ISystemPreUpdate,
   cj_kinematic::Driver::ISystemPostUpdate)

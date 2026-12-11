@@ -34,6 +34,14 @@ OUTPUT_KEYS = ([f'state.{key}' for key in STATE_SCALARS] +
                [f'force_moment.{key}[{i}]' for key in ('F_b_N', 'M_b_Nm') for i in range(1, 4)] +
                [f'rpm.RPM{i}' for i in range(1, 5)])
 
+IDX_P_DOT = OUTPUT_KEYS.index('state.p_b_dot')
+IDX_U_B = OUTPUT_KEYS.index('state.u_b_mps')
+IDX_P_B = OUTPUT_KEYS.index('state.p_b_rps')
+IDX_X_N = OUTPUT_KEYS.index('state.x_n_m')
+IDX_ACCB = OUTPUT_KEYS.index('state.Accb_mps2[1]')
+IDX_DCM = OUTPUT_KEYS.index('state.DCM_n2b[1]')
+IDX_Q = OUTPUT_KEYS.index('state.q[1]')
+
 
 class Output(ct.Structure):
     _fields_ = [('values', ct.c_double * 75)]
@@ -97,6 +105,10 @@ class Plant:
         self.lib.cj_model_time.argtypes, self.lib.cj_model_time.restype = [], ct.c_double
         self.started = False
         self.time_ns = 0
+        self._motors_buf = (ct.c_double * 4)()
+        self._env_buf = Environment()
+        self._env_flat = (ct.c_double * 25).from_buffer(self._env_buf)
+        self._out_buf = Output()
 
     @staticmethod
     def motors(values):
@@ -148,3 +160,62 @@ class Plant:
             raise RuntimeError('模型输出含非有限值')
         self.time_ns = expected_ns
         return out.flatten()
+
+    def _bind_fast_inputs(self, motors, environment):
+        m0, m1, m2, m3 = motors
+        if not (math.isfinite(m0) and math.isfinite(m1) and math.isfinite(m2) and math.isfinite(m3) and
+                0. <= m0 <= 1. and 0. <= m1 <= 1. and 0. <= m2 <= 1. and 0. <= m3 <= 1.):
+            raise ValueError('四电机指令必须是[0,1]内有限数')
+        mbuf = self._motors_buf
+        mbuf[0], mbuf[1], mbuf[2], mbuf[3] = m0, m1, m2, m3
+        if isinstance(environment, Environment):
+            return mbuf, environment
+        flat = environment.flat() if hasattr(environment, 'flat') else tuple(environment)
+        if len(flat) != 25 or not all(map(math.isfinite, flat)):
+            raise ValueError('Environment长度或有限性不符合接口')
+        self._env_flat[:] = flat
+        return mbuf, self._env_buf
+
+    def _check_raw_values(self, status, expected_ns) -> tuple[float, ...]:
+        if status:
+            raise RuntimeError(f'CJ模型计算失败：{status}')
+        actual = self.lib.cj_model_time()
+        if not math.isfinite(actual) or abs(actual - expected_ns * 1e-9) > 1e-10:
+            raise RuntimeError(f'模型时钟错误：{actual}，需要{expected_ns / 1e9}')
+        vals = tuple(self._out_buf.values)
+        if not all(map(math.isfinite, vals)):
+            raise RuntimeError('模型输出含非有限值')
+        self.time_ns = expected_ns
+        return vals
+
+    def evaluate_values(self, motors, environment) -> tuple[float, ...]:
+        if not self.started:
+            raise RuntimeError('模型尚未初始化')
+        mbuf, ebuf = self._bind_fast_inputs(motors, environment)
+        status = self.lib.cj_model_evaluate(mbuf, ct.byref(ebuf), ct.byref(self._out_buf))
+        return self._check_raw_values(status, self.time_ns)
+
+    def step_interval_values(self, motors, environment, end_ns: int) -> tuple[tuple[float, ...], tuple[float, ...]]:
+        if not self.started:
+            raise RuntimeError('模型尚未初始化')
+        mbuf, ebuf = self._bind_fast_inputs(motors, environment)
+        ebuf_ref = ct.byref(ebuf)
+        obuf_ref = ct.byref(self._out_buf)
+        status = self.lib.cj_model_prepare(mbuf, ebuf_ref, obuf_ref)
+        start_vals = self._check_raw_values(status, self.time_ns)
+        advance_fn = self.lib.cj_model_advance
+        time_fn = self.lib.cj_model_time
+        cur_ns = self.time_ns
+        while cur_ns < end_ns:
+            status = advance_fn(mbuf, ebuf_ref, obuf_ref)
+            cur_ns += STEP_NS
+            if status:
+                raise RuntimeError(f'CJ模型计算失败：{status}')
+            actual = time_fn()
+            if not math.isfinite(actual) or abs(actual - cur_ns * 1e-9) > 1e-10:
+                raise RuntimeError(f'模型时钟错误：{actual}，需要{cur_ns / 1e9}')
+            self.time_ns = cur_ns
+        end_vals = tuple(self._out_buf.values)
+        if not all(map(math.isfinite, end_vals)):
+            raise RuntimeError('模型输出含非有限值')
+        return start_vals, end_vals

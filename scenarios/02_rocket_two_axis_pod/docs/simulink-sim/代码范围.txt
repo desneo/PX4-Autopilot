@@ -13,16 +13,16 @@ PX4 / CJ / Gazebo 代码范围与分支基线
     子模块分支，不下载未初始化且与当前路线无关的子模块。
 
 二、正式场景的集成入口
-  正式场景接入计划.txt列出当前接口、文件职责、验收约束及缺省/false保护。
+  正式场景接入计划.txt列出当前接口、文件职责、验收约束及默认路径保护。
   scenarios/02_rocket_two_axis_pod/start.sh
     场景启动、四种组合选择、多机生成、PX4与吊舱进程生命周期。
     当前允许资产main，或PX4与资产均为simulink-sim；离线不获取远程提交。
-    已提供默认false的--simulink；true分派至独立runtime，先检查生产ABI2，再协调逐机进程和时钟。
+    已提供无值开关--simulink；添加时分派至独立runtime，省略时沿用原流程，先检查生产ABI2，再协调逐机进程和时钟。
   scenarios/02_rocket_two_axis_pod/prepare_world.py
     场景风、地形高度、初始位姿、模型内联、碰撞及吊舱配置。
     原prepare源码保持；CJ插件和机身动力学选择由runtime/prepare_runtime_world后处理运行副本。
   scenarios/02_rocket_two_axis_pod/stop.sh
-    缺省/false保留全局停止；true使用独立登记式定向清理并保留日志。
+    省略开关时保留全局停止；stop.sh --simulink使用独立登记式定向清理并保留日志。
   scenarios/02_rocket_two_axis_pod/README.md
     正式入口使用说明。
   上述目录的全部GUI、靶机/雷达/碰撞管理、检查工具、测试和证据均在
@@ -75,7 +75,7 @@ PX4 / CJ / Gazebo 代码范围与分支基线
   Tools/simulation/simulink_cj/kinematic/：独立运动学基座实现。完整实现文件
     见运动学基座文件清单.txt；构建、状态契约、运行和验收见该目录README.txt。
   Tools/simulation/simulink_cj/runtime/：正式模式入口、环境采集/地形缓存、模型ABI2、实时worker、
-    UDP/HIL、运行world后处理和进程生命周期。缺省/false继续旧路径，隔离场景正常单机起降已通过。
+    UDP/HIL、运行world后处理和进程生命周期。省略开关时继续旧路径，隔离场景正常单机起降已通过。
   Tools/simulation/simulink_cj/evidence/：已固化试验报告、原始数据和源快照。
   外部文件导入映射.json逐文件记录来源SHA256、目标、初始复制SHA256或排除原因。
   缓存、旧编译库、锁文件和重复交付ZIP不导入；原件仍保留在原路径。
@@ -110,11 +110,12 @@ PX4 / CJ / Gazebo 代码范围与分支基线
   工作区.ini：工作分支、代码基线及当前入口。
 
 八、当前验证结论
-  场景启动/开关保护回归38项通过、无跳过；分支检查工具已有11项通过。
+  无值开关场景入口与默认路径保护33项通过，运行接口57项通过；分支检查工具已有11项通过。
   仓内当前生成代码可独立重建.so；两组Normal/Linux对照及零风数值回归均75/75通过。
   运动学基座已有后端、状态桥、driver、独立CJ进程和隔离场景入口。
   当前验收结果和数据路径见kinematic目录的验收结果.txt。
   正式开关和运行代码已提供，真实PX4 UDP自举/暂停恢复及真实Gazebo环境采集分别通过。
   统一新模型已导出，两组Normal/Linux各201点×75输出最大绝对误差<6e-13。
   真实CJ单机/双机未解锁联通和隔离场景单机正常起降已通过。
-  正式完整场景未接管现有运行环境；范围和数据见runtime/集成验证结果.txt。
+  正式A2416A双机GUI/视频场景已验证并行推进接近实时与一机正常起降；新midcourse任务仍待业务复测。
+  范围和数据见runtime/集成验证结果.txt。

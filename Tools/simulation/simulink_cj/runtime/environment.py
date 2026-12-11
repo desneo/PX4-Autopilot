@@ -17,6 +17,7 @@ ENV_VERSION = 1
 ENV_VELOCITY_VALID = 1
 # 本机 SDFormat 1.10 world.sdf / atmosphere.sdf 的缺省值，单位明确保留。
 SDF_MAGNETIC_ENU_TESLA = (5.5645e-6, 22.8758e-6, -42.3884e-6)
+_ZERO14 = (0.0,) * 14
 
 
 def finite(value, name: str) -> float:
@@ -238,6 +239,22 @@ def from_world_snapshot(worldmeta: Mapping, currentCG_ENU: Sequence[float],
     return EnvBus(gravity, wind, *values, (-ground_u, *([0.0]*14)))
 
 
+def _make_trusted_env_bus(gravity_ned: tuple[float, float, float],
+                          wind_ned: tuple[float, float, float],
+                          temperature_K: float, pressure_Pa: float,
+                          density_kgpm3: float, speed_of_sound_mps: float,
+                          terrain0_m: float) -> EnvBus:
+    bus = object.__new__(EnvBus)
+    object.__setattr__(bus, 'gravity_ned_mps2', gravity_ned)
+    object.__setattr__(bus, 'wind_ned_mps', wind_ned)
+    object.__setattr__(bus, 'temperature_K', temperature_K)
+    object.__setattr__(bus, 'pressure_Pa', pressure_Pa)
+    object.__setattr__(bus, 'density_kgpm3', density_kgpm3)
+    object.__setattr__(bus, 'speed_of_sound_mps', speed_of_sound_mps)
+    object.__setattr__(bus, 'terrain15_m', (terrain0_m, *_ZERO14))
+    return bus
+
+
 def ground_reference_environment(worldmeta: Mapping, cg_enu: Sequence[float],
                                  quaternion_body_to_ned_wxyz: Sequence[float],
                                  support_offset_body_frd_m: Sequence[float],
@@ -247,20 +264,63 @@ def ground_reference_environment(worldmeta: Mapping, cg_enu: Sequence[float],
     support_offset为固定名义支撑点相对CG的FRD杆臂，不是本次出生高度。
     只在支撑点ENU水平位置查询一次真实网格；不模拟完整坡面/刚体接触。
     """
-    cg = vector(cg_enu, name='CG ENU')
-    offset = vector(support_offset_body_frd_m, name='名义支撑点FRD杆臂')
-    offset_ned = rotate(quaternion_body_to_ned_wxyz, offset)
-    support_enu = add(cg, ned_to_enu(offset_ned))
-    raw = from_world_snapshot(worldmeta, cg, terrain_query, terrain_position_enu=support_enu)
-    raw_ned = raw.terrain15_m[0]
-    effective = finite(raw_ned-offset_ned[2], 'CJ有效CG支撑面NED')
-    environment = replace(raw, terrain15_m=(effective, *raw.terrain15_m[1:]))
+    cg_e, cg_n, cg_u = vector(cg_enu, name='CG ENU')
+    ox, oy, oz = vector(support_offset_body_frd_m, name='名义支撑点FRD杆臂')
+    qw, qx, qy, qz = quaternion(quaternion_body_to_ned_wxyz)
+    ond_n = (1. - 2. * (qy * qy + qz * qz)) * ox + 2. * (qx * qy - qw * qz) * oy + 2. * (qx * qz + qw * qy) * oz
+    ond_e = 2. * (qx * qy + qw * qz) * ox + (1. - 2. * (qx * qx + qz * qz)) * oy + 2. * (qy * qz - qw * qx) * oz
+    ond_d = 2. * (qx * qz - qw * qy) * ox + 2. * (qy * qz + qw * qx) * oy + (1. - 2. * (qx * qx + qy * qy)) * oz
+    support_enu = (cg_e + ond_e, cg_n + ond_n, cg_u - ond_d)
+    if terrain_query is None:
+        raw = from_world_snapshot(worldmeta, (cg_e, cg_n, cg_u), None, terrain_position_enu=support_enu)
+        raw_ned = raw.terrain15_m[0]
+        effective = finite(raw_ned - ond_d, 'CJ有效CG支撑面NED')
+        environment = replace(raw, terrain15_m=(effective, *raw.terrain15_m[1:]))
+    else:
+        heading = finite(worldmeta['heading_deg'], 'world heading')
+        lat = finite(worldmeta['latitude_deg'], 'latitude_deg')
+        lon = finite(worldmeta['longitude_deg'], 'longitude_deg')
+        elev = finite(worldmeta['elevation_m'], '原点海拔')
+        if heading != 0. or not (-90. < lat < 90. and -180. <= lon <= 180.):
+            _validate_worldmeta(worldmeta)
+        ge, gn, gu = vector(worldmeta['gravity_enu'])
+        we, wn, wu = vector(worldmeta['wind_enu'])
+        g_mag = math.hypot(gn, ge, -gu)
+        if g_mag <= 0.:
+            raise ValueError('环境重力大小必须为正')
+        t0 = finite(worldmeta['temperature_sea_level_K'], 'temperature_sea_level_K')
+        p0 = finite(worldmeta['pressure_sea_level_Pa'], 'pressure_sea_level_Pa')
+        lapse = finite(worldmeta['temperature_gradient_K_per_m'], 'temperature_gradient_K_per_m')
+        if t0 <= 0. or p0 <= 0.:
+            raise ValueError('海平面温度及气压必须为正')
+        h = elev + cg_u
+        temperature = t0 + lapse * h
+        if temperature <= 0.:
+            raise ValueError('当前海拔的大气温度非正')
+        try:
+            exponent = (-g_mag * h / (GAS_CONSTANT * t0) if lapse == 0. else
+                        -g_mag / (GAS_CONSTANT * lapse) * math.log1p(lapse * h / t0))
+            pressure = p0 * math.exp(exponent)
+            density = pressure / (GAS_CONSTANT * temperature)
+            sound = math.sqrt(HEAT_CAPACITY_RATIO * GAS_CONSTANT * temperature)
+        except (OverflowError, ValueError) as error:
+            raise ValueError('大气计算超出有效范围') from error
+        if not (math.isfinite(temperature) and temperature > 0. and
+                math.isfinite(pressure) and pressure > 0. and
+                math.isfinite(density) and density > 0. and
+                math.isfinite(sound) and sound > 0.):
+            raise ValueError('大气计算结果必须为有限正值')
+        ground_u = finite(terrain_query(support_enu[0], support_enu[1]), '地面ENU高度')
+        raw_ned = -ground_u
+        effective = finite(raw_ned - ond_d, 'CJ有效CG支撑面NED')
+        environment = _make_trusted_env_bus(
+            (gn, ge, -gu), (wn, we, -wu), temperature, pressure, density, sound, effective)
     reference = {
         'support_enu_m': support_enu,
         'raw_terrain_enu_m': -raw_ned,
         'raw_terrain_ned_m': raw_ned,
         'effective_cg_plane_ned_m': effective,
-        'support_offset_body_frd_m': offset,
+        'support_offset_body_frd_m': (ox, oy, oz),
     }
     return environment, reference
 
@@ -282,23 +342,39 @@ def decode_environment_frame(payload: bytes) -> EnvironmentFrame:
     """与 cj_gazebo_environment.h 的 env_v1 256字节布局逐项对应。"""
     if len(payload) != ENV_WIRE.size:
         raise ValueError('env_v1 请求必须恰好为256字节')
-    magic, version, size, flags, seq, start, end, stamp, *raw = ENV_WIRE.unpack(payload)
+    unpacked = ENV_WIRE.unpack(payload)
+    magic, version, size, flags, seq, start, end, stamp = unpacked[:8]
     if (magic, version, size, flags) != (ENV_MAGIC, ENV_VERSION, ENV_WIRE.size, ENV_VELOCITY_VALID):
         raise ValueError('env_v1 头、版本或速度有效标志错误')
     if seq <= 0 or start < 0 or end <= start or stamp != start:
         raise ValueError('env_v1 序号或起止/环境时间错误')
-    values = vector(raw, 26, 'env_v1 数据')
+    values = unpacked[8:]
+    if not all(map(math.isfinite, values)):
+        raise ValueError('env_v1 数据 必须有限')
     q = values[3:7]
-    if abs(math.hypot(*q)-1) > 1e-6:
+    if abs(math.hypot(*q) - 1.) > 1e-6:
         raise ValueError('env_v1 基座四元数未归一化')
-    names = ('temperature_sea_level_K', 'pressure_sea_level_Pa', 'temperature_gradient_K_per_m',
-             'latitude_deg', 'longitude_deg', 'elevation_m', 'heading_deg')
-    meta = dict(zip(names, values[19:]))
-    meta.update(gravity_enu=values[13:16], wind_enu=values[16:19])
-    _validate_worldmeta(meta)
-    Atmosphere(*(meta[name] for name in Atmosphere.__dataclass_fields__))
-    if math.hypot(*meta['gravity_enu']) <= 0:
+    t0, p0, lapse, lat, lon, elev, heading = values[19:26]
+    if heading != 0.:
+        raise ValueError('当前仅支持 heading_deg=0 的 ENU world，不能忽略非零航向')
+    if not (-90. < lat < 90. and -180. <= lon <= 180.):
+        raise ValueError('导航原点经纬度越界；当前不支持极点')
+    if t0 <= 0. or p0 <= 0.:
+        raise ValueError('海平面温度及气压必须为正')
+    gravity_enu = values[13:16]
+    if math.hypot(*gravity_enu) <= 0.:
         raise ValueError('env_v1 重力大小必须为正')
+    meta = {
+        'temperature_sea_level_K': t0,
+        'pressure_sea_level_Pa': p0,
+        'temperature_gradient_K_per_m': lapse,
+        'latitude_deg': lat,
+        'longitude_deg': lon,
+        'elevation_m': elev,
+        'heading_deg': heading,
+        'gravity_enu': gravity_enu,
+        'wind_enu': values[16:19],
+    }
     return EnvironmentFrame(seq, start, end, stamp, values[:3], q, values[7:10], values[10:13], meta)
 
 
@@ -440,6 +516,7 @@ class TerrainCache:
     def __init__(self, world: ET.Element):
         self.triangles = _load_terrain_triangles(world)
         self.buckets = {}
+        self._neighbor_cache = {}
         for index, (a, b, c, denominator, normal) in enumerate(self.triangles):
             lo_x, hi_x = min(a[0], b[0], c[0]), max(a[0], b[0], c[0])
             lo_y, hi_y = min(a[1], b[1], c[1]), max(a[1], b[1], c[1])
@@ -471,12 +548,15 @@ class TerrainCache:
         key = math.floor(x/self.CELL_SIZE_M), math.floor(y/self.CELL_SIZE_M)
         height, normal = None, None
         # 同原函数保留共边容差；格边同时查看相邻格，不能在浮点边缘漏掉三角面。
-        indices = set()
-        for dx in (-1, 0, 1):
-            for dy in (-1, 0, 1):
-                indices.update(self.buckets.get((key[0]+dx, key[1]+dy), ()))
-        for index in sorted(indices):
-            a, b, c, denominator, candidate_normal = self.triangles[index]
+        candidates = self._neighbor_cache.get(key)
+        if candidates is None:
+            indices = set()
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    indices.update(self.buckets.get((key[0]+dx, key[1]+dy), ()))
+            candidates = tuple(self.triangles[i] for i in sorted(indices))
+            self._neighbor_cache[key] = candidates
+        for a, b, c, denominator, candidate_normal in candidates:
             u = ((b[1]-c[1])*(x-c[0])+(c[0]-b[0])*(y-c[1]))/denominator
             v = ((c[1]-a[1])*(x-c[0])+(a[0]-c[0])*(y-c[1]))/denominator
             if min(u, v, 1-u-v) >= -1e-10:

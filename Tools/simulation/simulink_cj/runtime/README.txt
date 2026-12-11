@@ -5,19 +5,22 @@
   独立rootfs/partition和登记式定向停止。正式模型ABI2已交付，隔离场景单机正常起降已通过。
   真实Gazebo环境读取、真实PX4 UDP自举/暂停恢复、生命周期与数学接口已分别验证。
   真实CJ动态库已通过单机/双机未解锁联通，以及单机正常解锁/起飞/短时悬停/降落。
-  正式完整场景尚未接管现有运行环境；原主场景保持运行。
-  缺少兼容模型时，true在创建目录/构建/启动之前明确拒绝，不回退旧动力学。
+  正式完整业务场景仍待联合验收。
+  缺少兼容模型时，CJ模式在创建目录/构建/启动之前明确拒绝，不回退旧动力学。
 
 入口与配置
   从PX4仓库根目录执行：
-    bash scenarios/02_rocket_two_axis_pod/start.sh --simulink true
-    bash scenarios/02_rocket_two_axis_pod/stop.sh --simulink true
-  支持true|false和等号形式，严格小写、不得重复；省略为false。
-  false完整沿用原流程，不读取本目录配置或加载私有库。
-  true只读取config.ini；CJ_RUNTIME_CONFIG可指定另一份INI。
+    bash scenarios/02_rocket_two_axis_pod/start.sh --simulink
+    bash scenarios/02_rocket_two_axis_pod/stop.sh --simulink
+  --simulink是无值开关，最多指定一次；不接受参数值或等号赋值。
+  直接调用内部launcher.py或stop.py也必须显式添加--simulink，不允许隐式进入CJ路径。
+  省略开关时完整沿用原流程，不读取本目录配置或加载私有库。
+  CJ模式只读取config.ini；CJ_RUNTIME_CONFIG可指定另一份INI。
   配置路径相对PX4仓库根目录，生效配置写入每次run/effective.ini。
-  true不与已运行正式场景并行；发现现有场景时拒绝，绝不自动停止。
-  afly5尚未对接CJ，true明确拒绝；false沿用原规则。
+  协调器常驻前台，显示运行中后保持监督；各服务stdout/stderr写入run/logs/<服务名>.log。
+  终端显示接口信息和协调状态；查看PX4、Gazebo或视频输出可另开终端读取对应日志。
+  CJ模式不与已运行正式场景并行；发现现有场景时拒绝，绝不自动停止。
+  afly5尚未对接CJ，CJ模式明确拒绝；省略开关时沿用原规则。
 
 构建
   python3 -B Tools/simulation/simulink_cj/check_workspace.py
@@ -38,6 +41,13 @@
   advance恰好推进1ms，不以旧控制提前提交未来10ms电机状态，不多走一步。
   Gazebo默认4ms一主步，环境和控制采样保持覆盖4个CJ子步；暂停不推进。
   HIL执行器不是逐步完成ACK，等待窗口有界；自举用安全零输入且有活动时间超时。
+  控制接收先非阻塞读取；已收到当前仿真步时间戳的有效执行器样本时直接使用，不再等待下一包。
+  只有旧步样本、非执行器消息或尚无控制时，仍使用control_wait_s有界等待并执行原有失联检查。
+  simulation.parallel_requests默认true：world协调器在环境采集后、各机driver前执行。
+  同一步先采集全部起点和环境、发出所有请求，再收齐并验证完整批次；各CJ/PX4进程并行推进。
+  整批成功后各driver才消费本机端点并提交共享桥，所有飞机使用相同起止时间，不外推、不复用旧批次。
+  一机断开、错帧或非法状态会使整批失败；暂停不发请求，运行中增删受控成员或reset要求重建运行。
+  parallel_requests=false保留同一组库的串行路径，供性能对照及回退；该项仅由CJ入口读取。
 
 环境与传感器
   env_v1显式请求256B，含实际base出生/运动状态、World重力/风、海平面大气配置及原点。
@@ -61,18 +71,21 @@
   当前PX4真值加速度解码的mG换算存在既有差异，不能用该通道ax/ay/az做SI数值验收。
   PX4 instance i接收UDP14660+i，CJ绑定14680+i；PWM_MAIN_FUNC1..4=101..104。
   CJ prop1..4依次取controls[0,3,1,2]，CA分配几何只在本次airframe副本中匹配CJ。
-  true使用THR_MDL_FAC=0、MPC_THR_HOVER=.153、MPC_THR_MIN=.05，避免沿用SDF开方/最小推力。
+  CA_ROTOR0..3_CT统一6.5，KM保留±0.0295918556；yaw效能约±0.19235，通过PX4的0.05弱效能过滤。
+  CT是PX4归一化分配尺度，不写入CJ标定数据；新运行生效，既有运行参数不自动修改。
+  CT=6.5的离线真实PX4分配代码验证通过；持续悬停、航线和降落中的航向保持仍需飞行复验。
+  CJ模式使用THR_MDL_FAC=0、MPC_THR_HOVER=.153、MPC_THR_MIN=.05，避免沿用SDF开方/最小推力。
   数值来自当前标定表静态匹配，不是完整曲线线性化或飞行验收；详见电机指令映射.txt。
   EKF磁偏角取同一World磁场，并关闭另一地磁偏角来源，保持HIL量与解释参数一致。
 
 生命周期与证据
-  true使用_local/runs、唯一GZ_PARTITION、逐机配置/rootfs/socket/log，绑定端口前预检。
+  CJ模式使用_local/runs、唯一GZ_PARTITION、逐机配置/rootfs/socket/log，绑定端口前预检。
   只删除受控飞机4个MotorModel与AdvancedLiftDrag，保留吊舱/相机/关节/碰撞/目标。
   stop只操作登记且session/start_ticks/uid/run_token匹配的自有进程，保留日志。
-  无参数stop或false仍是原全局停止，不用于CJ定向停止。
+  无参数stop是原全局停止，不用于CJ定向停止。
   _local/environment_probe_v2：真实Gazebo12步环境读取与协议证据（固定响应stub）。
   _local/udp_bootstrap_20261208_151944：真实PX4 instance27 UDP自举与暂停恢复证据（未飞行）。
-  _local/entry_step_20261208：既有缺省/false保护的完整基准证据。
+  _local/entry_step_20261208：既有默认路径保护的完整基准证据。
   _local/model_comparison_20261208T084604269534Z：两组Normal/Linux各201点×75输出，最大绝对误差<6e-13。
   _local/closed_loop/abi2_bootstrap_003：真实CJ+Gazebo+PX4单机未解锁联通12.184s。
   _local/closed_loop/abi2_bootstrap_two_001：双机12.264s共同时间、独立SYSID/端口、5m间隔。

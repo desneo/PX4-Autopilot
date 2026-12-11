@@ -1,5 +1,6 @@
 #include "cj_kinematic.h"
 
+#include <atomic>
 #include <cmath>
 #include <cstring>
 #include <map>
@@ -23,6 +24,7 @@ struct Entry {
 };
 std::mutex mutex;
 std::map<std::pair<std::string, std::string>, Entry> entries;
+std::atomic<uint64_t> generation{1};
 
 bool Name(const char *value) {
   return value && value[0] && std::strlen(value) < CJ_KINEMATIC_NAME_CAPACITY;
@@ -55,6 +57,7 @@ template <size_t N> void Text(char (&buffer)[N], const std::string &value) {
 
 extern "C" {
 uint32_t cj_kinematic_abi_version(void) { return CJ_KINEMATIC_ABI_VERSION; }
+uint64_t cj_kinematic_generation(void) { return generation.load(std::memory_order_acquire); }
 
 int cj_kinematic_register(const char *world, const char *model, const char *root) {
   if (!Key(world, model) || !Name(root)) return CJ_KINEMATIC_INVALID_ARGUMENT;
@@ -66,12 +69,15 @@ int cj_kinematic_register(const char *world, const char *model, const char *root
   Entry entry;
   entry.root = root;
   entries.emplace(key, std::move(entry));
+  generation.fetch_add(1, std::memory_order_acq_rel);
   return CJ_KINEMATIC_OK;
 }
 int cj_kinematic_unregister(const char *world, const char *model) {
   if (!Key(world, model)) return CJ_KINEMATIC_INVALID_ARGUMENT;
   std::lock_guard<std::mutex> lock(mutex);
-  return entries.erase({world, model}) ? CJ_KINEMATIC_OK : CJ_KINEMATIC_NOT_FOUND;
+  if (!entries.erase({world, model})) return CJ_KINEMATIC_NOT_FOUND;
+  generation.fetch_add(1, std::memory_order_acq_rel);
+  return CJ_KINEMATIC_OK;
 }
 int cj_kinematic_reset(const char *world, const char *model) {
   if (!Key(world, model)) return CJ_KINEMATIC_INVALID_ARGUMENT;
@@ -81,6 +87,7 @@ int cj_kinematic_reset(const char *world, const char *model) {
   const auto root = it->second.root;
   it->second = Entry{};
   it->second.root = root;
+  generation.fetch_add(1, std::memory_order_acq_rel);
   return CJ_KINEMATIC_OK;
 }
 int cj_kinematic_submit(const char *world, const char *model,
@@ -184,6 +191,7 @@ int cj_kinematic_fail(const char *world, const char *model, int code, const char
   if (it == entries.end()) return CJ_KINEMATIC_NOT_FOUND;
   it->second.error = code;
   it->second.message = message;
+  generation.fetch_add(1, std::memory_order_acq_rel);
   return CJ_KINEMATIC_OK;
 }
 }  // extern "C"

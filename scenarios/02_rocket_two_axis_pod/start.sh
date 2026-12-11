@@ -18,12 +18,11 @@ FLIGHT_VIBRATION=off
 WIND_SPEED=0
 WIND_DIRECTION=0
 SIMULINK_MODE=false
-SIMULINK_MODE_SET=0
 SIMULINK_ARGV=("$@")
 
 usage() {
 	cat <<'EOF'
-用法：start.sh [-n 架数] [--gui] [--offline] [--simulink true|false] [--enable-collision] [--advertise-host 地址] [--encoder nvenc] [--tracking-backend sim_truth|csrt] [--aircraft-model 模型] [--flight-vibration off|afly5] [--wind-speed m/s] [--wind-direction 度]
+用法：start.sh [-n 架数] [--gui] [--offline] [--simulink] [--enable-collision] [--advertise-host 地址] [--encoder nvenc] [--tracking-backend sim_truth|csrt] [--aircraft-model 模型] [--flight-vibration off|afly5] [--wind-speed m/s] [--wind-direction 度]
 
 在 geo_32_217857_119_105878 world 中启动火箭穿越机与顶部吊仓/导引头组合模型。
 默认启动 1 架、不开启 GUI，启动后等待 MAVSDK 和吊仓地面站控制。
@@ -33,8 +32,7 @@ usage() {
   -n, --count COUNT       飞机数量，1～10（默认：1）
       --gui               启动 Gazebo GUI
       --offline           使用已有本地资产，跳过远程版本检查
-      --simulink BOOL     仅接受 true 或 false，默认 false；false 沿用原流程
-                           true 进入独立 CJ 入口，当前正式链路尚未就绪，不启动场景
+      --simulink          启用 CJ/Simulink 动力学，无需指定值；省略时沿用原 SDF 仿真
       --enable-collision  启用飞机之间的刚体碰撞和互相致损（默认关闭）
       --advertise-host IP 打印给远程客户端使用的本机地址
       --encoder TYPE      吊仓视频编码器：nvenc（默认：nvenc）
@@ -104,27 +102,18 @@ decimal_is_zero() {
 	[[ -z ${1//[.0]/} ]]
 }
 
-set_simulink_mode() {
-	if ((SIMULINK_MODE_SET)); then
+enable_simulink_mode() {
+	if [[ $SIMULINK_MODE == true ]]; then
 		echo "ERROR: --simulink 只能指定一次" >&2
 		exit 2
 	fi
-	case "$1" in
-		true|false) SIMULINK_MODE=$1 ;;
-		*) echo "ERROR: --simulink 只接受小写 true 或 false" >&2; exit 2 ;;
-	esac
-	SIMULINK_MODE_SET=1
+	SIMULINK_MODE=true
 }
 
 while (($# > 0)); do
 	case "$1" in
 		--simulink)
-			require_value "$@"
-			set_simulink_mode "$2"
-			shift 2
-			;;
-		--simulink=*)
-			set_simulink_mode "${1#*=}"
+			enable_simulink_mode
 			shift
 			;;
 		-n|--count)
@@ -264,7 +253,7 @@ ASSETS_URL="${PX4_GAZEBO_ASSETS_URL:-https://github.com/desneo/px4-gazebo-assets
 BRIDGE_PYTHON="${GIMBAL_PYTHON:-python3}"
 SCENARIO_GUI_DIR="${SCRIPT_DIR}/gui"
 
-# CJ入口在旧流程的进程探测、联网、构建及清理之前分派；false不读取CJ文件。
+# CJ入口在旧流程的进程探测、联网、构建及清理之前分派；省略开关不读取CJ文件。
 if [[ $SIMULINK_MODE == true ]]; then
 	exec python3 -B "$PX4_DIR/Tools/simulation/simulink_cj/runtime/launcher.py" "${SIMULINK_ARGV[@]}"
 fi

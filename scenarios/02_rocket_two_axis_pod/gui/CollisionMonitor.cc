@@ -29,6 +29,8 @@
 #include <gz/sim/components/Geometry.hh>
 #include <gz/sim/components/Model.hh>
 #include <gz/sim/components/Name.hh>
+#include <gz/sim/components/Pose.hh>
+#include <gz/sim/components/World.hh>
 #include <gz/transport/Node.hh>
 
 namespace scenario02
@@ -45,12 +47,17 @@ class CollisionMonitor final : public gz::sim::System,
     gz::math::Vector3d velocity{0, 0, 0};
     bool isStatic{false};
     int aircraftId{0};
+    bool topLevel{false};
+    bool hasPrevPose{false};
+    std::uint64_t seenStep{0};
+    std::optional<gz::math::Vector3d> targetHalf;
+    std::vector<std::pair<gz::sim::Entity, LocalBounds>> collisions;
   };
 
   struct NativeContact
   {
-    Snapshot first;
-    Snapshot second;
+    const Snapshot *first{nullptr};
+    const Snapshot *second{nullptr};
     gz::math::Vector3d position{0, 0, 0};
   };
 
@@ -95,28 +102,94 @@ public:
     if (_info.paused)
       return;
 
+    ++this->stepCounter;
+    const std::uint64_t currentStep = this->stepCounter;
     const double dt = std::chrono::duration<double>(_info.dt).count();
-    std::unordered_map<gz::sim::Entity, Snapshot> snapshots;
-    std::map<std::string, Snapshot> byName;
+    this->aircraftEntities.clear();
+    this->targetEntities.clear();
+    std::size_t seenModels = 0;
+
     _ecm.Each<gz::sim::components::Model, gz::sim::components::Name>(
         [&](const gz::sim::Entity &_entity,
             const gz::sim::components::Model *,
             const gz::sim::components::Name *_name)
         {
-          Snapshot snapshot;
-          snapshot.entity = _entity;
-          snapshot.name = _name->Data();
-          snapshot.pose = gz::sim::worldPose(_entity, _ecm);
-          snapshot.isStatic = gz::sim::Model(_entity).Static(_ecm);
-          snapshot.aircraftId = this->AircraftId(snapshot.name);
-          const auto previous = this->previousPose.find(snapshot.name);
-          if (previous != this->previousPose.end() && dt > 0.0)
-            snapshot.velocity =
-                (snapshot.pose.Pos() - previous->second.Pos()) / dt;
-          snapshots.emplace(_entity, snapshot);
-          byName.emplace(snapshot.name, snapshot);
+          ++seenModels;
+          auto [it, inserted] = this->modelCache.try_emplace(_entity);
+          Snapshot &snapshot = it->second;
+          if (inserted || snapshot.name != _name->Data())
+          {
+            snapshot.entity = _entity;
+            snapshot.name = _name->Data();
+            snapshot.isStatic = gz::sim::Model(_entity).Static(_ecm);
+            snapshot.aircraftId = this->AircraftId(snapshot.name);
+            snapshot.targetHalf = this->TargetHalfExtents(snapshot.name);
+            const gz::sim::Entity parent = _ecm.ParentEntity(_entity);
+            snapshot.topLevel = (parent != gz::sim::kNullEntity &&
+                _ecm.Component<gz::sim::components::World>(parent) != nullptr);
+            snapshot.hasPrevPose = false;
+            snapshot.collisions.clear();
+            this->collisionsDirty = true;
+          }
+
+          gz::math::Pose3d newPose;
+          if (snapshot.topLevel)
+          {
+            const auto *poseComp =
+                _ecm.Component<gz::sim::components::Pose>(_entity);
+            newPose = poseComp ? poseComp->Data() :
+                gz::sim::worldPose(_entity, _ecm);
+          }
+          else
+          {
+            newPose = gz::sim::worldPose(_entity, _ecm);
+          }
+
+          if (snapshot.hasPrevPose && dt > 0.0)
+            snapshot.velocity = (newPose.Pos() - snapshot.pose.Pos()) / dt;
+          else
+            snapshot.velocity.Set(0.0, 0.0, 0.0);
+
+          snapshot.pose = newPose;
+          snapshot.hasPrevPose = true;
+          snapshot.seenStep = currentStep;
+
+          if (snapshot.aircraftId > 0)
+            this->aircraftEntities.push_back(_entity);
+          if (snapshot.targetHalf.has_value())
+            this->targetEntities.push_back(_entity);
           return true;
         });
+
+    if (seenModels != this->modelCache.size())
+    {
+      for (auto it = this->modelCache.begin(); it != this->modelCache.end();)
+      {
+        if (it->second.seenStep != currentStep)
+          it = this->modelCache.erase(it);
+        else
+          ++it;
+      }
+      this->collisionsDirty = true;
+      this->containingModelCache.clear();
+    }
+
+    const auto byModelName = [this](gz::sim::Entity _a, gz::sim::Entity _b)
+    {
+      return this->modelCache.at(_a).name < this->modelCache.at(_b).name;
+    };
+    if (this->aircraftEntities.size() > 1)
+      std::sort(this->aircraftEntities.begin(), this->aircraftEntities.end(), byModelName);
+    if (this->targetEntities.size() > 1)
+      std::sort(this->targetEntities.begin(), this->targetEntities.end(), byModelName);
+
+    const std::size_t currentEntityCount = _ecm.EntityCount();
+    if (this->collisionsDirty || currentEntityCount != this->lastEntityCount)
+    {
+      this->RebuildCollisionCache(_ecm);
+      this->lastEntityCount = currentEntityCount;
+      this->collisionsDirty = false;
+    }
 
     std::map<std::string, NativeContact> nativeContacts;
     std::set<int> surfaceContactAircraft;
@@ -126,17 +199,17 @@ public:
         {
           for (const auto &contact : _data->Data().contact())
           {
-            const auto firstEntity = this->ContainingModel(
+            const auto firstEntity = this->CachedContainingModel(
                 static_cast<gz::sim::Entity>(contact.collision1().id()), _ecm);
-            const auto secondEntity = this->ContainingModel(
+            const auto secondEntity = this->CachedContainingModel(
                 static_cast<gz::sim::Entity>(contact.collision2().id()), _ecm);
             if (firstEntity == gz::sim::kNullEntity ||
                 secondEntity == gz::sim::kNullEntity ||
                 firstEntity == secondEntity)
               continue;
-            const auto first = snapshots.find(firstEntity);
-            const auto second = snapshots.find(secondEntity);
-            if (first == snapshots.end() || second == snapshots.end())
+            const auto first = this->modelCache.find(firstEntity);
+            const auto second = this->modelCache.find(secondEntity);
+            if (first == this->modelCache.end() || second == this->modelCache.end())
               continue;
 
             const bool aircraftPair = first->second.aircraftId > 0 &&
@@ -148,7 +221,7 @@ public:
             if (!aircraftPair && !firstSurface && !secondSurface)
               continue;
 
-            NativeContact value{first->second, second->second,
+            NativeContact value{&first->second, &second->second,
                 (first->second.pose.Pos() + second->second.pose.Pos()) * 0.5};
             if (contact.position_size() > 0)
             {
@@ -157,7 +230,7 @@ public:
                                  contact.position(0).z());
             }
             const std::string key = this->PairKey(
-                value.first.name, value.second.name);
+                value.first->name, value.second->name);
             nativeContacts.emplace(key, value);
             if (firstSurface)
               surfaceContactAircraft.insert(first->second.aircraftId);
@@ -167,10 +240,9 @@ public:
           return true;
         });
 
-    for (const auto &[name, snapshot] : byName)
+    for (const gz::sim::Entity entity : this->aircraftEntities)
     {
-      if (snapshot.aircraftId <= 0)
-        continue;
+      const Snapshot &snapshot = this->modelCache.at(entity);
       auto [initial, inserted] = this->initialHeight.emplace(
           snapshot.aircraftId, snapshot.pose.Pos().Z());
       if (!this->airborne[snapshot.aircraftId] &&
@@ -185,19 +257,19 @@ public:
       currentNative.insert(key);
       if (this->activeNative.count(key) != 0)
         continue;
-      if (contact.first.aircraftId > 0 && contact.second.aircraftId > 0)
+      if (contact.first->aircraftId > 0 && contact.second->aircraftId > 0)
       {
         this->Publish("px4_px4", _info, contact.position,
-            {contact.first.aircraftId, contact.second.aircraftId},
-            contact.first.name, contact.second.name,
-            (contact.first.velocity - contact.second.velocity).Length(), true);
+            {contact.first->aircraftId, contact.second->aircraftId},
+            contact.first->name, contact.second->name,
+            (contact.first->velocity - contact.second->velocity).Length(), true);
       }
       else
       {
-        const Snapshot &aircraft = contact.first.aircraftId > 0 ?
-            contact.first : contact.second;
-        const Snapshot &surface = contact.first.aircraftId > 0 ?
-            contact.second : contact.first;
+        const Snapshot &aircraft = contact.first->aircraftId > 0 ?
+            *contact.first : *contact.second;
+        const Snapshot &surface = contact.first->aircraftId > 0 ?
+            *contact.second : *contact.first;
         if (this->airborne[aircraft.aircraftId])
         {
           this->Publish("px4_surface", _info, contact.position,
@@ -208,10 +280,7 @@ public:
     }
     this->activeNative = std::move(currentNative);
 
-    this->CheckTargetIntersections(_info, byName, _ecm);
-    this->previousPose.clear();
-    for (const auto &[name, snapshot] : byName)
-      this->previousPose.emplace(name, snapshot.pose);
+    this->CheckTargetIntersections(_info, _ecm);
   }
 
 private:
@@ -274,31 +343,41 @@ private:
     return std::nullopt;
   }
 
-  void CheckTargetIntersections(
-      const gz::sim::UpdateInfo &_info,
-      const std::map<std::string, Snapshot> &_models,
+  gz::sim::Entity CachedContainingModel(
+      gz::sim::Entity _entity,
       const gz::sim::EntityComponentManager &_ecm)
   {
-    const bool targetPresent = std::any_of(_models.begin(), _models.end(),
-        [&](const auto &_item)
-        { return this->TargetHalfExtents(_item.first).has_value(); });
+    const auto it = this->containingModelCache.find(_entity);
+    if (it != this->containingModelCache.end())
+      return it->second;
+    const auto model = this->ContainingModel(_entity, _ecm);
+    if (model != gz::sim::kNullEntity)
+      this->containingModelCache.emplace(_entity, model);
+    return model;
+  }
 
-    std::map<gz::sim::Entity, std::vector<OrientedBox>> aircraftBoxes;
-    for (const auto &[name, snapshot] : _models)
-      if (snapshot.aircraftId > 0)
-        aircraftBoxes.emplace(snapshot.entity, std::vector<OrientedBox>{});
+  void RebuildCollisionCache(const gz::sim::EntityComponentManager &_ecm)
+  {
+    this->containingModelCache.clear();
+    for (const gz::sim::Entity entity : this->aircraftEntities)
+      this->modelCache.at(entity).collisions.clear();
+
     _ecm.Each<gz::sim::components::Collision, gz::sim::components::Geometry>(
         [&](const gz::sim::Entity &_entity,
             const gz::sim::components::Collision *,
             const gz::sim::components::Geometry *_geometry)
         {
-          const auto aircraft = aircraftBoxes.find(this->ContainingModel(_entity, _ecm));
-          if (aircraft == aircraftBoxes.end())
+          const gz::sim::Entity modelEntity = this->ContainingModel(_entity, _ecm);
+          if (modelEntity != gz::sim::kNullEntity)
+            this->containingModelCache.emplace(_entity, modelEntity);
+          const auto modelIt = this->modelCache.find(modelEntity);
+          if (modelIt == this->modelCache.end() || modelIt->second.aircraftId <= 0)
             return true;
+
           LocalBounds bounds;
           if (_geometry->Data().Type() == sdf::GeometryType::MESH)
           {
-            const auto *modelName = _ecm.Component<gz::sim::components::Name>(aircraft->first);
+            const auto *modelName = _ecm.Component<gz::sim::components::Name>(modelEntity);
             const auto *linkName = _ecm.Component<gz::sim::components::Name>(_ecm.ParentEntity(_entity));
             const auto *collisionName = _ecm.Component<gz::sim::components::Name>(_entity);
             if (!modelName || !linkName || !collisionName)
@@ -317,30 +396,47 @@ private:
               throw std::runtime_error("unsupported aircraft collision geometry");
             bounds = {gz::math::Vector3d::Zero, *half};
           }
-          if (targetPresent)
-            aircraft->second.push_back(WorldCollisionBox(gz::sim::worldPose(_entity, _ecm), bounds));
+          modelIt->second.collisions.emplace_back(_entity, bounds);
           return true;
         });
+  }
 
-    if (!targetPresent)
+  void CheckTargetIntersections(
+      const gz::sim::UpdateInfo &_info,
+      const gz::sim::EntityComponentManager &_ecm)
+  {
+    if (this->targetEntities.empty())
     {
       this->activeTarget.clear();
       return;
     }
-    std::set<std::string> current;
-    for (const auto &[targetName, target] : _models)
+
+    std::unordered_map<gz::sim::Entity, std::vector<OrientedBox>> aircraftBoxes;
+    aircraftBoxes.reserve(this->aircraftEntities.size());
+    for (const gz::sim::Entity aircraftEntity : this->aircraftEntities)
     {
-      const auto targetHalf = this->TargetHalfExtents(targetName);
-      if (!targetHalf)
-        continue;
-      for (const auto &[aircraftName, aircraft] : _models)
+      const Snapshot &aircraft = this->modelCache.at(aircraftEntity);
+      auto &boxes = aircraftBoxes[aircraftEntity];
+      boxes.reserve(aircraft.collisions.size());
+      for (const auto &[colEntity, bounds] : aircraft.collisions)
       {
-        if (aircraft.aircraftId <= 0)
-          continue;
-        const std::string key = this->PairKey(targetName, aircraftName);
-        const auto &boxes = aircraftBoxes.at(aircraft.entity);
+        boxes.push_back(WorldCollisionBox(gz::sim::worldPose(colEntity, _ecm), bounds));
+      }
+    }
+
+    std::set<std::string> current;
+    for (const gz::sim::Entity targetEntity : this->targetEntities)
+    {
+      const Snapshot &target = this->modelCache.at(targetEntity);
+      if (!target.targetHalf)
+        continue;
+      for (const gz::sim::Entity aircraftEntity : this->aircraftEntities)
+      {
+        const Snapshot &aircraft = this->modelCache.at(aircraftEntity);
+        const std::string key = this->PairKey(target.name, aircraft.name);
+        const auto &boxes = aircraftBoxes.at(aircraftEntity);
         if (std::none_of(boxes.begin(), boxes.end(), [&](const auto &_box)
-            { return Intersects({target.pose, *targetHalf}, _box); }))
+            { return Intersects({target.pose, *target.targetHalf}, _box); }))
           continue;
         current.insert(key);
         if (this->activeTarget.count(key) != 0)
@@ -395,7 +491,13 @@ private:
   std::string eventTopic;
   std::string aircraftPrefix;
   double airborneHeight{1.0};
-  std::map<std::string, gz::math::Pose3d> previousPose;
+  std::uint64_t stepCounter{0};
+  std::size_t lastEntityCount{0};
+  bool collisionsDirty{true};
+  std::unordered_map<gz::sim::Entity, Snapshot> modelCache;
+  std::unordered_map<gz::sim::Entity, gz::sim::Entity> containingModelCache;
+  std::vector<gz::sim::Entity> aircraftEntities;
+  std::vector<gz::sim::Entity> targetEntities;
   std::map<int, double> initialHeight;
   std::map<int, bool> airborne;
   std::set<std::string> activeNative;

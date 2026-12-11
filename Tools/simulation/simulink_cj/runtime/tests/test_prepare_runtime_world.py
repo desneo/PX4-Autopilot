@@ -58,9 +58,10 @@ class PrepareTests(unittest.TestCase):
         self.aircraft = [{'id': 1, 'model': 'aircraft_1', 'generated_model_dir': self.generated,
                           'source_socket': self.root / 'worker.sock'}]
 
-    def prepare(self):
+    def prepare(self, **kwargs):
         return p.prepare_runtime_world(self.source, self.output, self.aircraft,
-            engine_path=self.libraries[0], driver_path=self.libraries[1], environment_plugin_path=self.libraries[2])
+            engine_path=self.libraries[0], driver_path=self.libraries[1], environment_plugin_path=self.libraries[2],
+            **kwargs)
 
     def test_only_controlled_aircraft_dynamics_are_removed(self):
         original = self.source.read_bytes()
@@ -78,10 +79,44 @@ class PrepareTests(unittest.TestCase):
         driver = controlled.find("plugin[@name='cj_kinematic::Driver']")
         self.assertEqual(driver.findtext('source_protocol'), 'env_v1')
         self.assertEqual(driver.findtext('disturbance'), 'false')
+        self.assertEqual(driver.findtext('parallel_requests'), 'true')
+        coordinator = world.find("plugin[@name='cj_kinematic::Coordinator']")
+        self.assertEqual(coordinator.get('filename'), str(self.libraries[1]))
+        self.assertEqual(coordinator.findtext('expected_models'), '1')
+        self.assertEqual(coordinator.findtext('step_size'), '0.001')
+        self.assertEqual(coordinator.findtext('real_time_factor'), '1.0')
+        self.assertEqual(coordinator.findtext('max_catchup_s'), '0.05')
+        self.assertEqual(world.findtext('physics/real_time_factor'), '0')
+        self.assertTrue(metadata['parallel_requests'])
         self.assertEqual(metadata['models'][0]['base_pose_enu']['position'], [1, 2, 5])
         self.assertEqual(metadata['models'][0]['imu']['position_cg_frd'], [0, 0, .025])
         self.assertEqual(metadata['world_meta']['wind_enu'], [3, 4, 1])
         self.assertEqual(self.source.read_bytes(), original)
+
+    def test_serial_comparison_keeps_coordinator_unloaded(self):
+        metadata = self.prepare(parallel_requests=False)
+        world = ET.parse(self.output).getroot().find('world')
+        self.assertIsNone(world.find("plugin[@name='cj_kinematic::Coordinator']"))
+        driver = world.find("model[@name='aircraft_1']/plugin[@name='cj_kinematic::Driver']")
+        self.assertEqual(driver.findtext('parallel_requests'), 'false')
+        self.assertFalse(metadata['parallel_requests'])
+
+    def test_parallel_group_counts_only_controlled_models(self):
+        self.aircraft.append({'id': 2, 'model': 'uncontrolled_2', 'generated_model_dir': self.generated,
+                              'source_socket': self.root / 'worker2.sock'})
+        metadata = self.prepare(step_s=.004)
+        world = ET.parse(self.output).getroot().find('world')
+        self.assertEqual(world.findtext("plugin[@name='cj_kinematic::Coordinator']/expected_models"), '2')
+        self.assertEqual(len(world.findall("model/plugin[@name='cj_kinematic::Driver']")), 2)
+        self.assertEqual(len(metadata['models']), 2)
+
+    def test_existing_coordinator_is_rejected_without_output(self):
+        tree = ET.parse(self.source)
+        ET.SubElement(tree.getroot().find('world'), 'plugin', name='cj_kinematic::Coordinator', filename='old')
+        tree.write(self.source)
+        with self.assertRaisesRegex(ValueError, '协调器'):
+            self.prepare()
+        self.assertFalse(self.output.exists())
 
     def test_nonzero_heading_is_rejected_without_output(self):
         tree = ET.parse(self.source)

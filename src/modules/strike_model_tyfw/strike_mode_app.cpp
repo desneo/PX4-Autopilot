@@ -237,7 +237,6 @@ void StrikeModeAPP::Run()
 	// 和中制导交班处理，如果是其他版本需注意
 	//_terminal_guidance_command.desired_state = 1;
 	bool bool_request_switch = (_bool_request != 0) ? 1 : 0;
-	bool_request_switch = true;
 	Intercepe_Strike_Model_AS_U.bool_request = bool_request_switch &&
                (_terminal_guidance_command.desired_state == 1u);
 

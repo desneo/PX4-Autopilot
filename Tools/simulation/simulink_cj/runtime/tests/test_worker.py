@@ -1,14 +1,17 @@
 """实时worker的因果时序契约；物理数值由真实模型对照另外验证。"""
 import configparser
 from pathlib import Path
+import socket
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from cj_worker import Worker
 from environment import EnvironmentFrame, rotate
+from hil import HilError, HilUdp, mavlink_dialect
 from model import OUTPUT_KEYS
 
 WORLD = '''<sdf version="1.9"><world name="w"><gravity>0 0 -9.8</gravity>
@@ -113,6 +116,104 @@ class WorkerTimingTest(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,'NavInit'):
                 bad.frame(requests[0])
             self.assertEqual(bad_udp.messages,[])
+
+
+class WorkerControlsUdpTest(unittest.TestCase):
+    """真实MAVLink编码/loopback收包配合等待边界替身，不启动PX4或场景。"""
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        world = Path(self.directory.name)/'world.sdf'
+        world.write_text(WORLD)
+        self.px4 = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.px4.bind(('127.0.0.1', 0))
+        self.addCleanup(self.px4.close)
+        self.udp = HilUdp(('127.0.0.1', 0), self.px4.getsockname(), 1, actuator_timeout_s=.05)
+        self.addCleanup(self.udp.close)
+        self.mavlink = mavlink_dialect()
+        self.encoder = self.mavlink.MAVLink(None, srcSystem=1, srcComponent=1)
+        config = configparser.ConfigParser()
+        config.read_dict({'model': {'cg_flu_m': '0 0 .04', 'ground_reference_flu_m': '0 0 -.215'},
+                          'environment': {'world_path': str(world)},
+                          'hil': {'control_wait_s': '.02', 'bootstrap_timeout_s': '.01'}})
+        self.worker = Worker(config, lambda record: None, lambda e, n: 0., self.udp, ClockPlant())
+
+    def send_controls(self, timestamp_us, first_four=(.1, .2, .3, .4), armed=True):
+        message = self.mavlink.MAVLink_hil_actuator_controls_message(
+            timestamp_us, [*first_four, *([0.]*12)], 128 if armed else 0, 1)
+        self.px4.sendto(message.pack(self.encoder), self.udp.local_address)
+
+    def assert_mapped(self, actual, first_four):
+        for value, expected in zip(actual, (first_four[0], first_four[3], first_four[1], first_four[2])):
+            self.assertAlmostEqual(value, expected, places=6)
+
+    def test_queued_current_step_controls_are_consumed_without_wait(self):
+        self.send_controls(4000, (.11, .22, .33, .44))
+        with patch('cj_worker.select.select', side_effect=AssertionError('已收到本步控制，不应重复等待')):
+            motors = self.worker.controls(4_000_000)
+        self.assert_mapped(motors, (.11, .22, .33, .44))
+        self.assertEqual(self.udp.received_messages, 1)
+        self.assertEqual(self.udp.last_actuator_timestamp, 4000)
+        self.assertEqual(self.udp.last_receive_s, .004)
+
+    def test_old_step_packet_still_waits_and_consumes_new_control(self):
+        self.send_controls(4000)
+        def ready_with_current_step(readers, writers, errors, timeout):
+            # 首轮drain已解码旧步包；模拟有界等待期间真正到达的新步MAVLink包。
+            self.assertEqual(self.udp.last_actuator_timestamp, 4000)
+            self.send_controls(8000, (.21, .32, .43, .54))
+            return readers, [], []
+        with patch('cj_worker.select.select', side_effect=ready_with_current_step) as wait:
+            motors = self.worker.controls(8_000_000)
+        wait.assert_called_once_with([self.udp.socket], [], [], .02)
+        self.assert_mapped(motors, (.21, .32, .43, .54))
+        self.assertEqual(self.udp.received_messages, 2)
+        self.assertEqual(self.udp.last_actuator_timestamp, 8000)
+
+    def test_heartbeat_does_not_replace_actuator_ready_condition(self):
+        heartbeat = self.mavlink.MAVLink_heartbeat_message(
+            self.mavlink.MAV_TYPE_QUADROTOR, self.mavlink.MAV_AUTOPILOT_PX4, 0, 0,
+            self.mavlink.MAV_STATE_ACTIVE, 3)
+        self.px4.sendto(heartbeat.pack(self.encoder), self.udp.local_address)
+        with patch('cj_worker.select.select', return_value=([], [], [])) as wait:
+            self.assertEqual(self.worker.controls(4_000_000), (0.,)*4)
+        wait.assert_called_once_with([self.udp.socket], [], [], .02)
+        self.assertEqual(self.udp.received_messages, 1)
+        self.assertIsNone(self.udp.last_receive_s)
+        self.assertIsNone(self.udp.last_actuator_timestamp)
+
+    def test_bounded_wait_preserves_bootstrap_deadline(self):
+        with patch('cj_worker.select.select', return_value=([], [], [])) as wait:
+            self.assertEqual(self.worker.controls(0), (0.,)*4)
+            self.assertEqual(self.worker.controls(10_000_000), (0.,)*4)
+            with self.assertRaisesRegex(RuntimeError, '自举超时'):
+                self.worker.controls(10_000_001)
+        self.assertEqual(wait.call_count, 3)
+        for call in wait.call_args_list:
+            self.assertEqual(call.args, ([self.udp.socket], [], [], .02))
+
+    def test_pause_same_sim_time_keeps_cache_then_resume_enforces_age(self):
+        self.send_controls(4000)
+        with patch('cj_worker.select.select', side_effect=AssertionError('相同仿真时刻有控制，不应等待')):
+            first = self.worker.controls(4_000_000)
+            self.assertEqual(self.worker.controls(4_000_000), first)
+            self.assertEqual(self.worker.controls(4_000_000), first)
+        self.assertEqual(self.udp.last_receive_s, .004)
+        with patch('cj_worker.select.select', return_value=([], [], [])) as wait:
+            # 恢复到下一步时可在接收超时内保持旧控制，但仍保留有界等待。
+            self.assertEqual(self.worker.controls(8_000_000), first)
+            self.assertEqual(self.udp.last_receive_s, .004)
+            with self.assertRaisesRegex(HilError, '失联'):
+                self.worker.controls(60_000_000)
+        self.assertEqual(wait.call_count, 2)
+        self.assertEqual(self.udp.received_messages, 1)
+
+    def test_disarmed_current_step_still_returns_safe_zero_without_wait(self):
+        self.send_controls(8000, (.7, .6, .5, .4), armed=False)
+        with patch('cj_worker.select.select', side_effect=AssertionError('本步解锁状态已经收到，不应等待')):
+            self.assertEqual(self.worker.controls(8_000_000), (0.,)*4)
+        self.assertEqual(self.udp.last_actuator_timestamp, 8000)
 
 
 if __name__ == '__main__':

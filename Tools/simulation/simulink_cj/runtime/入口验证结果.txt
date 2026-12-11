@@ -1,10 +1,10 @@
 正式入口与默认保护验证
 
 当前能力
-  start.sh/stop.sh支持--simulink true|false及等号形式；省略为false。
-  参数严格小写、最多一次；非法、重复或缺失值在旧流程副作用之前返回2。
-  缺省/false继续原启动及全局停止路径，不读取CJ配置、不加载CJ模块或新增其依赖检查。
-  true进入独立launcher/stop；启动先读取配置并只读检查正式统一环境ABI2元数据。
+  start.sh/stop.sh使用无值开关--simulink；添加时启用CJ，省略时沿用原流程。
+  开关最多指定一次；参数值、等号赋值或重复指定在旧流程副作用之前返回2。
+  省略开关时继续原启动及全局停止路径，不读取CJ配置、不加载CJ模块或新增其依赖检查。
+  添加开关时进入独立launcher/stop；启动先读取配置并只读检查正式统一环境ABI2元数据。
   缺少正式库或接口不兼容时返回1，不创建运行目录、不构建、不启动或停止场景，也不回退旧动力学。
   通过预检后的实现包含独立运行目录、partition、逐机rootfs与配置、原生成器/prepare复用、
   CJ运行world后处理、runtime/etc优先UDP分支、启动协调和持续进程监督。
@@ -13,27 +13,29 @@
   进程身份包括启动时刻、uid、session及运行令牌；合法exec、另起session子服务和leader先退出
   均有处理。命令摘要只用于追溯，不把合法exec误判为外部进程。
 
-已执行的验证
-  scenarios/02_rocket_two_axis_pod/test_zhongke_launcher.py全套38项通过，无跳过。
-    四组合缺省/两种false写法的命令、环境、端口和生成物一致；缺少CJ目录仍走原路径。
+入口回归范围
+  scenarios/02_rocket_two_axis_pod/test_zhongke_launcher.py共33项通过，无跳过，覆盖无值开关与默认路径保护。
+    四组合省略开关时的命令、环境、端口和生成物与默认基准对照；缺少CJ目录仍走原路径。
     保留与883925eba2旧启动脚本的隔离桩对照，以及有/无进程、顽固进程的旧停止对照。
-    true实际执行独立入口，在缺少正式库的预检处明确拒绝，保留原始argv与旧目录/PID哨兵。
+    添加开关时实际执行独立入口，在缺少正式库的预检处明确拒绝，保留原始argv与旧目录/PID哨兵。
     测试夹具提供真实入口的stdlib依赖，不以ImportError代替模型预检失败。
-  runtime/tests/test_lifecycle.py共12项通过，无跳过。
+  runtime/tests/test_lifecycle.py共13项通过，包含在运行接口全套48项通过结果中。
     自建真实exec夹具：命令变化后仍保持本run身份并可回收。
     自建fork夹具：leader先退出后的同组子进程，以及另起session子服务，均定向回收。
     启动时刻不符、外部令牌不发信号；停止请求阻止继续spawn，日志保留。
     单个清理失败不跳过其他登记；短构建任务不误作持续服务。
     网关仍活而视频子进程退出时可检测；正常镜头重建保留有界宽限。
-    旧ABI拒绝早于执行、冲突查询和端口绑定；未登记的true停止不搜索或清理外部进程。
+    旧ABI拒绝早于执行、冲突查询和端口绑定；未登记的CJ停止不搜索或清理外部进程。
     runtime ROMFS副本经/bin/sh函数桩确认优先走simulator_mavlink -u 14660，原ROMFS/airframe不改。
+    当前副本的CT=6.5通过弱效能过滤，保留四轴控制维度，正负yaw请求产生正确电机差速。
     A2416A双机接口表、转发端口和逐机地面站配置保持业务合同。
-  start.sh和stop.sh与本轮HEAD完整文件逐字节一致；本次实现未编辑其默认路径正文。
+  start.sh和stop.sh的原模式执行正文与当前已提交版本逐字节一致；参数分派位于原流程副作用之前。
 
-日志
-  Tools/simulation/simulink_cj/runtime/_local/launcher_validation_fG5fIDCn/
-    launcher_regression_after_fixture.log：完整38项最终通过日志。
-    lifecycle_test.log：完整12项最终通过日志。
+回归日志
+  Tools/simulation/simulink_cj/runtime/_local/flag_switch_20261209T065152Z/
+    launcher_regression.log：场景入口33项通过，55.006秒，无跳过。
+    runtime_tests.log：无值开关运行接口48项通过，其中生命周期13项。
+  当前CT=6.5参数回归日志：_local/ct65_20261209/runtime_tests.log，48项通过，1.884秒。
   日志记录的是隔离工具桩和自建进程夹具，不是正式PX4/Gazebo闭环运行证据。
 
 当前限制

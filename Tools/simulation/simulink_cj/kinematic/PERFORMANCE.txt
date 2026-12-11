@@ -1,0 +1,79 @@
+私有Gazebo性能采集
+
+开关与隔离
+  默认关闭，不创建性能文件，不在scope中读取时钟。
+  在新进程环境中显式设置：
+    CJ_GZ_PROFILE=1
+    CJ_GZ_PROFILE_DIR=/绝对路径/本次诊断目录
+    CJ_GZ_PROFILE_PERIOD_S=1
+  周期可设0.1到60墙钟秒，缺省1秒；不要用逐帧文件IO代替汇总。
+  每个driver、每个backend world分别创建带PID及唯一序号的JSONL文件，禁止覆盖已有证据。
+  环境开关只影响本次新进程，不能向已运行进程注入或据此改变其参数。
+  私有engine、driver、environment、prescribed-state四个DSO应取自同一个隔离build/lib目录。
+  不覆盖运行中的kinematic/_local/build/lib；不在已有场景旁启动完整测试world争用GPU。
+
+构建
+  使用已有只读依赖路径：
+    cmake -S Tools/simulation/simulink_cj/kinematic \
+      -B Tools/simulation/simulink_cj/kinematic/_local/profile_build_20261209 \
+      -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+      -DCJ_GZ_PHYSICS_SOURCE=/home/aeroarx/zsh/cj-sim-deps/gz-physics-7.8.0 \
+      -DCJ_PRIVATE_PREFIX=/home/aeroarx/zsh/cj-sim-deps/prefix
+    cmake --build Tools/simulation/simulink_cj/kinematic/_local/profile_build_20261209 -j1
+  CTest的backend/inertia使用纯DART原生fixture，driver/performance是单元测试，均不启动Gazebo进程或渲染器。
+  可以在不同环境各运行一次已有物理断言，确认关闭/开启采集均保留其结果。
+
+下一次安全启动
+  由操作者明确选择场景切换窗口后，将独立runtime INI中的paths.backend和paths.driver
+  分别指向上述隔离目录的libcj-physics-dartsim-plugin.so、libcj-kinematic-driver.so。
+  runtime由driver父目录取得libcj-gazebo-environment.so；同目录$ORIGIN解析共享prescribed-state。
+  其余模型、物理步、传感器、控制等待和业务参数保留该次运行配置；不要编辑生产config.ini。
+  用CJ_RUNTIME_CONFIG指定该独立INI，并仅对新启动命令设置性能环境变量。
+  开关不提供停止旧场景的权限，仍须使用各运行的定向管理入口。
+
+记录语义
+  每行含组件/模型或world、PID、墙钟窗口、last_seq/last_sim_end_ns、各span的count、
+  wall_sum_ns、cpu_sum_ns、wall_min_ns、wall_max_ns、max_seq及固定直方图。
+  CPU时间是执行该scope的当前线程CLOCK_THREAD_CPUTIME_ID；等待socket/锁会计入墙钟，
+  不会被当成CPU计算。首次窗口可能包含初始化间隔，应结合count与sim_end判读。
+  Record只累加固定数组，scope中不输出文件；回调结束时每墙钟秒汇总，退出补充末段。
+  写文件与时钟本身仍有诊断开销，不能宣称采集完全零开销。
+
+  coordinator（parallel_requests=true）：
+    batch_total：同一world的整批请求关键路径，不含后续Driver提交和PostUpdate。
+    batch_sample：全部起点/环境采样及请求预检。
+    batch_send_all：依次发完所有请求，尚不等待响应。
+    batch_receive_all：收齐所有响应并完成整批状态/桥状态校验。
+
+  driver：
+    pre_total：活动物理步的PreUpdate主体。
+    pre_sample：root/mount/camera的起点ECM采样。
+    rpc_total：串行完整请求/响应，嵌套rpc_send、rpc_receive、rpc_validate。
+      并行路径拆分Begin/Finish，不生成rpc_total；批次完整时间由coordinator记录。
+    pre_submit：桥提交及本步扰动处理。
+    post_total：活动物理步的PostUpdate主体，不含性能汇总写盘。
+    post_sample：真实link/sensor/native状态采样。
+    observer_write：真正通过50Hz节流后执行的observer JSON写入/关闭/rename。
+    csv_write：本步CSV格式化、写入及每100行flush。
+    暂停时保持原observer行为，但不把暂停回调混入这些活动物理步span。
+
+  backend：
+    backend_total：原生时间线校验后的本步主体，不含性能汇总写盘。
+    model_scan_and_start：遍历模型、查登记、读取帧并设置起点，嵌套native_start。
+    upstream_solve_and_sync：现有父类WorldForwardStep整体，包含DART solve、NaN保护与上游输出同步。
+      保持原父类调用；此项不能解释成纯world->step耗时，未为了计时复制或改写上游物理逻辑。
+    native_endpoint：原生端点约束、integrated/end采样和观测提交。
+    write_required_data：端点约束后的第二次WriteRequiredData。
+    changed_pose_refresh：强制刷新受控装配各link的ChangedWorldPoses。
+    endpoint_collision：端点处额外的whole-world collide调用。
+    contact_merge：接触过滤、solver pair去重和事件合并。
+
+分析限制
+  嵌套span不能相加，native_start/RPC子项已经包含于相应父项。
+  parallel_requests=false时，同world两机PreUpdate请求串行，其RPC耗时属于主步加和。
+  开启并行时，独立coordinator批次span才是
+  多机请求的关键路径；各机rpc_total含重叠时间，不能相加。PostUpdate仍受barrier约束，
+  不能把各Post线程CPU时间简单累加成主循环墙钟。
+  这里不直接记录主循环Post barrier或Sensors内部render等待；判断这些剩余项需结合
+  /proc、Gazebo stats、GPU记录，或另行授权更细的上游诊断。
+  不以加大步长、丢帧、外推、全局关物理或删除接触/传感器来冒充性能优化。

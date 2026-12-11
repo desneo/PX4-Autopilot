@@ -7,8 +7,8 @@ CJ / Simulink 集成目录
   该检查只核对分支及记录版本，允许开发期有未提交修改。
   私有 ACCELERATION 运动学基座与独立验证入口已实现，见 kinematic/README.txt。
   CJ 独立进程按Gazebo请求逐步调用生产.so；真实PX4 UDP单机/双机联通已完成。
-  正式场景 start/stop 已提供 --simulink true|false 开关，省略为 false。
-  true先做ABI2模型预检，缺失或不匹配时在任何运行副作用前拒绝。
+  正式场景 start/stop 使用无值开关 --simulink；添加时启用CJ，省略时沿用原流程。
+  CJ模式先做ABI2模型预检，缺失或不匹配时在任何运行副作用前拒绝。
   启停使用独立run和登记式定向清理，绝不调用原全局停止。
   参数规则、默认全局停止语义及支持边界见 runtime/README.txt。
   GUI范围已收口，正式接口与验收约束见scenarios/02_rocket_two_axis_pod/docs/simulink-sim/正式场景接入计划.txt。
@@ -50,10 +50,10 @@ G2验证库的复现（从 PX4 仓库根目录执行）
   它们不复用旧 /home/aeroarx/lyh/CJ_G2_Results 或 CJ_G3_Results 的构建目录。
   G3 吊舱插件使用专属构建目录，不覆盖资产仓源目录内的 controller/build。
   既有 evidence 和数值基准不覆盖，新运行使用新名称及独立 partition。
-  Git 分支不隔离端口、正在运行的进程或系统库；正式场景省略开关或指定 false
-    仍使用原共享运行目录与全局进程规则，不用于并行启动隔离试验。
-  无参数 stop.sh 及 --simulink false 仍执行原有全局停止，不能用作 CJ 定向停止。
-  --simulink true 只按正式进程登记定向停止；无登记时报错，不搜索并停止原场景。
+  Git 分支不隔离端口、正在运行的进程或系统库；正式场景省略开关时
+    使用原共享运行目录与全局进程规则，不用于并行启动隔离试验。
+  无参数 stop.sh 执行原有全局停止，不能用作 CJ 定向停止。
+  stop.sh --simulink 只按正式进程登记定向停止；无登记时报错，不搜索并停止原场景。
   不修改或替换系统安装的 Gazebo/DART 库，不停止现有主场景。
 
 MATLAB 工作方式

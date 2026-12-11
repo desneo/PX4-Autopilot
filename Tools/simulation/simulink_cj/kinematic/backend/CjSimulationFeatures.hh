@@ -3,8 +3,11 @@
 
 #include "SimulationFeatures.hh"
 #include "cj_kinematic.h"
+#include "cj_performance.h"
 #include <map>
+#include <memory>
 #include <set>
+#include <unordered_map>
 #include <vector>
 
 namespace cj::physics {
@@ -25,9 +28,25 @@ class CjSimulationFeatures : public virtual gz::physics::dartsim::SimulationFeat
     double native_time;
     int64_t end_ns;
   };
+  struct WorldModelCache {
+    uint64_t generation{0};
+    std::size_t model_count{0};
+    std::size_t link_count{0};
+    std::size_t skeleton_count{0};
+    const void *last_skeleton{nullptr};
+    bool static_poses_emitted{false};
+    std::vector<std::size_t> registered_ids;
+    std::vector<std::size_t> fluid_link_ids;
+    std::vector<std::size_t> mobile_model_ids;
+    std::vector<std::size_t> mobile_link_ids;
+    std::vector<std::size_t> static_link_ids;
+    std::unordered_map<std::size_t, gz::math::Pose3d> prev_link_poses;
+  };
   std::map<std::size_t, Timeline> timelines;
+  std::map<std::size_t, WorldModelCache> worldModelCaches;
   std::map<std::size_t, dart::dynamics::Joint::ActuatorType> originalModes;
   std::map<std::size_t, std::vector<ContactInternal>> contacts;
+  std::map<std::size_t, std::unique_ptr<cj::diagnostics::Recorder>> performance;
 };
 }  // namespace cj::physics
 #endif

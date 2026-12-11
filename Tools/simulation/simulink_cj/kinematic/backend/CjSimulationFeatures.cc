@@ -6,12 +6,16 @@
 #include <dart/collision/CollisionResult.hpp>
 #include <dart/collision/Contact.hpp>
 #include <dart/dynamics/Frame.hpp>
+#include <gz/common/Console.hh>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <limits>
+#include <sstream>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
+#include <unordered_set>
 
 namespace cj::physics {
 namespace {
@@ -89,22 +93,99 @@ void CjSimulationFeatures::WorldForwardStep(
   if (start < 0 || dt > std::numeric_limits<int64_t>::max() - start)
     throw std::runtime_error("CJ kinematic backend：仿真纳秒时间越界");
   const int64_t end = start + dt;
+  using cj::diagnostics::Scope;using cj::diagnostics::Span;
+  cj::diagnostics::Recorder *profile=nullptr;
+  if(cj::diagnostics::Requested()) {
+    auto &entry=this->performance[worldID.id];
+    if(!entry)entry=std::make_unique<cj::diagnostics::Recorder>("backend",worldName);
+    profile=entry.get();profile->Context(world->getSimFrames()+1,end,false,this->models.idToObject.size());
+  }
+  Scope total(profile,Span::BackendTotal);
+  const auto finish=[&] {total.Stop();if(profile)profile->Flush();};
+  Scope scan(profile,Span::ModelScanAndStart);
   std::vector<Controlled> controlled;
-  std::set<const dart::dynamics::Skeleton *> skeletons;
-  for (const auto &[id, info] : this->models.idToObject) {
-    if (this->GetWorldOfModelImpl(id) != worldID.id) continue;
-    // DART skeleton 名保留嵌套模型的 :: scope，避免同名子模型串机。
+  std::unordered_set<const dart::dynamics::Skeleton *> skeletons;
+  const uint64_t currentGen = cj_kinematic_generation();
+  const std::size_t totalModels = this->models.idToObject.size();
+  const std::size_t totalLinks = this->links.idToObject.size();
+  const std::size_t skeletonCount = world->getNumSkeletons();
+  const void *lastSkeleton = skeletonCount > 0 ?
+      static_cast<const void *>(world->getSkeleton(skeletonCount - 1).get()) : nullptr;
+  auto &cache = this->worldModelCaches[worldID.id];
+  if (cache.generation != currentGen || cache.model_count != totalModels ||
+      cache.link_count != totalLinks ||
+      cache.skeleton_count != skeletonCount || cache.last_skeleton != lastSkeleton) {
+    cache.registered_ids.clear();
+    cache.fluid_link_ids.clear();
+    cache.mobile_model_ids.clear();
+    cache.mobile_link_ids.clear();
+    cache.static_link_ids.clear();
+    cache.static_poses_emitted = false;
+    for (const auto &[id, info] : this->models.idToObject) {
+      if (!info || !info->model || this->GetWorldOfModelImpl(id) != worldID.id) continue;
+      if (info->model->isMobile() && info->model->getNumDofs() > 0) {
+        cache.mobile_model_ids.push_back(id);
+      }
+      // DART skeleton 名保留嵌套模型的 :: scope，避免同名子模型串机。
+      const auto modelName = info->model->getName();
+      CJKinematicsStatus status{};
+      const int registered = cj_kinematic_status(worldName.c_str(), modelName.c_str(), &status);
+      if (registered == CJ_KINEMATIC_NOT_FOUND) {
+        // 显式撤销登记后恢复原模式；未登记模型从未改变模式。
+        auto old = this->originalModes.find(id);
+        if (old != this->originalModes.end() && info->model->getNumTrees() == 1) {
+          auto *joint = info->model->getRootJoint();
+          joint->setActuatorType(old->second);
+          // 端点约束在上次 world->step 清命令后写入了加速度命令。
+          // 撤销时不能将这些数值重新解释为 FORCE/SERVO 的输入。
+          joint->resetCommands();
+          this->originalModes.erase(old);
+        }
+        continue;
+      }
+      cache.registered_ids.push_back(id);
+    }
+    for (const auto &[id, info] : this->links.idToObject) {
+      if (!info || !info->link) continue;
+      const auto containerIt = this->links.idToContainerID.find(id);
+      if (containerIt == this->links.idToContainerID.end() ||
+          this->GetWorldOfModelImpl(containerIt->second) != worldID.id) continue;
+      if (info->inertial.has_value() && info->inertial->FluidAddedMass().has_value()) {
+        cache.fluid_link_ids.push_back(id);
+      }
+      const auto skel = info->link->getSkeleton();
+      if (skel && skel->isMobile()) {
+        cache.mobile_link_ids.push_back(id);
+      } else {
+        cache.static_link_ids.push_back(id);
+      }
+    }
+    cache.prev_link_poses.reserve(cache.mobile_link_ids.size() + cache.static_link_ids.size());
+    cache.generation = currentGen;
+    cache.model_count = totalModels;
+    cache.link_count = totalLinks;
+    cache.skeleton_count = skeletonCount;
+    cache.last_skeleton = lastSkeleton;
+  }
+  controlled.reserve(cache.registered_ids.size());
+  skeletons.reserve(cache.registered_ids.size());
+  for (const std::size_t id : cache.registered_ids) {
+    const auto modelIt = this->models.idToObject.find(id);
+    if (modelIt == this->models.idToObject.end() ||
+        this->GetWorldOfModelImpl(id) != worldID.id) {
+      cache.generation = 0;
+      continue;
+    }
+    const auto &info = modelIt->second;
     const auto modelName = info->model->getName();
     CJKinematicsStatus status{};
     const int registered = cj_kinematic_status(worldName.c_str(), modelName.c_str(), &status);
     if (registered == CJ_KINEMATIC_NOT_FOUND) {
-      // 显式撤销登记后恢复原模式；未登记模型从未改变模式。
+      cache.generation = 0;
       auto old = this->originalModes.find(id);
       if (old != this->originalModes.end() && info->model->getNumTrees() == 1) {
         auto *joint = info->model->getRootJoint();
         joint->setActuatorType(old->second);
-        // 端点约束在上次 world->step 清命令后写入了加速度命令。
-        // 撤销时不能将这些数值重新解释为 FORCE/SERVO 的输入。
         joint->resetCommands();
         this->originalModes.erase(old);
       }
@@ -127,19 +208,75 @@ void CjSimulationFeatures::WorldForwardStep(
     const int taken = cj_kinematic_take(worldName.c_str(), modelName.c_str(), start, end, &frame);
     if (taken)
       Fail(worldName, modelName, taken, "缺少当前物理步的完整命令，或命令时间不匹配");
+    Scope native(profile,Span::NativeStart);
     this->originalModes.emplace(id, joint->getActuatorType());
     joint->setActuatorType(Joint::ACCELERATION);
     Apply(joint, frame.start);
     controlled.push_back({modelName, info->model, root, joint, frame, Native(root)});
     skeletons.insert(info->model.get());
   }
+  scan.Stop();
+  if(profile)profile->Context(world->getSimFrames()+1,end,false,this->models.idToObject.size(),controlled.size());
 
-  // 沿用上游的 added mass、求解、NaN恢复和输出流程。
+  if (controlled.empty()) {
+    {Scope span(profile,Span::UpstreamSolveAndSync);
+      SimulationFeatures::WorldForwardStep(worldID, output, state, input);}
+    this->timelines[worldID.id] = {static_cast<uint64_t>(world->getSimFrames()), world->getTime(), end};
+    this->contacts[worldID.id] = SimulationFeatures::GetContactsFromLastStep(worldID);
+    finish();
+    return;
+  }
+
+  // 沿用上游的 added mass、求解、NaN恢复流程；静态网格不在每步重复拷贝姿态映射。
   // 受控根在这次 dynamics/constraint solve 内已经是 ACCELERATION。
-  SimulationFeatures::WorldForwardStep(worldID, output, state, input);
+  {
+    Scope span(profile,Span::UpstreamSolveAndSync);
+    if (duration) {
+      const std::chrono::duration<double> dtSec = *duration;
+      if (std::fabs(dtSec.count() - world->getTimeStep()) > 1e-6) {
+        world->setTimeStep(dtSec.count());
+        gzdbg << "Simulation timestep set to: " << world->getTimeStep() << std::endl;
+      }
+    }
+    for (const std::size_t id : cache.fluid_link_ids) {
+      const auto linkIt = this->links.idToObject.find(id);
+      if (linkIt == this->links.idToObject.end() || !linkIt->second ||
+          !linkIt->second->inertial.has_value()) continue;
+      const auto &info = linkIt->second;
+      const Eigen::Vector3d com(info->inertial->Pose().Pos().X(),
+                                info->inertial->Pose().Pos().Y(),
+                                info->inertial->Pose().Pos().Z());
+      info->link->addExtForce(info->inertial->MassMatrix().Mass() * world->getGravity(),
+                              com, false, true);
+    }
+    world->step();
+    for (const std::size_t id : cache.mobile_model_ids) {
+      const auto modelIt = this->models.idToObject.find(id);
+      if (modelIt == this->models.idToObject.end() || !modelIt->second) continue;
+      auto &modelInfo = modelIt->second;
+      const Eigen::VectorXd &positions = modelInfo->model->getPositions();
+      if (positions.hasNaN()) {
+        std::stringstream ss;
+        ss << "Some links in model '" << modelInfo->localName << "' have invalid poses. ";
+        if (modelInfo->lastGoodPositions) {
+          ss << "Resetting to last known poses.";
+          modelInfo->model->setPositions(*modelInfo->lastGoodPositions);
+        } else {
+          ss << "Resetting to zero poses.";
+          modelInfo->model->resetPositions();
+        }
+        gzerr << ss.str() << " Also resetting velocities and accelerations to zero." << std::endl;
+        modelInfo->model->resetVelocities();
+        modelInfo->model->resetAccelerations();
+      } else {
+        modelInfo->lastGoodPositions = positions;
+      }
+    }
+  }
   this->timelines[worldID.id] = {static_cast<uint64_t>(world->getSimFrames()), world->getTime(), end};
 
   for (auto &item : controlled) {
+    Scope span(profile,Span::NativeEndpoint);
     if (!item.joint->isKinematic() || item.joint->getActuatorType() != Joint::ACCELERATION)
       Fail(worldName, item.model, CJ_KINEMATIC_FAILED, "求解期间 root actuator mode 被改变");
     // 外部端点是 native DART 状态约束，子关节 q/dq 和机械链均保留。
@@ -159,30 +296,61 @@ void CjSimulationFeatures::WorldForwardStep(
     if (cj_kinematic_observe(worldName.c_str(), item.model.c_str(), &observation))
       Fail(worldName, item.model, CJ_KINEMATIC_FAILED, "native 观测提交失败");
   }
-  if (!controlled.empty()) {
-    this->WriteRequiredData(output);
+  {Scope span(profile,Span::WriteRequiredData);this->WriteRequiredData(output);}
+  {
+    Scope changed(profile,Span::ChangedPoseRefresh);
     auto &changes = output.Get<gz::physics::ChangedWorldPoses>();
-    for (const auto &[id, info] : this->links.idToObject) {
-      if (!info || !skeletons.count(info->link->getSkeleton().get())) continue;
-      auto found = std::find_if(changes.entries.begin(), changes.entries.end(),
-                               [id](const auto &entry) { return entry.body == id; });
-      gz::physics::WorldPose entry;
-      entry.body = id;
-      entry.pose = gz::math::eigen3::convert(info->link->getWorldTransform());
-      if (found == changes.entries.end()) changes.entries.push_back(entry);
-      else *found = entry;
+    changes.entries.clear();
+    changes.entries.reserve(
+        (cache.static_poses_emitted ? 0 : cache.static_link_ids.size()) +
+        cache.mobile_link_ids.size());
+    if (!cache.static_poses_emitted) {
+      for (const std::size_t id : cache.static_link_ids) {
+        const auto linkIt = this->links.idToObject.find(id);
+        if (linkIt == this->links.idToObject.end() || !linkIt->second || !linkIt->second->link)
+          continue;
+        gz::physics::WorldPose wp;
+        wp.body = id;
+        wp.pose = gz::math::eigen3::convert(linkIt->second->link->getWorldTransform());
+        const auto prevIt = cache.prev_link_poses.find(id);
+        if (prevIt == cache.prev_link_poses.end() ||
+            !prevIt->second.Pos().Equal(wp.pose.Pos(), 1e-6) ||
+            !prevIt->second.Rot().Equal(wp.pose.Rot(), 1e-6)) {
+          changes.entries.push_back(wp);
+          cache.prev_link_poses[id] = wp.pose;
+        }
+      }
+      cache.static_poses_emitted = true;
+    }
+    for (const std::size_t id : cache.mobile_link_ids) {
+      const auto linkIt = this->links.idToObject.find(id);
+      if (linkIt == this->links.idToObject.end() || !linkIt->second || !linkIt->second->link)
+        continue;
+      auto *bn = linkIt->second->link.get();
+      gz::physics::WorldPose wp;
+      wp.body = id;
+      wp.pose = gz::math::eigen3::convert(bn->getWorldTransform());
+      const bool forceReport = skeletons.count(bn->getSkeleton().get()) != 0;
+      const auto prevIt = cache.prev_link_poses.find(id);
+      if (forceReport || prevIt == cache.prev_link_poses.end() ||
+          !prevIt->second.Pos().Equal(wp.pose.Pos(), 1e-6) ||
+          !prevIt->second.Rot().Equal(wp.pose.Rot(), 1e-6)) {
+        changes.entries.push_back(wp);
+        cache.prev_link_poses[id] = wp.pose;
+      }
     }
   }
 
   auto &contacts = this->contacts[worldID.id];
   contacts = SimulationFeatures::GetContactsFromLastStep(worldID);
-  if (controlled.empty()) return;
   // 端点几何做真实 narrow-phase 查询，复用原 bitmask/self/adjacency filter。
   // 查询结果只补充接触事件，不进入求解器，不向 prescribed root 反馈反作用。
   dart::collision::CollisionResult result;
   auto *solver = world->getConstraintSolver();
   const auto option = solver->getCollisionOption();
-  solver->getCollisionDetector()->collide(solver->getCollisionGroup().get(), option, &result);
+  {Scope span(profile,Span::EndpointCollision);
+    solver->getCollisionDetector()->collide(solver->getCollisionGroup().get(), option, &result);}
+  Scope merge(profile,Span::ContactMerge);
   // 只与原 solver manifold 去重，不能用循环中持续增长的 contacts 去重，
   // 否则新增 pair 的第一点会遮掉该 pair 的其余 narrow-phase 点。
   std::set<std::pair<std::size_t, std::size_t>> solverPairs;
@@ -192,9 +360,11 @@ void CjSimulationFeatures::WorldForwardStep(
   for (const auto &contact : result.getContacts()) {
     const auto *shape1 = contact.collisionObject1->getShapeFrame()->asShapeNode();
     const auto *shape2 = contact.collisionObject2->getShapeFrame()->asShapeNode();
-    if (!shape1 || !shape2 || !this->shapes.HasEntity(shape1) || !this->shapes.HasEntity(shape2)) continue;
+    if (!shape1 || !shape2 || !this->shapes.HasEntity(shape1) || !this->shapes.HasEntity(shape2))
+      continue;
     if (!skeletons.count(shape1->getBodyNodePtr()->getSkeleton().get()) &&
-        !skeletons.count(shape2->getBodyNodePtr()->getSkeleton().get())) continue;
+        !skeletons.count(shape2->getBodyNodePtr()->getSkeleton().get()))
+      continue;
     const auto id1 = this->shapes.IdentityOf(shape1);
     const auto id2 = this->shapes.IdentityOf(shape2);
     // 已有求解器接触保留原 force；新几何事件 force=0，不伪造接触力。
@@ -206,6 +376,7 @@ void CjSimulationFeatures::WorldForwardStep(
     contacts.push_back({this->GenerateIdentity(id1, this->shapes.at(id1)),
                         this->GenerateIdentity(id2, this->shapes.at(id2)), contact.point, extra});
   }
+  merge.Stop();finish();
 }
 
 std::vector<CjSimulationFeatures::ContactInternal>

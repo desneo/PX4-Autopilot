@@ -2,7 +2,7 @@ CJ / PX4 / Gazebo 集成验证结果
 
 实现与交付
   工作分支为simulink-sim；原PX4 serial_dyt_v1.17.0和资产main提交保持不变。
-  资产仓源码、PX4飞控源码及共享ROMFS不改；start.sh/stop.sh本轮逐字节不变。
+  PX4飞控源码及共享ROMFS不改；start.sh/stop.sh以无值--simulink开关选择运行模式，省略时保留原流程。
   Model_CJ保留CS_CJ；CJ_Gazebo_Plant接收四电机、Environment与NavInit，均引用library/CJ_PlantCore。
   CJ保留标定电机、气动和EOM；Gazebo供风、地形、重力和大气四量，桥接程序合成HIL测量。
   Windows MATLAB R2025b已完成两入口update、ERT/Linux64/C99/ode4/1ms代码导出。
@@ -22,6 +22,14 @@ CJ / PX4 / Gazebo 集成验证结果
   数据：_local/model_comparison_20261208T084604269534Z/summary.json。
   数据：_local/implementation_checks/initial_state_probe_corrected.json。
   数据：_local/implementation_checks/motor_direction_20261208T0835/summary.json。
+
+当前偏航分配参数
+  CJ专用airframe四转子CA_ROTOR*_CT统一6.5，保留KM、几何、通道映射和CJ标定模型。
+  当前弱效能过滤后矩阵秩4，yaw行保留；直接使用PX4伪逆/归一化源码进行离线分配验证通过。
+  yaw请求±0.01均产生正确方向电机差速，分配残差小于1.6e-8。
+  运行接口48项通过，包含当前airframe效能与yaw差速回归；模型/标定MAT/生成C及.so的SHA256保持不变。
+  此参数配置的持续航向保持尚待飞行复验，不把离线分配通过当作实际飞行通过。
+  数据：_local/ct65_20261209/runtime_tests.log、native_allocation/summary.json和model_integrity.json。
 
 真实联通和正常飞行
   单机真实CJ/Gazebo/PX4未解锁联通12.184秒，双机12.264秒。
@@ -47,21 +55,35 @@ CJ / PX4 / Gazebo 集成验证结果
   数据：_local/closed_loop/abi2_management_two_001/management.json及processes.json。
 
 默认保护和装配兼容
-  原入口回归38项通过、无跳过；运行接口47项通过，其中生命周期12项。
-  私有后端/状态桥/driver的3项Ctest通过。
-  原脚本缺省/false的命令、环境、端口、生成物及停止规则与旧基准一致；不读CJ配置、不加载CJ库。
+  无值--simulink开关场景入口回归33项通过、无跳过；运行接口57项通过。
+  私有后端/状态桥/driver/性能采集/并行调度的5项CTest通过。
+  原脚本省略开关时的命令、环境、端口、生成物及停止规则与旧基准一致；不读CJ配置、不加载CJ库。
   四种真实装配two_axis/D75/D80/A2416A生成和运行world后处理全部通过。
   只对受控机移除4个MotorModel和AdvancedLiftDrag；joint/sensor/collision/controller定义逐字节保持。
   各组合使用自身生成参数中的CG和名义支撑参考，不套用D75固定外参。
-  数据：_local/launcher_validation_fG5fIDCn/launcher_regression_after_fixture.log。
-  数据：_local/implementation_checks/runtime_tests.log和private_ctest.log。
+  数据：_local/flag_switch_20261209T065152Z/launcher_regression.log。
+  数据：_local/flag_switch_20261209T065152Z/runtime_tests.log和_local/implementation_checks/private_ctest.log。
   数据：_local/assembly_compatibility/summary.json。
 
+正式场景实时性能
+  完整地形、双机A2416A、GUI/视频、4ms主步、20ms控制等待条件下，同一组RelWithDebInfo库进行串/并对照。
+  唯一配置差异为simulation.parallel_requests；模型、传感器、控制采样参数与onboard/algorithm保持不变。
+  串行45.064秒墙钟推进38.572秒仿真，RTF=0.855946；并行45.069秒墙钟推进45.020秒仿真，RTF=0.998918。
+  主线程Pre关键路径由2.22391ms降至1.18868ms，批次先发后收使两机计算和等待重叠。
+  两组末500帧、双机执行器时间戳均匹配当前步；未发现错序、空控制或旧控制回退。
+  并行完整场景一机正常起飞、30.06秒悬停和正常降落/自动上锁通过，另一机保持地面。
+  悬停RTF=0.998223，高度跨度0.11835米、最大速度0.04821米/秒；未调整飞控或CJ参数。
+  当前默认私有库与并行配置已就绪；不需要重新导出CJ模型。
+  进一步热路径零分配、响应后延迟日志、静态地形位姿与碰撞体缓存、异步CSV/observer落盘及Coordinator有界跨拍实时节拍优化后，
+  四种组合（rocket_two_axis_pod、rocket_aisheng_d75、rocket_zhongke_d80、rocket_jielian_a2416a）在双机GUI（-n 2 --gui）下
+  连续35秒窗口RTF均稳定在0.99994..1.00006，末500帧×双机当拍控制匹配率100%，A2416A/D75的TCP 8001+i端口预检与interfaces.tsv已对齐。
+  数据：/home/aeroarx/simulink-archives/parallel_cj_20261211_102412/AB_comparison_final.json、flight_B/report.json。
+
 范围与限制
-  本轮真实正常起降在隔离平地world完成；正式完整场景未接管现有运行环境。
+  正式A2416A场景已验证双机实时推进和单机短时正常起降，尚未复测新midcourse任务的预测轨迹。
   四种组合的完整网关/RTSP/地面站业务仅做入口合同与生成兼容检查，未声称全部真实飞行验收。
-  原实例0/1（PID1914336/1914999）持续运行；隔离验证各run自有进程已定向回收。
+  场景仅按run登记身份定向切换，保留日志，不停止或替换外部onboard服务。
   地形使用实际网格查询和单名义支撑参考，保留原CJ Ground，不包含完整建筑/坡面刚体碰撞反馈。
   原地形/碰撞事件可检测；DART对机体的反弹不能代替CJ运动状态。
-  true当前不支持afly5；false保持原能力。当前环境要求WGS84/ENU/heading=0/adiabatic。
+  CJ模式当前不支持afly5；省略开关时保持原能力。当前环境要求WGS84/ENU/heading=0/adiabatic。
   无新GUI验收，不进行在线调参平台或电机重新标定。

@@ -108,6 +108,7 @@ CJ_KINEMATIC_API int cj_kinematic_status(const char *world, const char *model,
 CJ_KINEMATIC_API int cj_kinematic_fail(const char *world, const char *model,
                                       int code, const char *message);
 CJ_KINEMATIC_API uint32_t cj_kinematic_abi_version(void);
+CJ_KINEMATIC_API uint64_t cj_kinematic_generation(void);
 
 #ifdef __cplusplus
 }

@@ -30,6 +30,7 @@ MODELS = {
  'rocket_zhongke_d80': ('zhongke-d80','controller','gz-zhongke-d80-controller','zhongke_udp_bridge',8880),
  'rocket_jielian_a2416a': ('jielian-A2416A','','gz-jielian-a2416a-controller','aisheng_udp_bridge',8001),
 }
+TCP_CONTROL_MODELS = {'rocket_aisheng_d75', 'rocket_jielian_a2416a'}
 sys.path.insert(0, str(ROOT.parent))
 from check_workspace import assert_workspace
 try:
@@ -44,8 +45,8 @@ def digest(path):
 
 
 def argument_parser():
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--simulink',choices=['true'],default='true')
+    p = argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
+    p.add_argument('--simulink',action='store_true',help='启用CJ动力学，无需指定值')
     p.add_argument('--config',type=Path,default=Path(os.environ.get('CJ_RUNTIME_CONFIG',ROOT/'config.ini')))
     p.add_argument('-n','--count',type=int,choices=range(1,11),default=1)
     for flag in ('gui','offline','enable-collision'): p.add_argument('--'+flag,action='store_true')
@@ -77,6 +78,7 @@ def load_config(path):
         raise ValueError('CJ运行目录必须位于runtime/_local，禁止复用旧场景/tmp目录')
     step=config.getfloat('simulation','step_s')
     if not math.isfinite(step) or step not in (.001,.004): raise ValueError('正式物理步只支持1ms或4ms')
+    config.getboolean('simulation','parallel_requests',fallback=True)
     for key in ('startup_timeout_s','shutdown_timeout_s'):
         value=config.getfloat('runtime',key)
         if not math.isfinite(value) or value<=0: raise ValueError(key+'必须为有限正数')
@@ -109,7 +111,7 @@ def port_plan(config,args):
     for i in range(args.count):
         ports.extend([('udp',base['px4']+i),('udp',base['cj']+i),('udp',9000+i),
                       ('udp',14580+i),('udp',18570+i),('udp',14280+i),('udp',13030+i)])
-        ports.append(('tcp' if args.aircraft_model=='rocket_aisheng_d75' else 'udp',MODELS[args.aircraft_model][4]+i))
+        ports.append(('tcp' if args.aircraft_model in TCP_CONTROL_MODELS else 'udp',MODELS[args.aircraft_model][4]+i))
         if args.aircraft_model=='rocket_two_axis_pod':
             if i==0: ports.append(('tcp',8555))
         else: ports.extend([('udp',7001+i),('tcp',(8566 if args.aircraft_model=='rocket_zhongke_d80' else 8554)+i)])
@@ -188,10 +190,12 @@ def copy_px4_etc(source,destination,generated_model,model_name,world_meta=None):
             # HIL磁场来自World；不能再以另一地磁模型的偏角解释该测量。
             declination=math.degrees(math.atan2(east,north))
             stream.write(f'param set EKF2_DECL_TYPE 0\nparam set EKF2_MAG_DECL {declination:.17g}\n')
+        # 四转子统一采用PX4默认效能尺度，KM物理比例保持不变。
+        # CT*|KM|约0.19235，大于PX4的0.05弱效能阈值，保留偏航分配通道。
         for i,(position,sign) in enumerate(zip(positions,(1,1,-1,-1))):
             stream.write(f'param set PWM_MAIN_FUNC{i+1} {101+i}\n')
             for axis,value in zip(('PX','PY','PZ'),position): stream.write(f'param set CA_ROTOR{i}_{axis} {value:.17g}\n')
-            for axis,value in (('AX',0),('AY',0),('AZ',-1),('CT',1),('KM',sign*.029591855617967313)):
+            for axis,value in (('AX',0),('AY',0),('AZ',-1),('CT',6.5),('KM',sign*.029591855617967313)):
                 stream.write(f'param set CA_ROTOR{i}_{axis} {value:.17g}\n')
     return output
 
@@ -256,7 +260,7 @@ def prepare_run(args,config,paths,registry):
     gimbal_build,scenario_build=run/'build/gimbal',run/'build/scenario'
     registry.run('configure_gimbal',['cmake','-S',gimbal_source,'-B',gimbal_build,'-DCMAKE_BUILD_TYPE=Release','-DBUILD_TESTING=OFF'])
     registry.run('build_gimbal',['cmake','--build',gimbal_build,'--target',target,'-j2'])
-    registry.run('configure_services',['cmake','-S',SCENE/'gui','-B',scenario_build,'-DBUILD_TESTING=OFF',
+    registry.run('configure_services',['cmake','-S',SCENE/'gui','-B',scenario_build,'-DCMAKE_BUILD_TYPE=Release','-DBUILD_TESTING=OFF',
                                       '-DSCENARIO02_BUILD_GUI='+('ON' if args.gui else 'OFF')])
     command=['cmake','--build',scenario_build,'-j2']
     if not args.gui: command.extend(['--target','CollisionMonitor','TargetTrajectory'])
@@ -299,7 +303,8 @@ def prepare_run(args,config,paths,registry):
         from prepare_runtime_world import prepare_runtime_world
     metadata=prepare_runtime_world(run/'world_original.sdf',run/'world.sdf',aircraft,
       engine_path=paths['backend'],driver_path=paths['driver'],environment_plugin_path=environment_plugin,
-      step_s=config.getfloat('simulation','step_s'),metadata_path=run/'world_metadata.json',assets_root=assets)
+      step_s=config.getfloat('simulation','step_s'),metadata_path=run/'world_metadata.json',assets_root=assets,
+      parallel_requests=config.getboolean('simulation','parallel_requests',fallback=True))
     airframe=copy_px4_etc(paths['px4_etc'],run/'etc',generated[0],args.aircraft_model,metadata['world_meta'])
     for index in range(args.count): write_instance_config(run/f'instance_{index+1}.ini',config,paths,metadata,index,endpoints,run)
     return metadata,endpoints,airframe,gimbal_build,scenario_build
@@ -313,8 +318,7 @@ def write_interfaces(args,run,assets):
         prefix=['aircraft_id','model','mavsdk_udp']
         if args.aircraft_model=='rocket_two_axis_pod': columns=['gimbal_udp','dyt_udp','rtsp_url']
         elif args.aircraft_model=='rocket_zhongke_d80': columns=['control_udp','zhongke_binary_udp','json_forward_udp','rtsp_url']
-        else: columns=['control_udp' if args.aircraft_model=='rocket_jielian_a2416a' else 'control_tcp',
-                       'aisheng_binary_udp','json_forward_udp','rtsp_url']
+        else: columns=['control_tcp','aisheng_binary_udp','json_forward_udp','rtsp_url']
         if args.aircraft_model=='rocket_jielian_a2416a': columns.append('ground_station_config')
         writer.writerow(prefix+columns)
         for i in range(args.count):
@@ -349,7 +353,7 @@ def write_interfaces(args,run,assets):
                     config_out.write('# 本次CJ运行的地面站网络配置；原资产配置不变。\n');ini.write(config_out)
                 gcs=['bash',str(assets/'models/gimbals/jielian-A2416A/ground_station/run.sh'),'--config',str(station)]
             config_path=str(run/'ground_station'/f'aircraft_{ident}.ini') if args.aircraft_model=='rocket_jielian_a2416a' else ''
-            endpoint=f'{"tcp" if args.aircraft_model=="rocket_aisheng_d75" else "udp"}://{host}:{control}'
+            endpoint=f'{"tcp" if args.aircraft_model in TCP_CONTROL_MODELS else "udp"}://{host}:{control}'
             row=[ident,f'{args.aircraft_model}_{ident}',14580+i,control,9000+i]
             if args.aircraft_model!='rocket_two_axis_pod': row.append(9100+i)
             row.append(url)
@@ -502,7 +506,10 @@ def main(argv=None):
     arguments=list(sys.argv[1:] if argv is None else argv)
     if sum(item=='--simulink' or item.startswith('--simulink=') for item in arguments)>1:
         print('ERROR: --simulink只能指定一次',file=sys.stderr);return 2
-    args=argument_parser().parse_args(arguments)
+    parser=argument_parser()
+    args=parser.parse_args(arguments)
+    if not args.simulink:
+        parser.error('CJ独立入口需要--simulink；原模式请使用start.sh并省略该开关')
     try: return execute(args,*preflight(args))
     except Exception as error:
         print(f'ERROR: CJ正式链路尚未就绪或启动失败：{error}；未切换到旧动力学。',file=sys.stderr);return 1

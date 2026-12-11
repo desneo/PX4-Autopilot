@@ -4,6 +4,7 @@
 #include <gz/sim/components/ParentEntity.hh>
 #include <iostream>
 #include <future>
+#include <optional>
 #include <thread>
 
 namespace
@@ -32,6 +33,19 @@ struct SocketPair
   int fd[2]{-1,-1};
   SocketPair() {Check(::socketpair(AF_UNIX,SOCK_STREAM,0,fd)==0,"无法创建测试 socketpair");}
   ~SocketPair() {for(const auto socket:fd)if(socket>=0)::close(socket);}
+};
+struct ProfileEnvironment
+{
+  std::map<std::string,std::optional<std::string>> saved;
+  ProfileEnvironment(const std::filesystem::path &directory)
+  {
+    for(const auto *key:{"CJ_GZ_PROFILE","CJ_GZ_PROFILE_DIR","CJ_GZ_PROFILE_PERIOD_S"})
+    {const auto *value=std::getenv(key);saved[key]=value?std::optional<std::string>(value):std::nullopt;}
+    ::setenv("CJ_GZ_PROFILE","1",1);::setenv("CJ_GZ_PROFILE_DIR",directory.c_str(),1);
+    ::setenv("CJ_GZ_PROFILE_PERIOD_S","1",1);
+  }
+  ~ProfileEnvironment()
+  {for(const auto &[key,value]:saved){if(value)::setenv(key.c_str(),value->c_str(),1);else ::unsetenv(key.c_str());}}
 };
 }
 int main()
@@ -150,6 +164,60 @@ int main()
     temporary=std::filesystem::temp_directory_path()/
       ("cj_driver_test_"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     Check(std::filesystem::create_directory(temporary),"无法创建测试临时目录");
+    {
+      // 真实Unix socket验证有/无性能scope均不改变两种请求和336B响应。
+      ProfileEnvironment environment(temporary);
+      cj::diagnostics::Recorder recorder("driver_socket_test","independent");
+      const auto socketPath=(temporary/"source.sock").string();
+      SocketPair descriptors; // 复用RAII关闭两个fd，替换其中一个为监听socket。
+      ::close(descriptors.fd[0]);descriptors.fd[0]=::socket(AF_UNIX,SOCK_STREAM,0);
+      sockaddr_un address{};address.sun_family=AF_UNIX;
+      Check(socketPath.size()<sizeof(address.sun_path),"测试socket路径过长");
+      std::memcpy(address.sun_path,socketPath.c_str(),socketPath.size()+1);
+      Check(::bind(descriptors.fd[0],reinterpret_cast<sockaddr*>(&address),sizeof(address))==0&&
+            ::listen(descriptors.fd[0],1)==0,"测试socket监听失败");
+      const timeval timeout{2,0};
+      ::setsockopt(descriptors.fd[0],SOL_SOCKET,SO_RCVTIMEO,&timeout,sizeof(timeout));
+      auto server=std::async(std::launch::async,[&]
+      {
+        const int peer=::accept(descriptors.fd[0],nullptr,nullptr);
+        Check(peer>=0,"测试socket accept失败");
+        ::setsockopt(peer,SOL_SOCKET,SO_RCVTIMEO,&timeout,sizeof(timeout));
+        try
+        {
+          for(int i=0;i<2;++i)
+          {
+            std::int64_t start=0,end=0;
+            if(i==0){std::int64_t request[2]{};SocketReadExact(peer,request,sizeof(request));start=request[0];end=request[1];}
+            else{CJEnvironmentRequestV1 request{};SocketReadExact(peer,&request,sizeof(request));
+              Check(request.magic==CJ_ENVIRONMENT_MAGIC&&request.seq==2,"env_v1头被性能采集改变");
+              start=request.start_ns;end=request.end_ns;}
+            Check(start==i*1000000&&end==(i+1)*1000000,"请求时间被性能采集改变");
+            CJKinematicsFrame response{CJ_KINEMATIC_ABI_VERSION,sizeof(CJKinematicsFrame),
+              static_cast<std::uint64_t>(i+1),start,end,Synthetic(Seconds(start)),Synthetic(Seconds(end))};
+            SocketWriteExact(peer,&response,sizeof(response));
+          }
+        }catch(...){::close(peer);throw;}
+        ::close(peer);
+      });
+      SocketSource live;live.Connect(socketPath);
+      const auto first=live.Request(1,0,1000000); // 默认无Recorder。
+      ValidateSocketFrame(first,1,0,1000000);
+      live.SetRecorder(&recorder);recorder.Context(2,2000000);
+      CJWorldEnvironmentSnapshot snapshot{};snapshot.version=CJ_ENVIRONMENT_VERSION;
+      snapshot.struct_size=sizeof(snapshot);snapshot.environment_time_ns=1000000;
+      snapshot.gravity_enu[2]=-9.8;snapshot.temperature_sea_level_K=288.15;
+      snapshot.pressure_sea_level_Pa=101325;snapshot.temperature_gradient_K_per_m=-.0065;
+      snapshot.latitude_deg=32;snapshot.longitude_deg=119;
+      LinkSample actual{Pose3d(0,0,5,0,0,0),{0,0,0},{0,0,0},true};
+      const auto request=EnvironmentRequest(snapshot,actual,2,1000000,2000000);
+      const auto second=live.RequestEnvironment(request);server.get();
+      ValidateSocketFrame(second,2,1000000,2000000);recorder.Flush(true);
+      std::ifstream input(recorder.Path());const std::string result((std::istreambuf_iterator<char>(input)),{});
+      for(const auto *span:{"rpc_total","rpc_send","rpc_receive","rpc_validate"})
+        Check(result.find(std::string("\"")+span+"\":{\"count\":1")!=std::string::npos,
+              "启用性能采集后缺少RPC分项，或无Recorder请求被错误计入");
+    }
     const auto path=temporary/"有空格 trajectory.csv";
     const std::string header="time,px,py,pz,qw,qx,qy,qz,vx,vy,vz,wx,wy,wz,ax,ay,az,alphax,alphay,alphaz\n";
     { std::ofstream out(path); out<<header; WriteRow(out,0); WriteRow(out,.001); }

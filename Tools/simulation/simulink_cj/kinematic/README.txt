@@ -32,9 +32,15 @@
   私有库位于 _local/build/lib/：
     libcj-physics-dartsim-plugin.so：物理引擎，注册名 cj::physics::Plugin。
     libcj-prescribed-state.so：跨 DSO 共用的状态桥，不能分别静态复制状态。
-    libcj-kinematic-driver.so：逐步提交状态、施加测试扰动并只读记录输出。
+    libcj-kinematic-driver.so：Driver逐步提交状态，Coordinator协调同world多机请求批次。
+    libcj-gazebo-environment.so：提前采集当前world的真实环境快照。
   tests/driver_test.cc、backend_test.cc、inertia_test.cc 分别覆盖输入约束、
   原生后端与接触、基座加速度和转动对动态机械链的惯性作用。
+  tests/parallel_test.cc覆盖真实多socket先发后收、整批失败、暂停、重复登记及清理。
+  正式env_v1驱动的parallel_requests=true由world Coordinator(-150)统一调度，位于
+  环境采集(-200)之后、Driver(-100)之前；合成/CSV/legacy验证路径缺省保持原方式。
+  同一步全部响应校验成功才开放批次；任一机错误、成员变化或时钟reset均要求重建运行。
+  性能采集与嵌套span口径见PERFORMANCE.txt。
 
 独立场景入口
   每次使用新的 --name；同名 _local/runs/<name>/ 已存在时拒绝覆盖。

@@ -1,8 +1,11 @@
 """正式进程生命周期：仅启动本测试自建的exec/fork夹具，不启停Gazebo或既有场景。"""
 import configparser
+from contextlib import redirect_stderr
+import io
 import json
 import os
 from pathlib import Path
+import re
 import signal
 import subprocess
 import sys
@@ -10,6 +13,7 @@ import tempfile
 import time
 import unittest
 from unittest.mock import patch
+import numpy as np
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT.parent))
@@ -140,6 +144,28 @@ class LifecycleTests(unittest.TestCase):
 
 
 class LauncherTests(unittest.TestCase):
+    def test_missing_valued_abbreviated_or_repeated_flags_are_rejected_before_dispatch(self):
+        invalid = ([], ['--simu'], ['--simulink', 'true'], ['--simulink', 'false'],
+                   ['--simulink=true'], ['--simulink=false'],
+                   ['--simulink='], ['--simulink', '--simulink'])
+        with tempfile.TemporaryDirectory() as directory, \
+             patch.object(stop, 'ROOT', Path(directory)), \
+             patch.object(stop, 'stop_registered') as terminate, \
+             patch.object(launcher, 'preflight') as preflight, \
+             patch.object(launcher, 'execute') as execute:
+            for entry in (launcher.main, stop.main):
+                for argv in invalid:
+                    with self.subTest(entry=entry.__module__, argv=argv), \
+                         redirect_stderr(io.StringIO()):
+                        try:
+                            status = entry(argv)
+                        except SystemExit as error:
+                            status = error.code
+                        self.assertEqual(status, 2)
+            preflight.assert_not_called()
+            execute.assert_not_called()
+            terminate.assert_not_called()
+
     def test_interfaces_keep_component_contract_and_per_aircraft_gcs(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
@@ -152,20 +178,39 @@ class LauncherTests(unittest.TestCase):
                 self.assertEqual(config.getint('network','port'),8000+ident)
                 self.assertEqual(config.getint('binary_forward','port'),8999+ident)
                 self.assertIn(f':{8553+ident}/jielian_a2416a',config['video']['rtsp_url'])
-            self.assertIn('control_udp\taisheng_binary_udp\tjson_forward_udp\trtsp_url\tground_station_config',
+            self.assertIn('control_tcp\taisheng_binary_udp\tjson_forward_udp\trtsp_url\tground_station_config',
                           (root/'interfaces.tsv').read_text().splitlines()[0])
+
+    def test_port_plan_uses_tcp_for_jielian_and_aisheng_control_ports(self):
+        config=configparser.ConfigParser()
+        config.read_dict({'network':{'px4_port_base':'14660','cj_port_base':'14680'}})
+        expected={'rocket_two_axis_pod':('udp',8770),'rocket_aisheng_d75':('tcp',8001),
+                  'rocket_zhongke_d80':('udp',8880),'rocket_jielian_a2416a':('tcp',8001)}
+        for model_name,(proto,base_port) in expected.items():
+            args=launcher.argument_parser().parse_args(['--simulink','--aircraft-model',model_name,'-n','2'])
+            ports=launcher.port_plan(config,args)
+            self.assertIn((proto,base_port),ports)
+            self.assertIn((proto,base_port+1),ports)
+            other='udp' if proto=='tcp' else 'tcp'
+            self.assertNotIn((other,base_port),ports)
+
+    def test_configure_services_uses_release_build_type(self):
+        source=(ROOT/'launcher.py').read_text(encoding='utf-8')
+        match=re.search(r"registry\.run\('configure_services',\s*\[([^\]]+)\]\)",source)
+        self.assertIsNotNone(match)
+        self.assertIn("'-DCMAKE_BUILD_TYPE=Release'",match.group(1))
 
     def test_old_model_preflight_precedes_any_run_side_effect(self):
         config=configparser.ConfigParser()
         paths={'library':Path('/readonly/old.so')}
-        args=launcher.argument_parser().parse_args(['--simulink','true'])
+        args=launcher.argument_parser().parse_args(['--simulink'])
         with patch.object(launcher,'load_config',return_value=(config,paths)), \
              patch.object(model,'inspect_model',side_effect=ValueError('旧ABI')), \
              patch.object(launcher,'execute') as execute, \
              patch.object(launcher,'assert_workspace') as workspace, \
              patch.object(launcher,'existing_scene_processes') as conflicts, \
              patch.object(launcher.socket,'socket') as socket:
-            self.assertEqual(launcher.main(['--simulink','true']),1)
+            self.assertEqual(launcher.main(['--simulink']),1)
             execute.assert_not_called();workspace.assert_not_called()
             conflicts.assert_not_called();socket.assert_not_called()
 
@@ -190,6 +235,50 @@ class LauncherTests(unittest.TestCase):
             self.assertIn('param set MPC_THR_MIN 0.05',text)
             self.assertIn('param set EKF2_DECL_TYPE 0',text)
             self.assertIn('param set EKF2_MAG_DECL 45',text)
+            # 从实际airframe构造效能矩阵，覆盖PX4在伪逆前清除弱控制轴的规则。
+            params = {name: float(value) for name, value in
+                      re.findall(r'^param set (CA_ROTOR\w+) ([^\s]+)$', text, re.MULTILINE)}
+            allocator_source = (ROOT.parents[3]/'src/modules/control_allocator/ControlAllocator.cpp').read_text()
+            match = re.search(r'fabsf\(matrix\(n, m\)\)\s*>\s*([0-9.]+)f', allocator_source)
+            self.assertIsNotNone(match, 'PX4弱效能规则变化，须复核本接口回归')
+            threshold = float(match.group(1))
+
+            def effectiveness(ct_override=None):
+                columns = []
+                for i in range(int(params['CA_ROTOR_COUNT'])):
+                    prefix = f'CA_ROTOR{i}_'
+                    position = np.array([params[prefix+axis] for axis in ('PX','PY','PZ')])
+                    axis = np.array([params[prefix+key] for key in ('AX','AY','AZ')])
+                    axis /= np.linalg.norm(axis)
+                    ct = params[prefix+'CT'] if ct_override is None else ct_override
+                    km = params[prefix+'KM']
+                    columns.append(np.r_[ct*np.cross(position, axis)-ct*km*axis, ct*axis])
+                matrix = np.column_stack(columns)
+                matrix[np.all(np.abs(matrix) <= threshold, axis=1)] = 0.
+                return matrix
+
+            matrix = effectiveness()
+            self.assertTrue(np.any(np.abs(matrix[2]) > threshold), '偏航效能被PX4当作弱控制轴清零')
+            self.assertEqual(np.linalg.matrix_rank(matrix), 4)
+            mix = np.linalg.pinv(matrix)
+            yaw_scale = np.max(mix[:, 2])
+            self.assertGreater(yaw_scale, 0.)
+            mix[:, 2] /= yaw_scale
+            mix[:, 5] /= np.mean(np.abs(mix[:, 5]))
+            commands = []
+            for yaw in (.01, -.01):
+                control = np.array([0., 0., yaw, 0., 0., -.153])
+                motors = mix @ control
+                self.assertTrue(np.all((motors > 0.) & (motors < 1.)))
+                allocated_yaw = (matrix @ motors)[2] * yaw_scale
+                self.assertAlmostEqual(allocated_yaw, yaw, places=7)
+                commands.append(motors)
+            difference = commands[0]-commands[1]
+            np.testing.assert_array_equal(np.sign(difference), [1., 1., -1., -1.])
+            # 原CT=1缺陷必须能被此规则实际识别，不能仅检查一条配置字符串。
+            broken = effectiveness(ct_override=1.)
+            self.assertEqual(np.linalg.matrix_rank(broken), 3)
+            self.assertTrue(np.all(broken[2] == 0.))
             # 真正由sh解释优先分支；param和simulator模块均为本测试内函数桩。
             command=('param(){ :; }; simulator_mavlink(){ echo HIL "$@"; }; '
                      'PX4_SIMULATOR=simulink; PX4_CJ_UDP_PORT=14660; '
@@ -202,7 +291,7 @@ class LauncherTests(unittest.TestCase):
     def test_stop_without_registration_never_searches_or_signals_processes(self):
         with tempfile.TemporaryDirectory() as directory,patch.object(stop,'ROOT',Path(directory)), \
              patch.object(stop,'stop_registered') as terminate:
-            self.assertEqual(stop.main(['--simulink','true']),1)
+            self.assertEqual(stop.main(['--simulink']),1)
             terminate.assert_not_called()
 
 

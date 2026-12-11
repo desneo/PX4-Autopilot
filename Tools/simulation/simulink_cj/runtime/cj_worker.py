@@ -20,18 +20,24 @@ import numpy as np
 try:
     from . import environment as env_api
     from .hil import HilUdp, HilSynthesizer, RigidBodyState, SensorExtrinsics
-    from .model import Plant, STEP_NS, inspect_model
-    from .navigation import initial_navigation, cg_position_enu, trajectory
+    from .model import IDX_Q, OUTPUT_KEYS, Plant, STEP_NS, inspect_model
+    from .navigation import (cg_position_enu, cg_position_enu_from_values,
+                             initial_navigation, trajectory, trajectory_from_values)
 except ImportError:
     import environment as env_api
     from hil import HilUdp, HilSynthesizer, RigidBodyState, SensorExtrinsics
-    from model import Plant, STEP_NS, inspect_model
-    from navigation import initial_navigation, cg_position_enu, trajectory
+    from model import IDX_Q, OUTPUT_KEYS, Plant, STEP_NS, inspect_model
+    from navigation import (cg_position_enu, cg_position_enu_from_values,
+                            initial_navigation, trajectory, trajectory_from_values)
+
+
+_DOUBLE3 = ct.c_double * 3
+_DOUBLE4 = ct.c_double * 4
 
 
 class State(ct.Structure):
-    _fields_ = [('p', ct.c_double * 3), ('q', ct.c_double * 4), ('v', ct.c_double * 3),
-                ('w', ct.c_double * 3), ('a', ct.c_double * 3), ('alpha', ct.c_double * 3)]
+    _fields_ = [('p', _DOUBLE3), ('q', _DOUBLE4), ('v', _DOUBLE3),
+                ('w', _DOUBLE3), ('a', _DOUBLE3), ('alpha', _DOUBLE3)]
 
 
 class Frame(ct.Structure):
@@ -39,26 +45,45 @@ class Frame(ct.Structure):
                 ('start_ns', ct.c_int64), ('end_ns', ct.c_int64), ('start', State), ('end', State)]
 
 
-def as_state(values):
-    state, offset = State(), 1
-    for name, kind in State._fields_:
-        setattr(state, name, kind(*values[offset:offset + kind._length_]))
-        offset += kind._length_
-    return state
+_FRAME_SIZE = ct.sizeof(Frame)
 
 
-def receive_request(connection):
+def as_state(v):
+    return State(
+        _DOUBLE3(v[1], v[2], v[3]),
+        _DOUBLE4(v[4], v[5], v[6], v[7]),
+        _DOUBLE3(v[8], v[9], v[10]),
+        _DOUBLE3(v[11], v[12], v[13]),
+        _DOUBLE3(v[14], v[15], v[16]),
+        _DOUBLE3(v[17], v[18], v[19]),
+    )
+
+
+def receive_request(connection, on_timeout=None):
     """暂停允许无限等待下一完整请求；半包不会被解释成旧16字节协议。"""
-    data = bytearray()
-    while len(data) < env_api.ENV_WIRE.size:
+    target = env_api.ENV_WIRE.size
+    while True:
         try:
-            part = connection.recv(env_api.ENV_WIRE.size-len(data))
+            first = connection.recv(target)
+            break
         except socket.timeout:
+            if on_timeout is not None:
+                on_timeout()
+            continue
+    if not first:
+        return None
+    if len(first) == target:
+        return env_api.decode_environment_frame(first)
+    data = bytearray(first)
+    while len(data) < target:
+        try:
+            part = connection.recv(target - len(data))
+        except socket.timeout:
+            if on_timeout is not None:
+                on_timeout()
             continue
         if not part:
-            if data:
-                raise RuntimeError('Gazebo环境请求在半包处断开')
-            return None
+            raise RuntimeError('Gazebo环境请求在半包处断开')
         data.extend(part)
     return env_api.decode_environment_frame(data)
 
@@ -97,6 +122,8 @@ class Worker:
                             'noise_seed': config.getint('hil', 'baro_noise_seed_base', fallback=17041)
                                           + config.getint('instance', 'index', fallback=0)}
         self.seq, self.output, self.synth, self.previous_q = 0, None, None, None
+        self._output_vals = None
+        self._fast_plant = isinstance(plant, Plant)
         self.held_motors = (0., 0., 0., 0.)
         self.last_gps_ns, self.last_heartbeat_ns = -1_000_000_000, -1_000_000_000
         self.last_truth_ns = -1_000_000_000
@@ -130,8 +157,11 @@ class Worker:
     def controls(self, now_ns):
         now_s = now_ns / 1e9
         self.udp.receive(now_s)
-        # 给标准SITL锁步线程一个有界调度窗口；包不是本步完成ACK，不据时间戳强造屏障。
-        if self.control_wait_s:
+        # 首次drain可能已取到当前步控制；此时继续等下一包会空耗整个等待窗口。
+        # 旧步控制或其他消息仍保留有界等待；执行器时间戳只用于识别已有样本，不建立ACK屏障。
+        current_controls_received = (self.udp.last_receive_s is not None and
+                                     self.udp.last_actuator_timestamp == now_ns // 1000)
+        if self.control_wait_s and not current_controls_received:
             ready, _, _ = select.select([self.udp.socket], [], [], self.control_wait_s)
             if ready:
                 self.udp.receive(now_s)
@@ -139,11 +169,58 @@ class Worker:
             raise RuntimeError('PX4自举超时：未收到执行器输出')
         return self.udp.controls(now_s, allow_bootstrap=now_ns <= self.bootstrap_ns)
 
-    def frame(self, request):
+    def send_hil_fast(self, stamp_ns, environment, vals):
+        stamp_us = stamp_ns // 1000
+        sensor = self.synth.sensor_from_values(stamp_us, vals, environment)
+        wire = self.udp.send(sensor)
+        if stamp_ns - self.last_gps_ns >= self.gps_period_ns:
+            self.udp.send(self.synth.gps_from_values(stamp_us, vals))
+            self.last_gps_ns = stamp_ns
+        if stamp_ns - self.last_truth_ns >= self.truth_period_ns:
+            self.udp.send(self.synth.truth_from_values(stamp_us, vals, environment))
+            self.last_truth_ns = stamp_ns
+        if stamp_ns - self.last_heartbeat_ns >= self.heartbeat_period_ns:
+            self.udp.handshake()
+            self.last_heartbeat_ns = stamp_ns
+        return sensor, wire
+
+    def step_frame(self, request):
         if (request.seq != self.seq+1 or request.start_ns != self.plant.time_ns or
                 request.end_ns % STEP_NS or request.start_ns % STEP_NS or
                 request.end_ns-request.start_ns > 100*STEP_NS):
             raise ValueError('Gazebo请求序号/时间不连续或超出1ms子步范围')
+        if self._fast_plant and self._output_vals is not None:
+            vals = self._output_vals
+            environment, ground_reference = env_api.ground_reference_environment(
+                request.worldmeta, cg_position_enu_from_values(vals),
+                (vals[IDX_Q], vals[IDX_Q + 1], vals[IDX_Q + 2], vals[IDX_Q + 3]),
+                self.ground_reference_frd, self.query)
+            vals = self.plant.evaluate_values(self.held_motors, environment)
+            sensor_msg, wire = self.send_hil_fast(request.start_ns, environment, vals)
+            motors = self.controls(request.start_ns)
+            if request.start_ns == 0:
+                motors = (0., 0., 0., 0.)
+            start_vals, end_vals = self.plant.step_interval_values(motors, environment, request.end_ns)
+            self._output_vals = end_vals
+            start = list(trajectory_from_values(start_vals, request.start_ns, self.cg))
+            end = list(trajectory_from_values(end_vals, request.end_ns, self.cg))
+            if (start[4] * end[4] + start[5] * end[5] + start[6] * end[6] + start[7] * end[7]) < 0.:
+                end[4], end[5], end[6], end[7] = -end[4], -end[5], -end[6], -end[7]
+            pq = self.previous_q
+            if pq is not None and (start[4] * pq[0] + start[5] * pq[1] + start[6] * pq[2] + start[7] * pq[3]) < 0.:
+                start[4], start[5], start[6], start[7] = -start[4], -start[5], -start[6], -start[7]
+                end[4], end[5], end[6], end[7] = -end[4], -end[5], -end[6], -end[7]
+            self.previous_q = (end[4], end[5], end[6], end[7])
+            self.held_motors = motors
+            self.seq = request.seq
+            frame = Frame(1, _FRAME_SIZE, request.seq, request.start_ns, request.end_ns,
+                          as_state(start), as_state(end))
+            deferred = (self.seq, request.start_ns, request.end_ns, request.environment_time_ns,
+                        environment, ground_reference, sensor_msg, wire, motors,
+                        self.udp.last_actuator_timestamp, end_vals, start, end)
+            return frame, deferred
+
+        init_record = None
         if self.output is None:
             if request.start_ns != 0:
                 raise ValueError('首个物理步必须从零开始')
@@ -164,9 +241,9 @@ class Worker:
             magnetic_ned = tuple(x*1e4 for x in env_api.enu_to_ned(magnetic_enu))
             self.synth = HilSynthesizer(nav, magnetic_ned, self.extrinsics, **self.hil_options)
             self.udp.handshake()
-            self.emit({'event': '模型初始化', 'nav_init': nav.to_dict(), 'environment': environment.to_dict(),
-                       'ground_reference': ground_reference, 'nominal_support_base_flu_m': self.ground_reference_flu,
-                       'sensor_configuration': {**self.hil_options, 'mag_noise_seed': self.synth.mag_noise_seed}})
+            init_record = {'event': '模型初始化', 'nav_init': nav.to_dict(), 'environment': environment.to_dict(),
+                           'ground_reference': ground_reference, 'nominal_support_base_flu_m': self.ground_reference_flu,
+                           'sensor_configuration': {**self.hil_options, 'mag_noise_seed': self.synth.mag_noise_seed}}
         else:
             environment, ground_reference = env_api.ground_reference_environment(
                 request.worldmeta, cg_position_enu(self.output),
@@ -182,23 +259,54 @@ class Worker:
         start = trajectory(self.output, request.start_ns, self.cg)
         while self.plant.time_ns < request.end_ns:
             self.output = self.plant.advance(motors, environment)
+        if self._fast_plant:
+            self._output_vals = tuple(self.output[k] for k in OUTPUT_KEYS)
         end = trajectory(self.output, request.end_ns, self.cg)
         if np.dot(start[4:8], end[4:8]) < 0:
             end[4:8] *= -1
         if self.previous_q is not None and np.dot(start[4:8], self.previous_q) < 0:
             start[4:8] *= -1
             end[4:8] *= -1
-        self.previous_q = end[4:8].copy()
+        self.previous_q = (float(end[4]), float(end[5]), float(end[6]), float(end[7]))
         self.held_motors = motors
         self.seq = request.seq
-        self.emit({'event': '物理步', 'seq': self.seq, 'start_ns': request.start_ns, 'end_ns': request.end_ns,
-                   'environment_time_ns': request.environment_time_ns, 'environment': environment.to_dict(),
-                   'ground_reference': ground_reference,
-                   'hil_sensor': hil_sensor,
-                   'motors': motors, 'actuator_time_usec': self.udp.last_actuator_timestamp,
-                   'output': self.output, 'base_start': start.tolist(), 'base_end': end.tolist()})
-        return Frame(1, ct.sizeof(Frame), request.seq, request.start_ns, request.end_ns,
-                     as_state(start), as_state(end))
+        step_record = {'event': '物理步', 'seq': self.seq, 'start_ns': request.start_ns, 'end_ns': request.end_ns,
+                       'environment_time_ns': request.environment_time_ns, 'environment': environment.to_dict(),
+                       'ground_reference': ground_reference,
+                       'hil_sensor': hil_sensor,
+                       'motors': motors, 'actuator_time_usec': self.udp.last_actuator_timestamp,
+                       'output': self.output, 'base_start': start.tolist(), 'base_end': end.tolist()}
+        frame = Frame(1, _FRAME_SIZE, request.seq, request.start_ns, request.end_ns,
+                      as_state(start), as_state(end))
+        return frame, (init_record, step_record)
+
+    def flush_deferred(self, deferred):
+        if deferred is None:
+            return
+        if len(deferred) == 2:
+            init_record, step_record = deferred
+            if init_record is not None:
+                self.emit(init_record)
+            self.emit(step_record)
+            return
+        (seq, start_ns, end_ns, env_time_ns, environment, ground_reference,
+         sensor_msg, wire, motors, act_time_us, end_vals, start, end) = deferred
+        output_dict = dict(zip(OUTPUT_KEYS, end_vals))
+        self.output = output_dict
+        self.emit({
+            'event': '物理步', 'seq': seq, 'start_ns': start_ns, 'end_ns': end_ns,
+            'environment_time_ns': env_time_ns, 'environment': environment.to_dict(),
+            'ground_reference': ground_reference,
+            'hil_sensor': {'measurement': sensor_msg.to_dict(),
+                           'datagram_hex': wire.hex() if isinstance(wire, bytes) else None},
+            'motors': motors, 'actuator_time_usec': act_time_us,
+            'output': output_dict, 'base_start': start, 'base_end': end,
+        })
+
+    def frame(self, request):
+        frame, deferred = self.step_frame(request)
+        self.flush_deferred(deferred)
+        return frame
 
 
 def _stop(_signal, _frame):
@@ -232,11 +340,22 @@ def main(argv=None):
             raise ValueError('socket、日志和ready文件必须使用不同路径')
         if any(path.exists() or path.is_symlink() for path in (socket_path, log_path, ready_path)):
             raise FileExistsError('逐机运行文件已存在；禁止覆盖或删除别的实例')
-        log = log_path.open('x', encoding='utf-8')
+        log = log_path.open('x', encoding='utf-8', buffering=262144)
+        pending_log_records = 0
 
-        def emit(record):
+        def flush_log():
+            nonlocal pending_log_records
+            if pending_log_records:
+                log.flush()
+                pending_log_records = 0
+
+        def emit(record, immediate_flush=False):
+            nonlocal pending_log_records
             log.write(json.dumps(record, ensure_ascii=False, allow_nan=False)+'\n')
-            log.flush()
+            pending_log_records += 1
+            if immediate_flush or pending_log_records >= 125:
+                log.flush()
+                pending_log_records = 0
 
         udp = HilUdp((config.get('instance', 'udp_host', fallback='127.0.0.1'), config.getint('instance', 'udp_port')),
                      (config.get('instance', 'px4_host', fallback='127.0.0.1'), config.getint('instance', 'px4_port')),
@@ -257,7 +376,7 @@ def main(argv=None):
         udp.handshake()
         emit({'event': '等待Gazebo', 'model': metadata, 'library_sha256': hashlib.sha256(library.read_bytes()).hexdigest(),
               'config': str(args.instance_config.resolve()), 'world_path': str(world_path),
-              'udp_local': udp.local_address, 'udp_peer': udp.peer})
+              'udp_local': udp.local_address, 'udp_peer': udp.peer}, immediate_flush=True)
         with ready_path.open('x', encoding='utf-8') as ready:
             json.dump({'status': 'ready', 'socket': str(socket_path), 'model': metadata}, ready)
         connection = None
@@ -269,11 +388,15 @@ def main(argv=None):
         with connection:
             connection.settimeout(.5)
             while True:
-                request = receive_request(connection)
+                request = receive_request(connection, on_timeout=flush_log)
                 if request is None:
                     break
-                connection.sendall(bytes(worker.frame(request)))
-        emit({'event': '正常结束', 'responses': worker.seq, 'model_time_ns': plant.time_ns})
+                frame, deferred = worker.step_frame(request)
+                connection.sendall(bytes(frame))
+                worker.flush_deferred(deferred)
+                if worker.seq == 1:
+                    flush_log()
+        emit({'event': '正常结束', 'responses': worker.seq, 'model_time_ns': plant.time_ns}, immediate_flush=True)
         status = 0
     except KeyboardInterrupt:
         status = 0

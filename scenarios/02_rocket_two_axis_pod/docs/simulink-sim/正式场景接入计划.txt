@@ -8,14 +8,14 @@
   GUI范围保持收口，不重复电机性能标定或既有运动学工况矩阵。
 
 一、默认关闭与资产保护
-  start.sh/stop.sh接受--simulink true|false及等号形式；省略为false，严格小写且只允许一次。
-  缺省/false保留完整旧脚本正文、SDF动力学、系统DART、gz_bridge、参数/端口和全局停止。
-  缺省/false不读取CJ配置、不导入CJ模块、不检查或加载私有.so、不增加新构建/联网。
-  true在旧流程副作用前委托runtime/launcher.py；模型ABI预检早于mkdir/端口绑定/构建。
+  start.sh/stop.sh使用无值开关--simulink；添加时启用CJ，省略时沿用原流程；不接受参数值、等号赋值或重复指定。
+  省略开关时保留旧流程正文、SDF动力学、系统DART、gz_bridge、参数/端口和全局停止。
+  省略开关时不读取CJ配置、不导入CJ模块、不检查或加载私有.so、不增加新构建/联网。
+  CJ模式在旧流程副作用前委托runtime/launcher.py；模型ABI预检早于mkdir/端口绑定/构建。
   模型缺失/接口不匹配/场景冲突时明确失败，不自动回退SDF动力学、不停止已有主场景。
   基础资产SDF/参数/生成器、吊舱controller/gateway、共享ROMFS和飞控源码不改。
   world和ROMFS只修改本次运行副本，不替换系统安装库；新增配置采用带注释INI。
-  true不与已有正式场景并行；切换联调需明确安排，不执行原全局stop清场。
+  CJ模式不与已有正式场景并行；切换联调需明确安排，不执行原全局stop清场。
 
 二、CJ模型与交付合同
   共享核心：library中的CJ_PlantCore，保留CJ标定电机、气动和六自由度方程。
@@ -38,7 +38,7 @@
 三、环境真值和参考系
   runtime/gazebo_environment.cc从真实World组件采集重力、风、大气海平面配置和导航原点。
   与driver共用单一状态桥DSO；env_v1请求256B，显式版本/序号/时间及实际base位姿/速度。
-  既有16B默认验证协议不变；true显式env_v1，失败不得降级到旧协议或固定环境。
+  既有16B默认验证协议不变；CJ模式显式env_v1，失败不得降级到旧协议或固定环境。
   Python环境适配器统一ENU->NED，按World reference elevation+CG世界z确定大气高度。
   温度T=T0+gradient*h；气压由静力方程含等温分支计算；rho=P/(287.05*T)，a=sqrt(1.4*287.05*T)。
   未显式配置大气时使用并记录SDFormat缺省；不把Gazebo带噪声气压计反馈给动力学。
@@ -60,6 +60,8 @@
   PX4 instance i接收14660+i，worker绑定14680+i；端口由INI配置并在启动前预检。
   PX4->CJ HIL_ACTUATOR_CONTROLS，非可逆电机[0,1]；PWM_MAIN_FUNC1..4=101..104。
   CJ prop1..4取controls[0,3,1,2]；本次airframe副本按CJ非对称几何覆盖CA_ROTOR，原参数不改。
+  四转子CA_ROTOR*_CT统一6.5，KM保留±0.0295918556，使yaw效能通过0.05弱效能过滤。
+  此统一尺度属于PX4归一化分配参数，不改变CJ标定模型，只对新生成运行副本生效。
   该副本使用THR_MDL_FAC=0、MPC_THR_HOVER=.153、MPC_THR_MIN=.05、MPC_USE_HTE=0；
   原SDF最小推力/开方补偿不套用CJ；静态依据见runtime/电机指令映射.txt，动态仍须闭环验证。
   CJ->PX4 HIL_SENSOR、HIL_GPS、HIL_STATE_QUATERNION；真值不代替EKF所需IMU/GPS。
@@ -70,14 +72,14 @@
   首UDP包识别peer，随后HIL_SENSOR解除PX4启动阻塞；不能先等执行器再启动Gazebo。
   执行器包不是控制器逐步完成ACK，控制有界等待后采样保持；超时退出，禁止无限保持旧油门。
   暂停不发额外时间样本、不老化活动时间；进程异常由协调器监督，不能继续复用旧帧飞行。
-  true不启动gz_bridge作为飞控数据源，保留吊舱业务模块与相机机械链。
+  CJ模式不启动gz_bridge作为飞控数据源，保留吊舱业务模块与相机机械链。
 
 五、正式world与生命周期
   原生成器及prepare_world先生成完整world；新prepare_runtime_world只处理该运行副本。
   对受控飞机精确移除4个MotorModel和AdvancedLiftDrag，安装私有engine/env/driver，disturbance=false。
   吊舱关节、controller、相机、IMU/GPS、Contact、目标、地形和雷达保持原定义。
   机身运动单向由CJ权威；保留碰撞检测/致损事件，不承诺DART反弹对CJ反馈。
-  真电机关断要从PX4实际输出传入CJ；true未适配afly5时明确拒绝，false保留原功能。
+  真电机关断要从PX4实际输出传入CJ；CJ模式未适配afly5时明确拒绝，省略开关时保留原功能。
   launcher创建独立run/partition/rootfs/逐机socket/端口/日志，先worker-ready，再PX4，再Gazebo。
   专用px4-rc.simulink和优先分支只复制到本次runtime/etc，不修改共享ROMFS/airframe。
   持续监督本次进程；stop依据uid/session/start_ticks/run_token定向回收，包括已退出leader的自有组。
@@ -89,7 +91,7 @@
      必须分清major右侧采样与minor端点左侧保持，不能把RPM边界差异误报数值漂移。
   3. 真.so+真实环境+UDP最小联调；随后单机启动/估计器/解锁/起飞/悬停/降落/停止。
   4. 双机共同时间与独立控制、暂停恢复、丢包/子进程退出/停止范围；其余组合做启动兼容检查。
-  5. 缺省/false命令/环境/端口/生成物与旧基准一致；true失败或缺依赖不污染原运行路径。
+  5. 省略开关时命令/环境/端口/生成物与旧基准一致；CJ模式失败或缺依赖不污染原运行路径。
   本地固化模型/库/配置SHA、命令、逐机控制/环境/状态/时间、PX4日志和明确的通过边界。
   GUI不增加新轮次，不重做电机标定，不以stub探针或单元测试代替完整模型闭环。
   当前分项证据路径、构建命令与限制见runtime/README.txt。

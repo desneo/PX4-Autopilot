@@ -4,6 +4,7 @@
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/.gitignore
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/CMakeLists.txt
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/README.txt
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/PERFORMANCE.txt
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/GUI验收记录.txt
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/analyze_case.py
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/backend/CjSimulationFeatures.cc
@@ -17,10 +18,14 @@
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/driver.cc
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/freeze_evidence.py
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/include/cj_kinematic.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/include/cj_parallel_requests.h
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/include/cj_performance.h
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/run_case.py
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/tests/backend_test.cc
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/tests/driver_test.cc
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/tests/inertia_test.cc
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/tests/parallel_test.cc
+/home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/tests/performance_test.cc
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/tests/test_cj_playback.py
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/tests/test_cj_worker.py
 /home/aeroarx/zsh/PX4-Autopilot/Tools/simulation/simulink_cj/kinematic/tests/test_run_case.py

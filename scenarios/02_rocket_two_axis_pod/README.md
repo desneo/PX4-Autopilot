@@ -55,22 +55,46 @@ bash scenarios/02_rocket_two_axis_pod/stop.sh
 
 ### Simulink 正式入口开关
 
-`start.sh` 和 `stop.sh` 均接受 `--simulink true|false` 或 `--simulink=true|false`，省略时为 `false`。值必须严格使用小写 `true`、`false`；不接受其他大小写、数字或缺失值，同一命令也不能重复指定，包括混用两种写法。省略或显式 `false` 时，启动和停止保留原有规则。
+`start.sh` 和 `stop.sh` 均使用无值开关 `--simulink`：添加时启用 CJ 模式，省略时沿用原有流程。开关最多指定一次，不接受参数值或等号赋值。
+
+首次拉取 `simulink-sim` 分支后，由于编译产物（`_local/`、`build/`、`.so`）不随仓库提交，启动前需在本地执行一次完整编译（要求本仓库与同级 `../px4-gazebo-assets` 均位于 `simulink-sim` 分支）：
 
 ```bash
-# 原有仿真启动流程，与省略 --simulink 一致
-bash scenarios/02_rocket_two_axis_pod/start.sh --simulink=false
+# 1. 核对 PX4 与相邻 ../px4-gazebo-assets 均处于 simulink-sim 分支
+python3 -B Tools/simulation/simulink_cj/check_workspace.py
 
-# 正式 CJ 启动：需兼容的统一环境模型 ABI2 和私有 Gazebo 库
-bash scenarios/02_rocket_two_axis_pod/start.sh --simulink true
+# 2. 编译 PX4 SITL 与载荷桥接模块（生成 build/px4_sitl_default/bin/px4 等）
+make px4_sitl_default
 
-# 正式 CJ 定向停止：只处理已登记的本次进程，保留日志
-bash scenarios/02_rocket_two_axis_pod/stop.sh --simulink=true
+# 3. 编译 CJ 生产动力学动态库（生成 Tools/simulation/simulink_cj/runtime/_local/build/libcj_plant.so）
+cmake -S Tools/simulation/simulink_cj/runtime -B Tools/simulation/simulink_cj/runtime/_local/build -DCMAKE_BUILD_TYPE=Release
+cmake --build Tools/simulation/simulink_cj/runtime/_local/build -j4
+
+# 4. 自动下载校验私有开发头并编译 Gazebo 运动学后端与驱动（生成 Tools/simulation/simulink_cj/kinematic/_local/build/lib/libcj-*.so）
+python3 -B Tools/simulation/simulink_cj/kinematic/build.py --jobs 4
 ```
 
-`true` 使用独立运行目录、逐机 CJ 进程和 UDP/HIL；Gazebo 供给风、地形、重力及大气真值，CJ 计算机身动力学，Gazebo 保留吊舱与相机。启动先检查新模型 ABI2，缺失或不匹配时在创建目录或启动进程前报错，不自动回退。运行 world 和 ROMFS 仅修改本次副本；已有正式场景运行时拒绝冲突启动。当前已完成独立环境和 UDP 探针，统一模型导出与完整飞行闭环仍待验收；构建、配置与证据见 runtime 说明。
+编译完成后即可启动或定向停止：
 
-**无参数 `stop.sh` 及 `stop.sh --simulink false` 仍执行原有全局停止**：按 PID 文件和全局进程搜索停止 PX4 SITL、Gazebo 及吊舱场景进程，不能作为 CJ 定向停止命令。独立运动学验证的进程管理仍由其自身入口负责；正式入口的当前边界见 [runtime/README.txt](../../Tools/simulation/simulink_cj/runtime/README.txt)。
+```bash
+# 原有仿真启动流程
+bash scenarios/02_rocket_two_axis_pod/start.sh
+
+# 正式 CJ 启动：需兼容的统一环境模型 ABI2 和私有 Gazebo 库
+bash scenarios/02_rocket_two_axis_pod/start.sh --simulink
+
+# 双机 GUI 示例（可选 rocket_two_axis_pod / rocket_aisheng_d75 / rocket_zhongke_d80 / rocket_jielian_a2416a）
+bash scenarios/02_rocket_two_axis_pod/start.sh --simulink -n 2 --gui --aircraft-model rocket_two_axis_pod
+
+# 正式 CJ 定向停止：只处理已登记的本次进程，保留日志
+bash scenarios/02_rocket_two_axis_pod/stop.sh --simulink
+```
+
+CJ 模式使用独立运行目录、逐机 CJ 进程和 UDP/HIL；Gazebo 供给风、地形、重力及大气真值，CJ 计算机身动力学，Gazebo 保留吊舱与相机。启动先检查新模型 ABI2，缺失或不匹配时在创建目录或启动进程前报错，不自动回退。运行 world 和 ROMFS 仅修改本次副本；已有正式场景运行时拒绝冲突启动。统一模型导出与隔离场景单机正常起降已通过，正式完整业务场景仍待联合验收；构建、配置与证据见 runtime 说明。
+
+CJ 协调器常驻前台监督子进程；显示“CJ独立协调进程运行中”后，终端保持占用。各服务的标准输出和错误输出写入本次 `run/logs/<服务名>.log`；终端显示接口信息与协调状态。
+
+**无参数 `stop.sh` 执行原有全局停止**：按 PID 文件和全局进程搜索停止 PX4 SITL、Gazebo 及吊舱场景进程，不能作为 CJ 定向停止命令。独立运动学验证的进程管理仍由其自身入口负责；正式入口的当前边界见 [runtime/README.txt](../../Tools/simulation/simulink_cj/runtime/README.txt)。
 
 吊仓/导引头单目标跟踪默认使用 `sim_truth`，用于优先验证后续导引算法；两轴吊仓或艾晟只有显式指定 `--tracking-backend csrt` 才使用 CSRT 图像跟踪；中科和A2416A仅支持 `sim_truth`，指定 `csrt` 会在启动前报错。`sim_truth` 的自动锁定从视野中选择最靠近画面中心的飞机，手动框选只在选框内的飞机中选择；锁定后绑定该 Gazebo 实体，不因多目标交叉而自动换锁。可锁定候选包含本场景全部所选机型的 `<aircraft-model>_<id>` 普通飞机，以及运行时动态出现的 `xiaomotuo` 和 `xiaobianfu`，不将地形或标志物当作候选。
 
@@ -82,7 +106,7 @@ bash scenarios/02_rocket_two_axis_pod/stop.sh --simulink=true
 
 `--wind-speed MPS` 设置恒定风速，单位为 `m/s`，默认 `0`，允许范围为 `0～100`；`0` 表示关闭风场。`--wind-direction DEG` 设置 Gazebo world ENU 坐标系中的水平空气流向角，默认 `0°`，允许范围为 `[0,360)`。该角度表示风“吹向哪里”，不是气象学中风“从哪里来”的来向角：`0°` 向东（`+X`）、`90°` 向北（`+Y`）、`180°` 向西（`-X`）、`270°` 向南（`-Y`）。任意角度对应的 world 风速向量为 `(speed*cos(direction), speed*sin(direction), 0)`；即使在零风速时指定方向也允许，但不会产生物理作用。
 
-缺省／`--simulink false` 的风场通过四种普通组合火箭机已经继承的 `AdvancedLiftDrag` 气动插件改变相对空速；不加载 `WindEffects` 的按质量近似外力，也不影响由场景插件直接设置位姿的靶机、固定雷达或静态场景。当前火箭机只配置了单个简化气动平面，没有独立尾翼气动力、完整三维失速模型或风洞辨识，因此该功能用于场景级抗风和控制链路验证，不能解释为真实火箭机的完整风场性能。
+省略 `--simulink` 时，风场通过四种普通组合火箭机已经继承的 `AdvancedLiftDrag` 气动插件改变相对空速；不加载 `WindEffects` 的按质量近似外力，也不影响由场景插件直接设置位姿的靶机、固定雷达或静态场景。当前火箭机只配置了单个简化气动平面，没有独立尾翼气动力、完整三维失速模型或风洞辨识，因此该功能用于场景级抗风和控制链路验证，不能解释为真实火箭机的完整风场性能。
 
 ### 可选悬停抖动
 

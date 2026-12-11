@@ -109,7 +109,8 @@ def sensor_reference(base, kind, cg):
 
 
 def prepare_runtime_world(source_world, output_world, aircraft, *, engine_path, driver_path,
-                          environment_plugin_path, step_s=.001, metadata_path=None, assets_root=None):
+                          environment_plugin_path, step_s=.001, metadata_path=None, assets_root=None,
+                          parallel_requests=True):
     workspace = assert_workspace(assets_root=assets_root)
     source, output = Path(source_world).resolve(), Path(output_world).resolve()
     metadata_path = Path(metadata_path).resolve() if metadata_path else output.with_name('world_metadata.json')
@@ -120,6 +121,8 @@ def prepare_runtime_world(source_world, output_world, aircraft, *, engine_path, 
         raise ValueError('禁止把CJ后处理结果写入资产仓')
     if step_s not in (.001, .004):
         raise ValueError('当前CJ运行world步长仅支持已验证的0.001/0.004秒')
+    if not isinstance(parallel_requests, bool):
+        raise ValueError('parallel_requests 必须为布尔值')
     libraries = [Path(p).resolve() for p in (engine_path, driver_path, environment_plugin_path)]
     if not all(p.is_file() for p in libraries):
         raise ValueError('必须先构建私有engine、driver与environment插件')
@@ -137,10 +140,24 @@ def prepare_runtime_world(source_world, output_world, aircraft, *, engine_path, 
     for old in list(physical[0].findall('engine')):
         physical[0].remove(old)
     ET.SubElement(physical[0], 'engine', filename=str(libraries[0]))
-    set_text(world.find('physics'), 'max_step_size', step_s)
+    physics = world.find('physics')
+    set_text(physics, 'max_step_size', step_s)
+    raw_rtf = float(physics.findtext('real_time_factor', '1'))
+    if not math.isfinite(raw_rtf) or raw_rtf < 0:
+        raise ValueError('physics/real_time_factor 必须为非负有限数')
     if world.findall("plugin[@name='cj_runtime::GazeboEnvironment']"):
         raise ValueError('输入已含CJ环境插件，拒绝重复后处理')
     ET.SubElement(world, 'plugin', filename=str(libraries[2]), name='cj_runtime::GazeboEnvironment')
+    if world.findall("plugin[@name='cj_kinematic::Coordinator']"):
+        raise ValueError('输入已含CJ并行协调器，拒绝重复后处理')
+    if parallel_requests:
+        coordinator = ET.SubElement(world, 'plugin', filename=str(libraries[1]), name='cj_kinematic::Coordinator')
+        set_text(coordinator, 'expected_models', len(items))
+        set_text(coordinator, 'step_size', step_s)
+        set_text(coordinator, 'real_time_factor', raw_rtf)
+        set_text(coordinator, 'max_catchup_s', 0.05)
+        if raw_rtf > 0:
+            set_text(physics, 'real_time_factor', 0)
     models = []
     for item in items:
         name, ident = item['model'], item['id']
@@ -184,6 +201,7 @@ def prepare_runtime_world(source_world, output_world, aircraft, *, engine_path, 
         driver_paths = {key: Path(item.get(key, output.parent / f'{key}_{ident}{suffix}')).resolve()
                         for key, suffix in [('log', '.csv'), ('observer', '.json'), ('schema', '.json')]}
         values = {'source_socket': str(Path(item['source_socket']).resolve()), 'source_protocol': 'env_v1',
+                  'parallel_requests': str(parallel_requests).lower(),
                   'step_size': step_s, 'disturbance': 'false', 'base_link': base_name,
                   'mount_link': mount, 'camera_link': camera, 'camera_sensor_name': sensor,
                   'position_offset': '0 0 0', **driver_paths}
@@ -204,7 +222,7 @@ def prepare_runtime_world(source_world, output_world, aircraft, *, engine_path, 
                        'removed_plugins': [MOTOR] * 4 + [AERO], 'fixed': fixed})
     metadata = {'schema_version': 1, 'source_world': str(source), 'world': str(output),
                 'world_meta': context, 'models': models, 'step_s': step_s,
-                'source_protocol': 'env_v1', 'request_bytes': 256,
+                'source_protocol': 'env_v1', 'request_bytes': 256, 'parallel_requests': parallel_requests,
                 'private_libraries': {key: {'path': str(path), 'sha256': sha(path)} for key, path in
                                       zip(('engine', 'driver', 'environment'), libraries)}}
     output.parent.mkdir(parents=True, exist_ok=True)

@@ -10,9 +10,11 @@ from typing import Mapping
 try:
     from .environment import (EnvBus, NavInit, add, cross, finite, inverse_rotate,
                               ned_to_geodetic, quaternion, rotate, vector)
+    from .model import IDX_ACCB, IDX_P_B, IDX_P_DOT, IDX_Q, IDX_U_B, IDX_X_N
 except ImportError:
     from environment import (EnvBus, NavInit, add, cross, finite, inverse_rotate,
                              ned_to_geodetic, quaternion, rotate, vector)
+    from model import IDX_ACCB, IDX_P_B, IDX_P_DOT, IDX_Q, IDX_U_B, IDX_X_N
 
 
 # 前提：本次 runtime 的 PWM_MAIN_FUNC1..4=101..104，非可逆电机。
@@ -28,12 +30,19 @@ class HilError(RuntimeError):
     pass
 
 
+_MAVLINK_COMMON = None
+
+
 def mavlink_dialect():
     # 明确使用 MAVLink2 common；不能依赖 mavutil 的全局 MAVLINK20 环境变量。
+    global _MAVLINK_COMMON
+    if _MAVLINK_COMMON is not None:
+        return _MAVLINK_COMMON
     try:
         from pymavlink.dialects.v20 import common
     except ImportError as error:
         raise HilError('正式 CJ HIL 需要已安装的 pymavlink；不会自动下载或回退') from error
+    _MAVLINK_COMMON = common
     return common
 
 
@@ -198,6 +207,110 @@ class HilSynthesizer:
 
     def _lla(self, position):
         return ned_to_geodetic(position, self.nav.latitude_deg, self.nav.longitude_deg, self.nav.altitude_m)
+
+    def sensor_from_values(self, time_usec: int, vals: tuple[float, ...], env: EnvBus):
+        m = mavlink_dialect()
+        qw, qx, qy, qz = vals[IDX_Q], vals[IDX_Q + 1], vals[IDX_Q + 2], vals[IDX_Q + 3]
+        qlen = math.hypot(qw, qx, qy, qz)
+        if qlen < 1e-12:
+            raise ValueError('四元数长度过小')
+        inv = 1. / qlen
+        w, x, y, z = qw * inv, -qx * inv, -qy * inv, -qz * inv
+        wx, wy, wz = vals[IDX_P_B], vals[IDX_P_B + 1], vals[IDX_P_B + 2]
+        alx, aly, alz = vals[IDX_P_DOT], vals[IDX_P_DOT + 1], vals[IDX_P_DOT + 2]
+        ax0, ay0, az0 = vals[IDX_ACCB], vals[IDX_ACCB + 1], vals[IDX_ACCB + 2]
+        rx, ry, rz = self.extrinsics.imu_offset_body_m
+        wxr_x = wy * rz - wz * ry
+        wxr_y = wz * rx - wx * rz
+        wxr_z = wx * ry - wy * rx
+        acc_x = ax0 + (aly * rz - alz * ry) + (wy * wxr_z - wz * wxr_y)
+        acc_y = ay0 + (alz * rx - alx * rz) + (wz * wxr_x - wx * wxr_z)
+        acc_z = az0 + (alx * ry - aly * rx) + (wx * wxr_y - wy * wxr_x)
+
+        r00 = 1. - 2. * (y * y + z * z)
+        r01 = 2. * (x * y - w * z)
+        r02 = 2. * (x * z + w * y)
+        r10 = 2. * (x * y + w * z)
+        r11 = 1. - 2. * (x * x + z * z)
+        r12 = 2. * (y * z - w * x)
+        r20 = 2. * (x * z - w * y)
+        r21 = 2. * (y * z + w * x)
+        r22 = 1. - 2. * (x * x + y * y)
+
+        gnx, gny, gnz = env.gravity_ned_mps2
+        sf_x = acc_x - (r00 * gnx + r01 * gny + r02 * gnz)
+        sf_y = acc_y - (r10 * gnx + r11 * gny + r12 * gnz)
+        sf_z = acc_z - (r20 * gnx + r21 * gny + r22 * gnz)
+
+        mnx, mny, mnz = self.magnetic_ned_gauss
+        mx = r00 * mnx + r01 * mny + r02 * mnz
+        my = r10 * mnx + r11 * mny + r12 * mnz
+        mz = r20 * mnx + r21 * mny + r22 * mnz
+        if self.mag_noise_stddev_gauss:
+            std = self.mag_noise_stddev_gauss
+            rng = self._mag_random
+            mx += rng.gauss(0.0, std)
+            my += rng.gauss(0.0, std)
+            mz += rng.gauss(0.0, std)
+        if not (math.isfinite(mx) and math.isfinite(my) and math.isfinite(mz)):
+            raise HilError('加噪后的磁场测量必须有限')
+        pressure_pa = env.pressure_Pa
+        if self.baro_noise_stddev_pa:
+            pressure_pa += self._baro_random.gauss(0.0, self.baro_noise_stddev_pa)
+        if not math.isfinite(pressure_pa) or pressure_pa <= 0.:
+            raise HilError('加噪后的气压测量必须是有限正值')
+        pressure_alt = 44330.76923076923 * (1. - (pressure_pa / 101325.0) ** 0.1902632365084836)
+        return m.MAVLink_hil_sensor_message(
+            _timestamp(time_usec), sf_x, sf_y, sf_z, wx, wy, wz, mx, my, mz,
+            pressure_pa / 100.0, 0.0, pressure_alt, env.temperature_K - 273.15, SENSOR_UPDATED, id=0)
+
+    def gps_from_values(self, time_usec: int, vals: tuple[float, ...]):
+        m = mavlink_dialect()
+        q = (vals[IDX_Q], vals[IDX_Q + 1], vals[IDX_Q + 2], vals[IDX_Q + 3])
+        r = self.extrinsics.gps_offset_body_m
+        pos = (vals[IDX_X_N], vals[IDX_X_N + 1], vals[IDX_X_N + 2])
+        vel_b = (vals[IDX_U_B], vals[IDX_U_B + 1], vals[IDX_U_B + 2])
+        omega = (vals[IDX_P_B], vals[IDX_P_B + 1], vals[IDX_P_B + 2])
+        dr = rotate(q, r)
+        position = (pos[0] + dr[0], pos[1] + dr[1], pos[2] + dr[2])
+        wxr = (omega[1] * r[2] - omega[2] * r[1],
+               omega[2] * r[0] - omega[0] * r[2],
+               omega[0] * r[1] - omega[1] * r[0])
+        velocity = rotate(q, (vel_b[0] + wxr[0], vel_b[1] + wxr[1], vel_b[2] + wxr[2]))
+        lat, lon, alt = self._lla(position)
+        speed = math.hypot(velocity[0], velocity[1])
+        course = (round(math.degrees(math.atan2(velocity[1], velocity[0])) * 100) % 36000
+                  if speed > 1e-9 else 65535)
+        return m.MAVLink_hil_gps_message(
+            _timestamp(time_usec), 3,
+            _wire_integer(lat, 1e7, -900000000, 900000000, 'GPS纬度'),
+            _wire_integer(lon, 1e7, -1800000000, 1800000000, 'GPS经度'),
+            _wire_integer(alt, 1000, -2147483648, 2147483647, 'GPS高度'),
+            self.eph, self.epv, _wire_integer(speed, 100, 0, 65534, 'GPS速度'),
+            *(_wire_integer(v, 100, -32768, 32767, 'GPS NED速度') for v in velocity),
+            course, self.satellites_visible, id=0, yaw=0)
+
+    def truth_from_values(self, time_usec: int, vals: tuple[float, ...], env: EnvBus):
+        m = mavlink_dialect()
+        q = quaternion((vals[IDX_Q], vals[IDX_Q + 1], vals[IDX_Q + 2], vals[IDX_Q + 3]))
+        pos = (vals[IDX_X_N], vals[IDX_X_N + 1], vals[IDX_X_N + 2])
+        vel_b = (vals[IDX_U_B], vals[IDX_U_B + 1], vals[IDX_U_B + 2])
+        acc_b = (vals[IDX_ACCB], vals[IDX_ACCB + 1], vals[IDX_ACCB + 2])
+        omega = (vals[IDX_P_B], vals[IDX_P_B + 1], vals[IDX_P_B + 2])
+        lat, lon, alt = self._lla(pos)
+        velocity = rotate(q, vel_b)
+        acceleration = rotate(q, acc_b)
+        wn = env.wind_ned_mps
+        airspeed = math.hypot(velocity[0] - wn[0], velocity[1] - wn[1], velocity[2] - wn[2])
+        return m.MAVLink_hil_state_quaternion_message(
+            _timestamp(time_usec), q, *omega,
+            _wire_integer(lat, 1e7, -900000000, 900000000, '真值纬度'),
+            _wire_integer(lon, 1e7, -1800000000, 1800000000, '真值经度'),
+            _wire_integer(alt, 1000, -2147483648, 2147483647, '真值高度'),
+            *(_wire_integer(v, 100, -32768, 32767, '真值速度') for v in velocity),
+            _wire_integer(airspeed * math.sqrt(env.density_kgpm3 / 1.225), 100, 0, 65535, '指示空速'),
+            _wire_integer(airspeed, 100, 0, 65535, '真空速'),
+            *(_wire_integer(v, 1000 / STANDARD_GRAVITY, -32768, 32767, '真值加速度mG') for v in acceleration))
 
 
 def _timestamp(value: int) -> int:
