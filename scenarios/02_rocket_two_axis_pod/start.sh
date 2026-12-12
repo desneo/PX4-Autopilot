@@ -40,7 +40,7 @@ usage() {
                            单目标跟踪后端：sim_truth（默认）或 csrt；中科和A2416A仅支持 sim_truth
       --aircraft-model NAME
                            组合飞机模型：rocket_two_axis_pod（默认）、rocket_aisheng_d75、
-                           rocket_zhongke_d80 或 rocket_jielian_a2416a
+                           rocket_aisheng_d65、rocket_zhongke_d80 或 rocket_jielian_a2416a
       --flight-vibration PROFILE
                            悬停抖动配置：off（默认）或 afly5（实飞日志拟合）
       --wind-speed MPS   均匀风速，单位 m/s，范围 0～100（默认：0）
@@ -203,8 +203,9 @@ if [[ $TRACKING_BACKEND != sim_truth && $TRACKING_BACKEND != csrt ]]; then
 	exit 2
 fi
 if [[ $AIRCRAFT_MODEL != rocket_two_axis_pod && $AIRCRAFT_MODEL != rocket_aisheng_d75 \
+	&& $AIRCRAFT_MODEL != rocket_aisheng_d65 \
 	&& $AIRCRAFT_MODEL != rocket_zhongke_d80 && $AIRCRAFT_MODEL != rocket_jielian_a2416a ]]; then
-	echo "ERROR: --aircraft-model 只接受 rocket_two_axis_pod、rocket_aisheng_d75、rocket_zhongke_d80 或 rocket_jielian_a2416a" >&2
+	echo "ERROR: --aircraft-model 只接受 rocket_two_axis_pod、rocket_aisheng_d75、rocket_aisheng_d65、rocket_zhongke_d80 或 rocket_jielian_a2416a" >&2
 	exit 2
 fi
 if [[ ($AIRCRAFT_MODEL == rocket_zhongke_d80 || $AIRCRAFT_MODEL == rocket_jielian_a2416a) \
@@ -263,6 +264,7 @@ if pgrep -f '[/]build/px4_sitl[^/]*/bin/px4' >/dev/null \
 	|| pgrep -f '[g]imbal_bridge[.]py' >/dev/null \
 	|| pgrep -f '[z]hongke-d80/controller/service/rtsp_relay[.]py' >/dev/null \
 	|| pgrep -f '[a]isheng-d75/gateway/(main|video_worker|rtsp_server)[.]py' >/dev/null \
+	|| pgrep -f '[a]isheng-d65/gateway/(main|video_worker|rtsp_server)[.]py' >/dev/null \
 	|| pgrep -f '[j]ielian-A2416A/(gateway/main|video/rtsp_server)[.]py' >/dev/null \
 	|| pgrep -f '[c]ollision_manager[.]py.*--aircraft-count' >/dev/null \
 	|| pgrep -f '[t]arget_manager[.]py.*--world geo_32_217857_119_105878' >/dev/null \
@@ -333,6 +335,17 @@ case "$AIRCRAFT_MODEL" in
 			BRIDGE_PYTHON="$ASSETS_ROOT/.venv-linux/bin/python"
 		fi
 		;;
+	rocket_aisheng_d65)
+		MODEL_DIR="assembledmodels/rocket_aisheng_d65"
+		CONTROLLER_DIR="${ASSETS_ROOT}/models/gimbals/aisheng-d65/controller"
+		BRIDGE_SERVICE=""
+		BRIDGE_KIND=aisheng_d65
+		PX4_UDP_BRIDGE=aisheng_udp_bridge
+		CONTROL_PORT_BASE=8001
+		if [[ -z ${GIMBAL_PYTHON:-} && -x "$ASSETS_ROOT/.venv-linux/bin/python" ]]; then
+			BRIDGE_PYTHON="$ASSETS_ROOT/.venv-linux/bin/python"
+		fi
+		;;
 	rocket_zhongke_d80)
 		MODEL_DIR="assembledmodels/rocket_zhongke_d80"
 		CONTROLLER_DIR="${ASSETS_ROOT}/models/gimbals/zhongke-d80/controller"
@@ -379,6 +392,13 @@ elif [[ $BRIDGE_KIND == aisheng ]]; then
 		"$ASSETS_ROOT/models/gimbals/aisheng-d75/ground_station/main.py"
 		"$ASSETS_ROOT/models/gimbals/aisheng-d75/common/protocol.py"
 	)
+elif [[ $BRIDGE_KIND == aisheng_d65 ]]; then
+	required+=(
+		"$ASSETS_ROOT/models/gimbals/aisheng-d65/gateway/main.py"
+		"$ASSETS_ROOT/models/gimbals/aisheng-d65/ground_station/main.py"
+		"$ASSETS_ROOT/models/gimbals/aisheng-d65/common/protocol.py"
+		"$ASSETS_ROOT/models/gimbals/aisheng-d65/common/hardware.py"
+	)
 else
 	required+=(
 		"$ASSETS_ROOT/models/gimbals/jielian-A2416A/gateway/main.py"
@@ -414,6 +434,8 @@ elif [[ $BRIDGE_KIND == two_axis ]]; then
 	echo "增量构建两轴吊仓控制插件。"
 elif [[ $BRIDGE_KIND == jielian ]]; then
 	echo "增量构建A2416A捷联导引头控制插件。"
+elif [[ $BRIDGE_KIND == aisheng_d65 ]]; then
+	echo "增量构建艾晟D65导引头控制插件。"
 else
 	echo "增量构建艾晟导引头控制插件。"
 fi
@@ -500,9 +522,9 @@ import sys
 count = int(sys.argv[1])
 kind = sys.argv[2]
 ranges = [(9000, count)]
-if kind not in ("aisheng", "jielian"):
+if kind not in ("aisheng", "aisheng_d65", "jielian"):
     ranges.insert(0, (dict(two_axis=8770, zhongke=8880)[kind], count))
-if kind == "aisheng":
+if kind in ("aisheng", "aisheng_d65"):
     ranges += [(7001, count)]
 if kind == "jielian":
     ranges += [(7001, count), (14280, count),
@@ -510,7 +532,7 @@ if kind == "jielian":
 if kind == "zhongke":
     ranges += [(14280, count), (18570, count), (14580, count), (13030, count)]
 probes = [(socket.SOCK_DGRAM, base + offset) for base, length in ranges for offset in range(length)]
-if kind == "aisheng":
+if kind in ("aisheng", "aisheng_d65"):
     probes += [(socket.SOCK_STREAM, 8001 + offset) for offset in range(count)]
     probes += [(socket.SOCK_STREAM, 8554 + offset) for offset in range(count)]
 if kind == "zhongke":
@@ -783,6 +805,10 @@ for ((i = 0; i < COUNT; i++)); do
 		video_port=$((7001 + i))
 		rtsp_port=$((8554 + i))
 		rtsp_url="rtsp://${ADVERTISE_HOST}:${rtsp_port}/aisheng_d75"
+	elif [[ $BRIDGE_KIND == aisheng_d65 ]]; then
+		video_port=$((7001 + i))
+		rtsp_port=$((8554 + i))
+		rtsp_url="rtsp://${ADVERTISE_HOST}:${rtsp_port}/aisheng_d65"
 	else
 		video_port=$((7001 + i))
 		rtsp_port=$((8554 + i))
@@ -843,6 +869,19 @@ for ((i = 0; i < COUNT; i++)); do
 			--video --video-port "$video_port"
 			--rtsp-port "$rtsp_port" --rtsp-mount /aisheng_d75
 			--verbose)
+	elif [[ $BRIDGE_KIND == aisheng_d65 ]]; then
+		bridge_command=(env GZ_PARTITION="$PARTITION" GZ_IP=127.0.0.1
+			GZ_SIM_RESOURCE_PATH="$RESOURCE_PATH" GZ_SIM_SYSTEM_PLUGIN_PATH="$SYSTEM_PLUGIN_PATH"
+			GZ_SIM_SERVER_CONFIG_PATH="$SERVER_CONFIG_PATH"
+			"$BRIDGE_PYTHON" -u \
+			"$ASSETS_ROOT/models/gimbals/aisheng-d65/gateway/main.py"
+			--control-host 0.0.0.0 --control-port "$udp_port"
+			--topic-prefix "$topic_prefix"
+			--image-topic "$topic_prefix/image"
+			--tele-image-topic "$topic_prefix/image_tele"
+			--video --video-port "$video_port"
+			--rtsp-port "$rtsp_port" --rtsp-mount /aisheng_d65
+			--verbose)
 	else
 		bridge_command=(env GZ_PARTITION="$PARTITION" GZ_IP=127.0.0.1
 			GZ_SIM_RESOURCE_PATH="$RESOURCE_PATH" GZ_SIM_SYSTEM_PLUGIN_PATH="$SYSTEM_PLUGIN_PATH"
@@ -881,7 +920,7 @@ for ((i = 0; i < COUNT; i++)); do
 		echo "  中科指令/遥测： udp://${ADVERTISE_HOST}:${udp_port}（16字节控制/32字节遥测）"
 	elif [[ $BRIDGE_KIND == two_axis ]]; then
 		echo "  吊仓指令/遥测： udp://${ADVERTISE_HOST}:${udp_port}"
-	elif [[ $BRIDGE_KIND == aisheng || $BRIDGE_KIND == jielian ]]; then
+	elif [[ $BRIDGE_KIND == aisheng || $BRIDGE_KIND == aisheng_d65 || $BRIDGE_KIND == jielian ]]; then
 		echo "  导引头指令/遥测：tcp://${ADVERTISE_HOST}:${udp_port}"
 	else
 		echo "  导引头指令/遥测：udp://${ADVERTISE_HOST}:${udp_port}"
@@ -890,7 +929,7 @@ for ((i = 0; i < COUNT; i++)); do
 		echo "  中科原始帧：   udp://${ADVERTISE_HOST}:${dyt_udp_port}（PX4监听）"
 		echo "  中科 JSON：     udp://${ADVERTISE_HOST}:${json_forward_port}（仅外发，PX4不监听）"
 		echo "  地面站备用：    手动点击“发送二进制报文”可向PX4发送原始帧。"
-	elif [[ $BRIDGE_KIND == aisheng || $BRIDGE_KIND == jielian ]]; then
+	elif [[ $BRIDGE_KIND == aisheng || $BRIDGE_KIND == aisheng_d65 || $BRIDGE_KIND == jielian ]]; then
 		echo "  艾晟原始帧：   udp://${ADVERTISE_HOST}:${dyt_udp_port}（PX4监听）"
 		echo "  艾晟 JSON：     udp://${ADVERTISE_HOST}:${json_forward_port}（仅外发，PX4不监听）"
 		echo "  地面站备用：    手动点击“发送二进制报文”可向PX4发送原始帧。"
@@ -921,6 +960,15 @@ for ((i = 0; i < COUNT; i++)); do
 		printf '  地面站 command: '
 		printf '%q ' "$BRIDGE_PYTHON" \
 			"$ASSETS_ROOT/models/gimbals/aisheng-d75/ground_station/main.py" \
+			--host "$ADVERTISE_HOST" --control-port "$udp_port" \
+			--forward-host "$ADVERTISE_HOST" --forward-port "$json_forward_port" \
+			--binary-forward-host "$ADVERTISE_HOST" --binary-forward-port "$dyt_udp_port" \
+			--rtsp-url "$rtsp_url"
+	elif [[ $BRIDGE_KIND == aisheng_d65 ]]; then
+		echo "  导引头视频：    ${rtsp_url}（广角/长焦共用）"
+		printf '  地面站 command: '
+		printf '%q ' "$BRIDGE_PYTHON" \
+			"$ASSETS_ROOT/models/gimbals/aisheng-d65/ground_station/main.py" \
 			--host "$ADVERTISE_HOST" --control-port "$udp_port" \
 			--forward-host "$ADVERTISE_HOST" --forward-port "$json_forward_port" \
 			--binary-forward-host "$ADVERTISE_HOST" --binary-forward-port "$dyt_udp_port" \

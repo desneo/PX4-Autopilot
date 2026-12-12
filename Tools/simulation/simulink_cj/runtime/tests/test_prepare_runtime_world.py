@@ -141,6 +141,18 @@ class PrepareTests(unittest.TestCase):
             self.prepare()
         self.assertEqual(self.output.read_text(), '保留证据')
 
+    def test_aisheng_d65_controller_is_protected(self):
+        tree = ET.parse(self.source)
+        model = tree.find(".//model[@name='aircraft_1']")
+        plugin = model.find("plugin[@name='two_axis::GimbalController']")
+        plugin.set('name', 'aisheng_d65::GimbalController')
+        plugin.set('filename', 'libgz-aisheng-d65-controller.so')
+        tree.write(self.source)
+        self.prepare()
+        world = ET.parse(self.output).getroot().find('world')
+        controlled = world.find("model[@name='aircraft_1']")
+        self.assertIsNotNone(controlled.find("plugin[@name='aisheng_d65::GimbalController']"))
+
 
 if __name__ == '__main__':
     unittest.main()

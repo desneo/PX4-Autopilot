@@ -23,7 +23,7 @@ AISHENG_FIELDS = {'track_status', 'pitch_angle', 'yaw_angle', 'pitch_misalignmen
 LIMITS = {"yaw": (-60., 60.), "pitch": (-80., 30.)}
 BALL_CENTER = (.015, 0., .056)
 SENSOR_OFFSET = .0237
-AIRCRAFT_MODELS = ('rocket_two_axis_pod', 'rocket_aisheng_d75')
+AIRCRAFT_MODELS = ('rocket_two_axis_pod', 'rocket_aisheng_d75', 'rocket_aisheng_d65')
 
 
 def detect_aircraft_model(world_file, count):
@@ -274,15 +274,16 @@ def runtime_model_check(world_file, count):
             raise ValueError('运行world没有继承新CAD固定罩壳网格')
 
 
-def run_aisheng_interfaces(args, control_ports=None):
+def run_aisheng_interfaces(args, control_ports=None, aircraft_model='rocket_aisheng_d75'):
     """复用实际地面站收发和转发代码，验证当前二进制遥测到完整 JSON 链路。"""
-    model_root = args.assets_root.resolve()/'models/gimbals/aisheng-d75'
+    component = {'rocket_aisheng_d75': 'aisheng-d75', 'rocket_aisheng_d65': 'aisheng-d65'}[aircraft_model]
+    model_root = args.assets_root.resolve()/'models/gimbals'/component
     sys.path.insert(0, str(model_root))
     spec = importlib.util.spec_from_file_location('aisheng_gcs_validation', model_root/'ground_station/main.py')
     gcs = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(gcs)
     schema = aisheng_schema(Path(__file__).resolve().parents[2]/'msg/DytAishengTelemetry.msg')
-    report = dict(passed=False, aircraft_model='rocket_aisheng_d75', aircraft=[])
+    report = dict(passed=False, aircraft_model=aircraft_model, aircraft=[])
     clients = []
     try:
         for index in range(args.n):
@@ -342,8 +343,8 @@ def main():
     if not 1 <= args.n <= 10:
         parser.error('-n 必须为1～10')
     aircraft_model = detect_aircraft_model(args.runtime_dir/'world.sdf', args.n)
-    if aircraft_model == 'rocket_aisheng_d75':
-        return run_aisheng_interfaces(args)
+    if aircraft_model in ('rocket_aisheng_d75', 'rocket_aisheng_d65'):
+        return run_aisheng_interfaces(args, aircraft_model=aircraft_model)
     runtime_model_check(args.runtime_dir/'world.sdf', args.n)
     sys.path.insert(0, str(args.assets_root.resolve()/'models/gimbals/two_axis_pod/ground_station'))
     from ground_station import UdpClient

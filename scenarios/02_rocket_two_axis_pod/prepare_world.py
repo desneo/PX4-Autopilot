@@ -422,6 +422,22 @@ def configure_gimbal_tracking(
         if configured_names != target_names:
             raise ValueError("中科目标注册表必须通过生成器运行参数配置，不得改写SDF导致hash失配")
         return
+    aisheng_d65_plugins = model.findall("./plugin[@name='aisheng_d65::GimbalController']")
+    if aisheng_d65_plugins:
+        if (
+            len(aisheng_d65_plugins) != 1
+            or not model.get("name", "").startswith("rocket_aisheng_d65_")
+        ):
+            raise ValueError("艾晟D65组合必须且只能包含一个 aisheng_d65::GimbalController")
+        plugin = aisheng_d65_plugins[0]
+        for tag in ("tracking_backend", "sim_truth_target_name"):
+            for old in plugin.findall(tag):
+                plugin.remove(old)
+        set_text(plugin, "tracking_backend", tracking_backend)
+        for target_name in target_names:
+            candidate = ET.SubElement(plugin, "sim_truth_target_name")
+            candidate.text = target_name
+        return
     plugins = model.findall("./plugin[@name='two_axis::GimbalController']")
     if len(plugins) != 1:
         raise ValueError(

@@ -57,6 +57,26 @@ class PrepareWorldTest(unittest.TestCase):
         )
         return path
 
+    def make_aisheng_d65_model(self, aircraft_id: int, basename: str = "rocket_aisheng_d65") -> Path:
+        directory = self.root / f"generated_{aircraft_id}" / basename
+        (directory / "meshes").mkdir(parents=True, exist_ok=True)
+        (directory / "meshes" / "body.stl").write_text("mesh")
+        (directory / "parameters.json").write_text(json.dumps({"simulation": {"spawn_pose": "0 0 0.24 0 0 0"}}))
+        path = directory / "model.sdf"
+        path.write_text(
+            f"<sdf version='1.10'><model name='{basename}'><static>false</static>"
+            "<link name='base_link'><collision name='body_collision'><geometry><box>"
+            "<size>1 1 1</size></box></geometry></collision>"
+            "<visual name='body'><geometry><mesh>"
+            f"<uri>model://{basename}/meshes/body.stl</uri>"
+            "</mesh></geometry></visual></link>"
+            "<plugin name='gz::sim::systems::AdvancedLiftDrag' filename='gz-sim-advanced-lift-drag-system'/>"
+            "<plugin name='aisheng_d65::GimbalController' filename='libgz-aisheng-d65-controller.so'>"
+            f"<command_topic>/uav_{aircraft_id}/pod/command</command_topic>"
+            "</plugin></model></sdf>"
+        )
+        return path
+
     def make_strapdown_model(self, aircraft_id: int) -> Path:
         basename = "rocket_jielian_a2416a"
         directory = self.root / f"generated_{aircraft_id}" / basename
@@ -209,6 +229,47 @@ class PrepareWorldTest(unittest.TestCase):
         self.assertEqual(
             [item.text for item in plugin.findall("sim_truth_target_name")],
             ["rocket_aisheng_d75_1", *MODULE.SIM_TRUTH_DYNAMIC_TARGETS])
+
+    def test_aisheng_d65_uses_independent_controller_and_supports_sim_truth_and_csrt(self):
+        source, _ = self.add_terrain_tile()
+        for backend in ("sim_truth", "csrt"):
+            with self.subTest(backend=backend):
+                output = self.root / f"run_d65_{backend}" / "world.sdf"
+                MODULE.prepare(
+                    source,
+                    output,
+                    [(1, self.make_aisheng_d65_model(1)), (2, self.make_aisheng_d65_model(2))],
+                    model_basename="rocket_aisheng_d65",
+                    tracking_backend=backend,
+                    target_control=True,
+                )
+                world = ET.parse(output).getroot().find("world")
+                self.assertEqual(
+                    world.find("plugin[@name='scenario02::CollisionMonitor']").findtext("aircraft_prefix"),
+                    "rocket_aisheng_d65_",
+                )
+                self.assertEqual(
+                    world.find("gui/plugin[@filename='TargetControl']").findtext("aircraft_prefix"),
+                    "rocket_aisheng_d65_",
+                )
+                for aircraft_id in (1, 2):
+                    plugin = world.find(
+                        f"model[@name='rocket_aisheng_d65_{aircraft_id}']/"
+                        "plugin[@name='aisheng_d65::GimbalController']"
+                    )
+                    self.assertIsNotNone(plugin)
+                    self.assertEqual(plugin.findtext("tracking_backend"), backend)
+                    self.assertEqual(
+                        [item.text for item in plugin.findall("sim_truth_target_name")],
+                        ["rocket_aisheng_d65_1", "rocket_aisheng_d65_2", *MODULE.SIM_TRUTH_DYNAMIC_TARGETS],
+                    )
+        with self.assertRaisesRegex(ValueError, "aisheng_d65::GimbalController"):
+            MODULE.prepare(
+                source,
+                self.root / "run_d65_bad" / "world.sdf",
+                [(1, self.make_aisheng_d65_model(1, "rocket_aisheng_d75"))],
+                model_basename="rocket_aisheng_d75",
+            )
 
     def test_jielian_strapdown_targets_and_gui_prefix_follow_selected_model(self):
         output = self.root / "run" / "world.sdf"

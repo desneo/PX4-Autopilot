@@ -181,10 +181,26 @@ class LauncherTests(unittest.TestCase):
             self.assertIn('control_tcp\taisheng_binary_udp\tjson_forward_udp\trtsp_url\tground_station_config',
                           (root/'interfaces.tsv').read_text().splitlines()[0])
 
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            args=launcher.argument_parser().parse_args(['--aircraft-model','rocket_aisheng_d65','-n','2',
+                                                        '--advertise-host','192.168.1.41'])
+            launcher.write_interfaces(args,root,root/'assets')
+            lines=(root/'interfaces.tsv').read_text().splitlines()
+            self.assertEqual(lines[0],'aircraft_id\tmodel\tmavsdk_udp\tcontrol_tcp\taisheng_binary_udp\tjson_forward_udp\trtsp_url')
+            for ident in (1,2):
+                entry=json.loads((root/'ground_station'/f'command_{ident}.json').read_text())
+                self.assertEqual(entry['rtsp_url'],f'rtsp://192.168.1.41:{8553+ident}/aisheng_d65')
+                self.assertTrue(any('aisheng-d65/ground_station/main.py' in part for part in entry['command']))
+                self.assertFalse(any('aisheng-d75' in part for part in entry['command']))
+                self.assertIn(f'rocket_aisheng_d65_{ident}\t{14579+ident}\t{8000+ident}\t{8999+ident}\t{9099+ident}\t'
+                              f'rtsp://192.168.1.41:{8553+ident}/aisheng_d65', lines[ident])
+
     def test_port_plan_uses_tcp_for_jielian_and_aisheng_control_ports(self):
         config=configparser.ConfigParser()
         config.read_dict({'network':{'px4_port_base':'14660','cj_port_base':'14680'}})
         expected={'rocket_two_axis_pod':('udp',8770),'rocket_aisheng_d75':('tcp',8001),
+                  'rocket_aisheng_d65':('tcp',8001),
                   'rocket_zhongke_d80':('udp',8880),'rocket_jielian_a2416a':('tcp',8001)}
         for model_name,(proto,base_port) in expected.items():
             args=launcher.argument_parser().parse_args(['--simulink','--aircraft-model',model_name,'-n','2'])
