@@ -365,11 +365,11 @@ PX4 与靶机碰撞后，PX4 关闭全部电机，靶机冻结在碰撞位置，
 - PX4/MAVSDK UDP：`14580 + i - 1`；
 - PX4 导引头遥测 UDP：`9000 + i - 1`；两轴接收 JSON，艾晟、捷联和中科接收原始二进制帧；
 - 厂家地面站 JSON 默认外发 UDP：`9100 + i - 1`，场景不启动该端口的接收端；
-- `rocket_two_axis_pod`：指令/遥测 UDP `8770 + i - 1`，共享 RTSP 端口 `8555`，视频路径 `/two_axis_pod_i`；
-- `rocket_aisheng_d75`：指令/遥测共用 TCP `8001 + i - 1`（网关作为服务端监听，客户端主动建连即推送遥测，与真实导引头一致），RTSP `rtsp://主机:(8554+i-1)/aisheng_d75`（广角/长焦共用）；
-- `rocket_aisheng_d65`：与 `rocket_aisheng_d75` 模型、插件、网关及地面站完全解耦（独立 `aisheng_d65::GimbalController`、框架角偏航 `±110°` / 俯仰 `-85°～+25°`），指令/遥测共用 TCP `8001 + i - 1`，RTSP `rtsp://主机:(8554+i-1)/aisheng_d65`（广角/长焦共用）；
-- `rocket_zhongke_d80`：指令/遥测共用 UDP `8880 + i - 1`，RTSP `rtsp://主机:(8566+i-1)/zhongke_d80_i`；
-- `rocket_jielian_a2416a`：指令/遥测共用 TCP `8001 + i - 1`（导引头侧监听，客户端主动连接），104字节原始遥测帧发送到飞控 UDP `9000 + i - 1`，H.264 RTSP `rtsp://主机:(8554+i-1)/jielian_a2416a`；
+- `rocket_two_axis_pod`：指令/遥测 UDP `8770 + i - 1`，共享 RTSP 端口 `8554`，视频路径 `/two_axis_pod_i`；
+- `rocket_aisheng_d75`：指令/遥测共用 TCP `8001 + i - 1`（网关作为服务端监听，客户端主动建连即推送遥测，与真实导引头一致），共享 RTSP 端口 `8554`，视频地址 `rtsp://主机:8554/aisheng_d75_i`（广角/长焦共用）；
+- `rocket_aisheng_d65`：与 `rocket_aisheng_d75` 模型、插件、网关及地面站完全解耦（独立 `aisheng_d65::GimbalController`、框架角偏航 `±110°` / 俯仰 `-85°～+25°`），指令/遥测共用 TCP `8001 + i - 1`，共享 RTSP 端口 `8554`，视频地址 `rtsp://主机:8554/aisheng_d65_i`（广角/长焦共用）；
+- `rocket_zhongke_d80`：指令/遥测共用 UDP `8880 + i - 1`，共享 RTSP 端口 `8554`，视频地址 `rtsp://主机:8554/zhongke_d80_i`；
+- `rocket_jielian_a2416a`：指令/遥测共用 TCP `8001 + i - 1`（导引头侧监听，客户端主动连接），104字节原始遥测帧发送到飞控 UDP `9000 + i - 1`，共享 RTSP 端口 `8554`，H.264 RTSP `rtsp://主机:8554/jielian_a2416a_i`；
 - Gazebo 话题：`/uav_i/pod/*`。
 
 例如两架飞机：
@@ -377,23 +377,23 @@ PX4 与靶机碰撞后，PX4 关闭全部电机，靶机冻结在碰撞位置，
 ```text
 飞机1：udp://192.168.1.56:8770
        两轴JSON udp://192.168.1.56:9000
-       rtsp://192.168.1.56:8555/two_axis_pod_1
+       rtsp://192.168.1.56:8554/two_axis_pod_1
 飞机2：udp://192.168.1.56:8771
        两轴JSON udp://192.168.1.56:9001
-       rtsp://192.168.1.56:8555/two_axis_pod_2
+       rtsp://192.168.1.56:8554/two_axis_pod_2
 ```
 
-`--aircraft-model rocket_aisheng_d75` 时（`rocket_aisheng_d65` 端口相同，RTSP 路径为 `/aisheng_d65`）：
+`--aircraft-model rocket_aisheng_d75` 时（`rocket_aisheng_d65` 端口相同，RTSP 路径为 `/aisheng_d65_i`）：
 
 ```text
 飞机1：指令/遥测 tcp://192.168.1.56:8001
        艾晟原始帧 udp://192.168.1.56:9000
        JSON外发 udp://192.168.1.56:9100
-       RTSP rtsp://192.168.1.56:8554/aisheng_d75
+       RTSP rtsp://192.168.1.56:8554/aisheng_d75_1
 飞机2：指令/遥测 tcp://192.168.1.56:8002
        艾晟原始帧 udp://192.168.1.56:9001
        JSON外发 udp://192.168.1.56:9101
-       RTSP rtsp://192.168.1.56:8555/aisheng_d75
+       RTSP rtsp://192.168.1.56:8554/aisheng_d75_2
 ```
 
 02 场景为每个 PX4 SITL 实例启动一个遥测桥：两轴使用 `dyt_udp_bridge` 接收 JSON；艾晟和A2416A复用 `aisheng_udp_bridge` 接收 `55 AA 68`、104字节原始帧；中科使用 `zhongke_udp_bridge` 接收 `EE 16`、32字节原始帧。PX4只监听 `9000+i`，不监听厂家JSON的 `9100+i`。`interfaces.tsv` 对两轴保留 `dyt_udp`，厂家机型记录 `aisheng_binary_udp` 或 `zhongke_binary_udp`，并另列 `json_forward_udp`。
@@ -494,7 +494,7 @@ bash scenarios/02_rocket_two_axis_pod/test_mavsdk_route.sh -n 1 \
 
 A2416A组合使用 `assembledmodels/rocket_jielian_a2416a` 的动态生成器。相机与机体刚性连接，光轴沿机体 `+Z`，不含机械转动关节；场景只允许 `sim_truth`，把本次全部 `rocket_jielian_a2416a_<id>`、`xiaomotuo` 和 `xiaobianfu` 注册为真实飞机目标。GUI的飞机定位列表和碰撞监控使用 `rocket_jielian_a2416a_` 前缀。雷达过滤己方捷联组合，仅输出靶机航迹，不泄露实体名到航迹报文。
 
-场景为每架飞机启动一个A2416A二进制TCP网关和一个独立H.264 RTSP服务。控制/遥测TCP端口从8001递增（导引头侧监听，客户端主动连接后立即持续推流），网关到RTSP的本机RTP端口从7001递增，RTSP端口从8554递增，路径统一为 `/jielian_a2416a`。RTSP服务启动即以常驻接收器绑定RTP端口，通过共享内存媒体源支持首次连接和断线重连；服务与网关并行启动。所有端口启动前检查占用；`stop.sh`同时按PID文件和A2416A进程路径清理网关及RTSP服务。
+场景为每架飞机启动一个A2416A二进制TCP网关，并启动单个共享H.264 RTSP服务统一监听 `8554` 端口。控制/遥测TCP端口从8001递增（导引头侧监听，客户端主动连接后立即持续推流），网关到RTSP的本机RTP端口从7001递增，视频路径按飞机序号挂载为 `/jielian_a2416a_1`、`/jielian_a2416a_2` 等。RTSP服务启动即以常驻接收器绑定各机RTP端口，通过共享内存媒体源支持首次连接和断线重连；所有端口启动前检查占用；`stop.sh`同时按PID文件和A2416A进程路径清理网关及RTSP服务。
 
 每次启动会生成只属于当前运行的逐机地面站配置：
 
@@ -509,10 +509,10 @@ A2416A组合使用 `assembledmodels/rocket_jielian_a2416a` 的动态生成器。
 ```text
 飞机1：指令/遥测 tcp://192.168.1.56:8001
        艾晟原始帧 udp://192.168.1.56:9000，JSON外发 udp://192.168.1.56:9100
-       RTSP rtsp://192.168.1.56:8554/jielian_a2416a
+       RTSP rtsp://192.168.1.56:8554/jielian_a2416a_1
 飞机2：指令/遥测 tcp://192.168.1.56:8002
        艾晟原始帧 udp://192.168.1.56:9001，JSON外发 udp://192.168.1.56:9101
-       RTSP rtsp://192.168.1.56:8555/jielian_a2416a
+       RTSP rtsp://192.168.1.56:8554/jielian_a2416a_2
 ```
 
 
@@ -531,7 +531,7 @@ bash scenarios/02_rocket_two_axis_pod/stop.sh
 
 启动器使用公共资产检查、构建、模型生成、world 准备、Gazebo、PX4 和碰撞致损流程，默认提供靶机 command 服务；`--gui` 启用公共地图、靶机控制面板和雷达管理服务。控制器使用中科插件配置。`GIMBAL_PYTHON` 可指定网关和生成器解释器；未设置时，中科优先使用资产仓 `models/gimbals/.venv-zhongke-d80/bin/python`。启动进程前检查基础 Python、Gazebo 和 NVENC 视频依赖；缺失时先按基础组件 `models/gimbals/zhongke-d80/scripts/setup.sh` 配置环境。
 
-每机控制/遥测 UDP 从 `8880` 递增，PX4原始帧接收 UDP 从 `9000` 递增，JSON外发从 `9100` 递增，RTSP 从 `8566` 递增，MAVSDK 从 `14580` 递增。PX4接收经校验的32字节中科原始帧，不接收JSON。
+每机控制/遥测 UDP 从 `8880` 递增，PX4原始帧接收 UDP 从 `9000` 递增，JSON外发从 `9100` 递增，RTSP 统一共享端口 `8554`（路径 `/zhongke_d80_i`），MAVSDK 从 `14580` 递增。PX4接收经校验的32字节中科原始帧，不接收JSON。
 
 源性能 INI 保存质量、机械、光学等参数；场景通过 CLI 传递实体、飞机编号、world、目标名单、UDP 和 RTSP 接口覆盖。模型与网关从同一源 INI 和同一组运行参数计算有效配置及 hash，注册本场景全部飞机和精确名称 `xiaomotuo`、`xiaobianfu`。场景不生成逐机性能或地面站 INI，不读写 `session.ini`。修改性能时编辑源性能 INI 后重新启动。
 
@@ -544,7 +544,7 @@ GIMBAL_PYTHON=../px4-gazebo-assets/models/gimbals/.venv-zhongke-d80/bin/python
 "$GIMBAL_PYTHON" ../px4-gazebo-assets/models/gimbals/zhongke-d80/ground_station/ground_station.py \
   --config ../px4-gazebo-assets/models/gimbals/zhongke-d80/parameters.ini \
   --udp-host 192.168.1.56 --udp-port 8880 \
-  --rtsp-url rtsp://192.168.1.56:8566/zhongke_d80_1 --window-title Aircraft1ZhongkeD80
+  --rtsp-url rtsp://192.168.1.56:8554/zhongke_d80_1 --window-title Aircraft1ZhongkeD80
 ```
 
 地面站保留“发送中科报文”JSON输出，默认目的为 `ADVERTISE_HOST:9100+i`；独立的“发送二进制报文”将原始32字节帧发往 `ADVERTISE_HOST:9000+i`。两路可独立或同时开启，默认均关闭。

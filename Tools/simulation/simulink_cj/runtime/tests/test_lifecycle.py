@@ -177,7 +177,7 @@ class LauncherTests(unittest.TestCase):
                 self.assertEqual(config['network']['host'],'192.168.1.41')
                 self.assertEqual(config.getint('network','port'),8000+ident)
                 self.assertEqual(config.getint('binary_forward','port'),8999+ident)
-                self.assertIn(f':{8553+ident}/jielian_a2416a',config['video']['rtsp_url'])
+                self.assertIn(f':8554/jielian_a2416a_{ident}',config['video']['rtsp_url'])
             self.assertIn('control_tcp\taisheng_binary_udp\tjson_forward_udp\trtsp_url\tground_station_config',
                           (root/'interfaces.tsv').read_text().splitlines()[0])
 
@@ -190,11 +190,11 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual(lines[0],'aircraft_id\tmodel\tmavsdk_udp\tcontrol_tcp\taisheng_binary_udp\tjson_forward_udp\trtsp_url')
             for ident in (1,2):
                 entry=json.loads((root/'ground_station'/f'command_{ident}.json').read_text())
-                self.assertEqual(entry['rtsp_url'],f'rtsp://192.168.1.41:{8553+ident}/aisheng_d65')
+                self.assertEqual(entry['rtsp_url'],f'rtsp://192.168.1.41:8554/aisheng_d65_{ident}')
                 self.assertTrue(any('aisheng-d65/ground_station/main.py' in part for part in entry['command']))
                 self.assertFalse(any('aisheng-d75' in part for part in entry['command']))
                 self.assertIn(f'rocket_aisheng_d65_{ident}\t{14579+ident}\t{8000+ident}\t{8999+ident}\t{9099+ident}\t'
-                              f'rtsp://192.168.1.41:{8553+ident}/aisheng_d65', lines[ident])
+                              f'rtsp://192.168.1.41:8554/aisheng_d65_{ident}', lines[ident])
 
     def test_port_plan_uses_tcp_for_jielian_and_aisheng_control_ports(self):
         config=configparser.ConfigParser()
@@ -207,6 +207,9 @@ class LauncherTests(unittest.TestCase):
             ports=launcher.port_plan(config,args)
             self.assertIn((proto,base_port),ports)
             self.assertIn((proto,base_port+1),ports)
+            self.assertEqual(ports.count(('tcp',8554)),1)
+            self.assertNotIn(('tcp',8555),ports)
+            self.assertNotIn(('tcp',8566),ports)
             other='udp' if proto=='tcp' else 'tcp'
             self.assertNotIn((other,base_port),ports)
 

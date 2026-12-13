@@ -8,7 +8,7 @@ ENCODER=nvenc
 ADVERTISE_HOST=""
 WORLD=geo_32_217857_119_105878
 PARTITION=px4_scenario_02_rocket_two_axis_pod
-RTSP_PORT=8555
+RTSP_PORT=8554
 TARGET_QGC_ADDRESS=127.0.0.1:14550
 TARGET_MAVLINK_SYSID=200
 TRACKING_BACKEND=sim_truth
@@ -262,6 +262,7 @@ fi
 if pgrep -f '[/]build/px4_sitl[^/]*/bin/px4' >/dev/null \
 	|| pgrep -f '(^|[ /])gz sim([ ]|$)' >/dev/null \
 	|| pgrep -f '[g]imbal_bridge[.]py' >/dev/null \
+	|| pgrep -f '[t]wo_axis_pod/controller/service/rtsp_relay[.]py' >/dev/null \
 	|| pgrep -f '[z]hongke-d80/controller/service/rtsp_relay[.]py' >/dev/null \
 	|| pgrep -f '[a]isheng-d75/gateway/(main|video_worker|rtsp_server)[.]py' >/dev/null \
 	|| pgrep -f '[a]isheng-d65/gateway/(main|video_worker|rtsp_server)[.]py' >/dev/null \
@@ -389,12 +390,14 @@ if [[ $BRIDGE_KIND == two_axis || $BRIDGE_KIND == zhongke ]]; then
 elif [[ $BRIDGE_KIND == aisheng ]]; then
 	required+=(
 		"$ASSETS_ROOT/models/gimbals/aisheng-d75/gateway/main.py"
+		"$ASSETS_ROOT/models/gimbals/aisheng-d75/gateway/rtsp_server.py"
 		"$ASSETS_ROOT/models/gimbals/aisheng-d75/ground_station/main.py"
 		"$ASSETS_ROOT/models/gimbals/aisheng-d75/common/protocol.py"
 	)
 elif [[ $BRIDGE_KIND == aisheng_d65 ]]; then
 	required+=(
 		"$ASSETS_ROOT/models/gimbals/aisheng-d65/gateway/main.py"
+		"$ASSETS_ROOT/models/gimbals/aisheng-d65/gateway/rtsp_server.py"
 		"$ASSETS_ROOT/models/gimbals/aisheng-d65/ground_station/main.py"
 		"$ASSETS_ROOT/models/gimbals/aisheng-d65/common/protocol.py"
 		"$ASSETS_ROOT/models/gimbals/aisheng-d65/common/hardware.py"
@@ -515,12 +518,13 @@ if [[ -z $ADVERTISE_HOST ]]; then
 	[[ -n $ADVERTISE_HOST ]] || ADVERTISE_HOST=127.0.0.1
 fi
 
-python3 - "$COUNT" "$BRIDGE_KIND" <<'PY_PORTS'
+python3 - "$COUNT" "$BRIDGE_KIND" "$RTSP_PORT" <<'PY_PORTS'
 import socket
 import sys
 
 count = int(sys.argv[1])
 kind = sys.argv[2]
+rtsp_port = int(sys.argv[3])
 ranges = [(9000, count)]
 if kind not in ("aisheng", "aisheng_d65", "jielian"):
     ranges.insert(0, (dict(two_axis=8770, zhongke=8880)[kind], count))
@@ -532,14 +536,9 @@ if kind == "jielian":
 if kind == "zhongke":
     ranges += [(14280, count), (18570, count), (14580, count), (13030, count)]
 probes = [(socket.SOCK_DGRAM, base + offset) for base, length in ranges for offset in range(length)]
-if kind in ("aisheng", "aisheng_d65"):
+if kind in ("aisheng", "aisheng_d65", "jielian"):
     probes += [(socket.SOCK_STREAM, 8001 + offset) for offset in range(count)]
-    probes += [(socket.SOCK_STREAM, 8554 + offset) for offset in range(count)]
-if kind == "zhongke":
-    probes += [(socket.SOCK_STREAM, 8566 + offset) for offset in range(count)]
-if kind == "jielian":
-    probes += [(socket.SOCK_STREAM, 8001 + offset) for offset in range(count)]
-    probes += [(socket.SOCK_STREAM, 8554 + offset) for offset in range(count)]
+probes.append((socket.SOCK_STREAM, rtsp_port))
 sockets = []
 try:
     for sock_kind, port in probes:
@@ -582,7 +581,7 @@ zhongke_runtime_args() {
 		--model "${AIRCRAFT_MODEL}_${aircraft_id}" --aircraft-id "$aircraft_id"
 		--world "$WORLD" "${zhongke_targets[@]}" --udp-bind 0.0.0.0
 		--udp-port "$((CONTROL_PORT_BASE + index))" --rtsp-bind 0.0.0.0
-		--rtsp-port "$((8566 + index))" --rtsp-mount "/zhongke_d80_${aircraft_id}")
+		--rtsp-port "$RTSP_PORT" --rtsp-mount "/zhongke_d80_${aircraft_id}")
 }
 
 model_args=()
@@ -785,6 +784,43 @@ elif [[ $BRIDGE_KIND == jielian ]]; then
 else
 	printf 'aircraft_id\tmodel\tmavsdk_udp\tcontrol_tcp\taisheng_binary_udp\tjson_forward_udp\trtsp_url\n' > "$RUNTIME_DIR/interfaces.tsv"
 fi
+
+if [[ $BRIDGE_KIND == aisheng || $BRIDGE_KIND == aisheng_d65 || $BRIDGE_KIND == jielian ]]; then
+	rtsp_streams=()
+	for ((i = 0; i < COUNT; i++)); do
+		aircraft_id=$((i + 1))
+		video_port=$((7001 + i))
+		if [[ $BRIDGE_KIND == aisheng ]]; then
+			rtsp_streams+=(--stream "/aisheng_d75_${aircraft_id}:${video_port}")
+		elif [[ $BRIDGE_KIND == aisheng_d65 ]]; then
+			rtsp_streams+=(--stream "/aisheng_d65_${aircraft_id}:${video_port}")
+		else
+			rtsp_streams+=(--stream "/jielian_a2416a_${aircraft_id}:${video_port}")
+		fi
+	done
+	if [[ $BRIDGE_KIND == aisheng ]]; then
+		shared_rtsp_command=("$BRIDGE_PYTHON" -u
+			"$ASSETS_ROOT/models/gimbals/aisheng-d75/gateway/rtsp_server.py"
+			--rtsp-port "$RTSP_PORT" "${rtsp_streams[@]}")
+		shared_rtsp_ready='RTSP 服务已启动'
+	elif [[ $BRIDGE_KIND == aisheng_d65 ]]; then
+		shared_rtsp_command=("$BRIDGE_PYTHON" -u
+			"$ASSETS_ROOT/models/gimbals/aisheng-d65/gateway/rtsp_server.py"
+			--rtsp-port "$RTSP_PORT" "${rtsp_streams[@]}")
+		shared_rtsp_ready='RTSP 服务已启动'
+	else
+		shared_rtsp_command=(env PYTHONPATH="$CONTROLLER_DIR"
+			"$BRIDGE_PYTHON" -u "$CONTROLLER_DIR/video/rtsp_server.py"
+			--rtsp-port "$RTSP_PORT" "${rtsp_streams[@]}")
+		shared_rtsp_ready='A2416A RTSP服务：'
+	fi
+	printf '共享 RTSP command: '
+	printf '%q ' "${shared_rtsp_command[@]}"
+	printf '\n'
+	start_process rtsp "${shared_rtsp_command[@]}"
+	wait_for_log rtsp "$shared_rtsp_ready" 30 || exit 1
+fi
+
 for ((i = 0; i < COUNT; i++)); do
 	aircraft_id=$((i + 1))
 	entity="${AIRCRAFT_MODEL}_${aircraft_id}"
@@ -799,21 +835,19 @@ for ((i = 0; i < COUNT; i++)); do
 		rtsp_url="rtsp://${ADVERTISE_HOST}:${RTSP_PORT}/two_axis_pod_${aircraft_id}"
 	elif [[ $BRIDGE_KIND == zhongke ]]; then
 		zhongke_runtime_args "$aircraft_id"
-		rtsp_port=$((8566 + i))
-		rtsp_url="rtsp://${ADVERTISE_HOST}:${rtsp_port}/zhongke_d80_${aircraft_id}"
+		rtsp_url="rtsp://${ADVERTISE_HOST}:${RTSP_PORT}/zhongke_d80_${aircraft_id}"
 	elif [[ $BRIDGE_KIND == aisheng ]]; then
 		video_port=$((7001 + i))
-		rtsp_port=$((8554 + i))
-		rtsp_url="rtsp://${ADVERTISE_HOST}:${rtsp_port}/aisheng_d75"
+		rtsp_mount="/aisheng_d75_${aircraft_id}"
+		rtsp_url="rtsp://${ADVERTISE_HOST}:${RTSP_PORT}${rtsp_mount}"
 	elif [[ $BRIDGE_KIND == aisheng_d65 ]]; then
 		video_port=$((7001 + i))
-		rtsp_port=$((8554 + i))
-		rtsp_url="rtsp://${ADVERTISE_HOST}:${rtsp_port}/aisheng_d65"
+		rtsp_mount="/aisheng_d65_${aircraft_id}"
+		rtsp_url="rtsp://${ADVERTISE_HOST}:${RTSP_PORT}${rtsp_mount}"
 	else
 		video_port=$((7001 + i))
-		rtsp_port=$((8554 + i))
-		rtsp_mount=/jielian_a2416a
-		rtsp_url="rtsp://${ADVERTISE_HOST}:${rtsp_port}${rtsp_mount}"
+		rtsp_mount="/jielian_a2416a_${aircraft_id}"
+		rtsp_url="rtsp://${ADVERTISE_HOST}:${RTSP_PORT}${rtsp_mount}"
 		ground_station_config="${RUNTIME_DIR}/ground_station/aircraft_${aircraft_id}.ini"
 		{
 			printf '[network]\n'
@@ -866,8 +900,8 @@ for ((i = 0; i < COUNT; i++)); do
 			--topic-prefix "$topic_prefix"
 			--image-topic "$topic_prefix/image"
 			--tele-image-topic "$topic_prefix/image_tele"
-			--video --video-port "$video_port"
-			--rtsp-port "$rtsp_port" --rtsp-mount /aisheng_d75
+			--video --external-rtsp --video-port "$video_port"
+			--rtsp-port "$RTSP_PORT" --rtsp-mount "$rtsp_mount"
 			--verbose)
 	elif [[ $BRIDGE_KIND == aisheng_d65 ]]; then
 		bridge_command=(env GZ_PARTITION="$PARTITION" GZ_IP=127.0.0.1
@@ -879,8 +913,8 @@ for ((i = 0; i < COUNT; i++)); do
 			--topic-prefix "$topic_prefix"
 			--image-topic "$topic_prefix/image"
 			--tele-image-topic "$topic_prefix/image_tele"
-			--video --video-port "$video_port"
-			--rtsp-port "$rtsp_port" --rtsp-mount /aisheng_d65
+			--video --external-rtsp --video-port "$video_port"
+			--rtsp-port "$RTSP_PORT" --rtsp-mount "$rtsp_mount"
 			--verbose)
 	else
 		bridge_command=(env GZ_PARTITION="$PARTITION" GZ_IP=127.0.0.1
@@ -891,9 +925,6 @@ for ((i = 0; i < COUNT; i++)); do
 			--host 0.0.0.0 --port "$udp_port"
 			--topic-prefix "$topic_prefix" --image-topic "$topic_prefix/image"
 			--rtp-host 127.0.0.1 --rtp-port "$video_port" --verbose)
-		rtsp_command=(env PYTHONPATH="$CONTROLLER_DIR"
-			"$BRIDGE_PYTHON" -u "$CONTROLLER_DIR/video/rtsp_server.py"
-			--rtp-port "$video_port" --rtsp-port "$rtsp_port" --mount "$rtsp_mount")
 	fi
 
 	echo
@@ -910,11 +941,6 @@ for ((i = 0; i < COUNT; i++)); do
 	fi
 	printf '%q ' "${bridge_command[@]}"
 	printf '\n'
-	if [[ $BRIDGE_KIND == jielian ]]; then
-		printf '  A2416A RTSP command: '
-		printf '%q ' "${rtsp_command[@]}"
-		printf '\n'
-	fi
 	echo "  MAVSDK：        udpout://${ADVERTISE_HOST}:${mavsdk_port}"
 	if [[ $BRIDGE_KIND == zhongke ]]; then
 		echo "  中科指令/遥测： udp://${ADVERTISE_HOST}:${udp_port}（16字节控制/32字节遥测）"
@@ -1003,15 +1029,7 @@ for ((i = 0; i < COUNT; i++)); do
 			exit 1
 		fi
 	fi
-	if [[ $BRIDGE_KIND == jielian ]]; then
-		start_process "rtsp_${aircraft_id}" "${rtsp_command[@]}"
-	fi
 	start_process "bridge_${aircraft_id}" "${bridge_command[@]}"
-	if [[ $BRIDGE_KIND == jielian ]]; then
-		# RTSP服务会在启动时预备udpsrc并等待首帧；网关必须并行启动，
-		# 不能在启动网关之前阻塞等待RTSP就绪日志。
-		wait_for_log "rtsp_${aircraft_id}" 'A2416A RTSP服务：' 30 || exit 1
-	fi
 	if [[ $BRIDGE_KIND == two_axis ]]; then
 		wait_for_log "bridge_${aircraft_id}" '遥测/指令服务' 30 || exit 1
 		wait_for_log "bridge_${aircraft_id}" 'RTSP 服务已启动' 60 || exit 1
@@ -1032,7 +1050,7 @@ for ((i = 0; i < COUNT; i++)); do
 			"$ground_station_config" >> "$RUNTIME_DIR/interfaces.tsv"
 	else
 		wait_for_log "bridge_${aircraft_id}" '网关启动' 30 || exit 1
-		wait_for_log "bridge_${aircraft_id}" 'RTSP 服务已启动' 60 || exit 1
+		wait_for_log "bridge_${aircraft_id}" 'RTSP 视频：' 60 || exit 1
 		printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$aircraft_id" "$entity" \
 			"$mavsdk_port" "$udp_port" "$dyt_udp_port" "$json_forward_port" "$rtsp_url" \
 			>> "$RUNTIME_DIR/interfaces.tsv"

@@ -53,7 +53,7 @@ class FlightVibrationSceneTests(unittest.TestCase):
                         if basename == 'rocket_zhongke_d80':
                             command += ['--model',f'{basename}_{number}','--aircraft-id',str(number),'--world',WORLD,
                                         '--udp-bind','0.0.0.0','--udp-port',str(8879+number),
-                                        '--rtsp-bind','0.0.0.0','--rtsp-port',str(8565+number),
+                                        '--rtsp-bind','0.0.0.0','--rtsp-port','8554',
                                         '--rtsp-mount',f'/zhongke_d80_{number}']
                             for target in targets:
                                 command += ['--target-name',target]

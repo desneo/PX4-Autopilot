@@ -89,7 +89,7 @@ elif name == 'setsid':
         (root/'failed_pid').write_text(str(os.getpid()))
         print('中科网关启动\n中科RTSP已启动\n测试网关启动失败', flush=True)
     else:
-        print('Startup script returned successfully\n遥测/指令服务\n网关启动\n中科网关启动\n中科RTSP已启动\nRTSP 服务已启动\nA2416A网关：\nA2416A H.264视频：\nA2416A RTSP服务：\n靶机管理服务已就绪\n雷达管理服务已就绪\n碰撞致损服务已就绪', flush=True)
+        print('Startup script returned successfully\n遥测/指令服务\n网关启动\nRTSP 视频：\n中科网关启动\n中科RTSP已启动\nRTSP 服务已启动\nA2416A网关：\nA2416A H.264视频：\nA2416A RTSP服务：\n靶机管理服务已就绪\n雷达管理服务已就绪\n碰撞致损服务已就绪', flush=True)
 elif name.startswith('px4-'):
     runtime = pathlib.Path(os.environ['TMPDIR'])/'px4-scenarios/02_rocket_two_axis_pod'
     if 'start' in args:
@@ -296,42 +296,29 @@ class UnifiedLauncherTests(unittest.TestCase):
                 self.assertFalse((self.px4/'Tools/simulation/simulink_cj/g2').exists())
                 self.assertFalse((self.px4/'Tools/simulation/simulink_cj/kinematic').exists())
 
-    def test_default_start_matches_pinned_legacy_script_for_all_four_models(self):
-        baseline = self.baseline_script('start.sh')
-        path = self.scene/'start.sh'
-        current = path.read_text()
-        d65_pgrep = json.dumps({
-            'argv': ['-f', '[a]isheng-d65/gateway/(main|video_worker|rtsp_server)[.]py'],
-            'partition': None, 'server_config': None, 'system_plugin_path': None,
-            'tool': 'pgrep',
-        }, sort_keys=True)
-        for model in LEGACY_MODELS:
+    def test_default_start_uses_unified_8554_rtsp_for_all_models(self):
+        prefixes = {
+            'rocket_two_axis_pod': 'two_axis_pod',
+            'rocket_aisheng_d75': 'aisheng_d75',
+            'rocket_aisheng_d65': 'aisheng_d65',
+            'rocket_zhongke_d80': 'zhongke_d80',
+            'rocket_jielian_a2416a': 'jielian_a2416a',
+        }
+        for model in MODELS:
             with self.subTest(model=model):
                 self.reset_invocation()
-                path.write_text(baseline)
-                try:
-                    original = self.start(model, extra=('--offline', '--gui', '-n', '2'))
-                    expected = self.public_snapshot(original)
-                finally:
-                    path.write_text(current)
-                self.reset_invocation()
-                actual = self.start(model, extra=('--offline', '--gui', '-n', '2'))
-                # 新增 aisheng-d65 进程冲突检测项；既有四机型的其余启动行为与基线一致。
-                expected['calls'] = sorted([*expected['calls'], d65_pgrep])
-                if model == 'rocket_jielian_a2416a':
-                    # A2416A 控制/遥测端口已由 UDP 8001 切换为 TCP 8001，其余启动行为与基线一致。
-                    expected['stdout'] = expected['stdout'].replace(
-                        '导引头指令/遥测：udp://', '导引头指令/遥测：tcp://')
-                    kind, raw_tsv = expected['files']['interfaces.tsv']
-                    expected['files']['interfaces.tsv'] = (
-                        kind, raw_tsv.replace(b'\tcontrol_udp\t', b'\tcontrol_tcp\t', 1))
-                    tcp_opt = json.dumps({
-                        'argv': [1, 1, 2, 1], 'partition': None,
-                        'server_config': None, 'system_plugin_path': None,
-                        'tool': 'port_option',
-                    }, sort_keys=True)
-                    expected['calls'] = sorted([*expected['calls'], tcp_opt, tcp_opt])
-                self.assertEqual(self.public_snapshot(actual), expected)
+                result = self.start(model, extra=('--offline', '--gui', '-n', '2'))
+                rows = self.runtime.joinpath('interfaces.tsv').read_text().splitlines()
+                self.assertEqual(len(rows), 3)
+                prefix = prefixes[model]
+                for number in (1, 2):
+                    expected_url = f'rtsp://192.0.2.56:8554/{prefix}_{number}'
+                    self.assertIn(expected_url, rows[number])
+                    self.assertIn(expected_url, result.stdout)
+                checked_ports = {row['argv'][1] for row in self.calls('port_bind')}
+                self.assertIn(8554, checked_ports)
+                self.assertNotIn(8555, checked_ports)
+                self.assertNotIn(8566, checked_ports)
 
     def test_start_flag_executes_actual_safe_entry_and_preserves_original_argv(self):
         self.seed_protected_runtime()
@@ -434,7 +421,17 @@ class UnifiedLauncherTests(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
                     calls = self.calls()
                     if variant == 'baseline':
-                        # 同步加入 aisheng-d65 全局进程搜索项；其余停止行为与基线一致。
+                        # 同步加入 two_axis_pod 共享 RTSP 中继与 aisheng-d65 全局进程搜索项；其余停止行为与基线一致。
+                        zk_index = next(
+                            idx for idx, row in enumerate(calls)
+                            if row['tool'] == 'pgrep'
+                            and '[z]hongke-d80/controller/service/rtsp_relay[.]py' in row['argv']
+                        )
+                        calls.insert(zk_index, {
+                            'tool': 'pgrep',
+                            'argv': ['-f', '[t]wo_axis_pod/controller/service/rtsp_relay[.]py'],
+                            'partition': None, 'server_config': None, 'system_plugin_path': None,
+                        })
                         d75_index = next(
                             idx for idx, row in enumerate(calls)
                             if row['tool'] == 'pgrep'
@@ -690,7 +687,7 @@ class UnifiedLauncherTests(unittest.TestCase):
                 self.assertEqual(self.option(generator,'--model'), f'rocket_zhongke_d80_{number}')
                 self.assertEqual(self.option(generator,'--aircraft-id'), str(number))
                 self.assertEqual(self.option(generator,'--udp-port'), str(8879+number))
-                self.assertEqual(self.option(generator,'--rtsp-port'), str(8565+number))
+                self.assertEqual(self.option(generator,'--rtsp-port'), '8554')
                 self.assertEqual(self.option(generator,'--rtsp-mount'), f'/zhongke_d80_{number}')
                 targets = lambda argv: [argv[i+1] for i, item in enumerate(argv) if item == '--target-name']
                 expected = [
@@ -716,7 +713,7 @@ class UnifiedLauncherTests(unittest.TestCase):
             self.assertEqual(self.option(command,'--udp-port'), str(8879+number))
             self.assertEqual(self.option(command,'--forward-port'), str(9099+number))
             self.assertEqual(self.option(command,'--binary-forward-port'), str(8999+number))
-            self.assertEqual(self.option(command,'--rtsp-url'), f'rtsp://192.0.2.56:{8565+number}/zhongke_d80_{number}')
+            self.assertEqual(self.option(command,'--rtsp-url'), f'rtsp://192.0.2.56:8554/zhongke_d80_{number}')
             self.assertNotIn('--station-config',command)
         table = self.runtime.joinpath('interfaces.tsv').read_text()
         self.assertIn('14580',table)
@@ -738,7 +735,7 @@ class UnifiedLauncherTests(unittest.TestCase):
         self.assertFalse(self.calls('px4-aisheng_udp_bridge'))
         self.assertFalse(list(self.runtime.rglob('*.ini')))
         checked_ports = {row['argv'][1] for row in self.calls('port_bind')}
-        self.assertTrue({8880,8881,9000,9001,8566,8567,14280,14281,18570,18571,14580,14581,13030,13031} <= checked_ports)
+        self.assertTrue({8880,8881,9000,9001,8554,14280,14281,18570,18571,14580,14581,13030,13031} <= checked_ports)
         self.assertEqual(len(self.calls('port_bind')),len(self.calls('port_close')))
 
     def test_two_jielian_aircraft_isolate_gateway_rtsp_gcs_and_reuse_aisheng_bridge(self):
@@ -746,17 +743,18 @@ class UnifiedLauncherTests(unittest.TestCase):
         gateways = self.commands('main.py')
         rtsp_servers = self.commands('rtsp_server.py')
         self.assertEqual(len(gateways), 2)
-        self.assertEqual(len(rtsp_servers), 2)
-        for number, (gateway, rtsp) in enumerate(zip(gateways, rtsp_servers), 1):
+        self.assertEqual(len(rtsp_servers), 1)
+        rtsp = rtsp_servers[0]
+        self.assertTrue(any('/jielian-A2416A/video/rtsp_server.py' in part for part in rtsp))
+        self.assertEqual(self.option(rtsp, '--rtsp-port'), '8554')
+        streams = [rtsp[idx + 1] for idx, part in enumerate(rtsp) if part == '--stream']
+        self.assertEqual(streams, ['/jielian_a2416a_1:7001', '/jielian_a2416a_2:7002'])
+        for number, gateway in enumerate(gateways, 1):
             index = number - 1
             self.assertTrue(any('/jielian-A2416A/gateway/main.py' in part for part in gateway))
             self.assertEqual(self.option(gateway, '--port'), str(8001 + index))
             self.assertEqual(self.option(gateway, '--topic-prefix'), f'/uav_{number}/pod')
             self.assertEqual(self.option(gateway, '--rtp-port'), str(7001 + index))
-            self.assertTrue(any('/jielian-A2416A/video/rtsp_server.py' in part for part in rtsp))
-            self.assertEqual(self.option(rtsp, '--rtp-port'), str(7001 + index))
-            self.assertEqual(self.option(rtsp, '--rtsp-port'), str(8554 + index))
-            self.assertEqual(self.option(rtsp, '--mount'), '/jielian_a2416a')
 
         bridge_calls = [row['argv'] for row in self.calls('px4-aisheng_udp_bridge')
                         if 'start' in row['argv']]
@@ -773,7 +771,7 @@ class UnifiedLauncherTests(unittest.TestCase):
             self.assertIn(f'port = {8000 + number}', text)
             self.assertIn(f'port = {8999 + number}', text)
             self.assertIn(f'port = {9099 + number}', text)
-            self.assertIn(f'rtsp://192.0.2.56:{8553 + number}/jielian_a2416a', text)
+            self.assertIn(f'rtsp://192.0.2.56:8554/jielian_a2416a_{number}', text)
             self.assertIn('发送艾晟报文', text)
             self.assertIn('[binary_forward]', text)
         rows = self.runtime.joinpath('interfaces.tsv').read_text().splitlines()
@@ -785,8 +783,9 @@ class UnifiedLauncherTests(unittest.TestCase):
         self.assertEqual(len(rows), 3)
         self.assertIn('手动点击“发送二进制报文”', result.stdout)
         checked_ports = {row['argv'][1] for row in self.calls('port_bind')}
-        self.assertTrue({8001, 8002, 9000, 9001, 7001, 7002, 8554, 8555}
+        self.assertTrue({8001, 8002, 9000, 9001, 7001, 7002, 8554}
                         <= checked_ports)
+        self.assertNotIn(8555, checked_ports)
         self.assertEqual(len(self.calls('port_bind')), len(self.calls('port_close')))
 
     def test_two_aisheng_d65_aircraft_isolate_paths_rtsp_and_ports(self):
@@ -800,8 +799,15 @@ class UnifiedLauncherTests(unittest.TestCase):
             self.assertEqual(self.option(gateway, '--control-port'), str(8001 + index))
             self.assertEqual(self.option(gateway, '--topic-prefix'), f'/uav_{number}/pod')
             self.assertEqual(self.option(gateway, '--video-port'), str(7001 + index))
-            self.assertEqual(self.option(gateway, '--rtsp-port'), str(8554 + index))
-            self.assertEqual(self.option(gateway, '--rtsp-mount'), '/aisheng_d65')
+            self.assertIn('--external-rtsp', gateway)
+            self.assertEqual(self.option(gateway, '--rtsp-port'), '8554')
+            self.assertEqual(self.option(gateway, '--rtsp-mount'), f'/aisheng_d65_{number}')
+        rtsp_servers = self.commands('rtsp_server.py')
+        self.assertEqual(len(rtsp_servers), 1)
+        self.assertTrue(any('/aisheng-d65/gateway/rtsp_server.py' in part for part in rtsp_servers[0]))
+        self.assertEqual(self.option(rtsp_servers[0], '--rtsp-port'), '8554')
+        d65_streams = [rtsp_servers[0][idx + 1] for idx, part in enumerate(rtsp_servers[0]) if part == '--stream']
+        self.assertEqual(d65_streams, ['/aisheng_d65_1:7001', '/aisheng_d65_2:7002'])
         cmake_calls = [' '.join(row['argv']) for row in self.calls('cmake')]
         self.assertTrue(any('models/gimbals/aisheng-d65/controller' in item for item in cmake_calls))
         self.assertFalse(any('aisheng-d75' in item for item in cmake_calls))
@@ -814,7 +820,7 @@ class UnifiedLauncherTests(unittest.TestCase):
             self.assertEqual(self.option(command, '--control-port'), str(8000 + number))
             self.assertEqual(self.option(command, '--forward-port'), str(9099 + number))
             self.assertEqual(self.option(command, '--binary-forward-port'), str(8999 + number))
-            self.assertEqual(self.option(command, '--rtsp-url'), f'rtsp://192.0.2.56:{8553 + number}/aisheng_d65')
+            self.assertEqual(self.option(command, '--rtsp-url'), f'rtsp://192.0.2.56:8554/aisheng_d65_{number}')
         rows = self.runtime.joinpath('interfaces.tsv').read_text().splitlines()
         self.assertEqual(
             rows[0].split('\t'),
@@ -822,8 +828,8 @@ class UnifiedLauncherTests(unittest.TestCase):
              'json_forward_udp', 'rtsp_url'],
         )
         self.assertEqual(len(rows), 3)
-        self.assertIn('rtsp://192.0.2.56:8554/aisheng_d65', rows[1])
-        self.assertIn('rtsp://192.0.2.56:8555/aisheng_d65', rows[2])
+        self.assertIn('rtsp://192.0.2.56:8554/aisheng_d65_1', rows[1])
+        self.assertIn('rtsp://192.0.2.56:8554/aisheng_d65_2', rows[2])
         bridge_calls = [row['argv'] for row in self.calls('px4-aisheng_udp_bridge')
                         if 'start' in row['argv']]
         self.assertEqual(
@@ -831,7 +837,8 @@ class UnifiedLauncherTests(unittest.TestCase):
             [('0', '9000'), ('1', '9001')],
         )
         checked_ports = {row['argv'][1] for row in self.calls('port_bind')}
-        self.assertTrue({8001, 8002, 9000, 9001, 7001, 7002, 8554, 8555} <= checked_ports)
+        self.assertTrue({8001, 8002, 9000, 9001, 7001, 7002, 8554} <= checked_ports)
+        self.assertNotIn(8555, checked_ports)
         self.assertEqual(len(self.calls('port_bind')), len(self.calls('port_close')))
 
     def test_missing_zhongke_bridge_triggers_sitl_build(self):
@@ -867,10 +874,11 @@ class UnifiedLauncherTests(unittest.TestCase):
         self.assertFalse(self.calls('setsid'))
 
     def test_tcp_time_wait_allows_two_aircraft_and_closes_every_probe(self):
-        cases = ((MODELS[1], (8001, 8002, 8554, 8555)),
-                 (MODELS[2], (8566, 8567)),
-                 (MODELS[3], (8001, 8002, 8554, 8555)),
-                 (MODELS[4], (8001, 8002, 8554, 8555)))
+        cases = ((MODELS[0], (8554,)),
+                 (MODELS[1], (8001, 8002, 8554)),
+                 (MODELS[2], (8554,)),
+                 (MODELS[3], (8001, 8002, 8554)),
+                 (MODELS[4], (8001, 8002, 8554)))
         for model, ports in cases:
             with self.subTest(model=model):
                 (self.root/'started').unlink(missing_ok=True)
@@ -886,11 +894,12 @@ class UnifiedLauncherTests(unittest.TestCase):
                 self.assertFalse(any(row['argv'][0] == 2 for row in self.calls('port_option')))
 
     def test_occupied_port_rejects_before_start_and_closes_every_probe(self):
-        cases = ((MODELS[2], '8881', 'UDP'), (MODELS[2], '9001', 'UDP'),
+        cases = ((MODELS[0], '8554', 'TCP'),
+                 (MODELS[2], '8881', 'UDP'), (MODELS[2], '9001', 'UDP'),
                  (MODELS[1], '8001', 'TCP'), (MODELS[1], '8002', 'TCP'),
-                 (MODELS[1], '8555', 'TCP'), (MODELS[2], '8567', 'TCP'),
-                 (MODELS[3], '8555', 'TCP'), (MODELS[3], '8002', 'TCP'),
-                 (MODELS[4], '8001', 'TCP'), (MODELS[4], '8555', 'TCP'))
+                 (MODELS[1], '8554', 'TCP'), (MODELS[2], '8554', 'TCP'),
+                 (MODELS[3], '8554', 'TCP'), (MODELS[3], '8002', 'TCP'),
+                 (MODELS[4], '8001', 'TCP'), (MODELS[4], '8554', 'TCP'))
         for model, port, protocol in cases:
             with self.subTest(model=model, port=port, protocol=protocol):
                 (self.root/'calls.jsonl').unlink(missing_ok=True)
@@ -920,6 +929,7 @@ class UnifiedLauncherTests(unittest.TestCase):
         result = self.run_script('stop.sh',env=env)
         self.assertEqual(result.returncode,0,result.stdout+result.stderr)
         patterns = '\n'.join(' '.join(row['argv']) for row in self.calls('pgrep'))
+        self.assertIn('two_axis_pod/controller/service/rtsp_relay[.]py', patterns.replace('[t]', 't'))
         self.assertIn('zhongke',patterns.replace('[z]','z'))
         self.assertIn('rtsp',patterns)
         signals = [row['argv'][0] for row in self.calls('kill')]
@@ -950,7 +960,7 @@ class PreparedWorldTests(unittest.TestCase):
                            '--model',f'rocket_zhongke_d80_{number}','--aircraft-id',str(number),
                            '--world',WORLD,'--topic-prefix',f'/uav_{number}/pod',
                            '--udp-bind','0.0.0.0','--udp-port',str(8879+number),
-                           '--rtsp-bind','0.0.0.0','--rtsp-port',str(8565+number),
+                           '--rtsp-bind','0.0.0.0','--rtsp-port','8554',
                            '--rtsp-mount',f'/zhongke_d80_{number}']
                 for target in targets:
                     command += ['--target-name',target]

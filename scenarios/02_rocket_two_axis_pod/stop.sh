@@ -56,6 +56,7 @@ while IFS= read -r pid; do add_pid "$pid"; done < <(
 		pgrep -f '[/]build/px4_sitl[^/]*/bin/px4' || true
 		pgrep -f '(^|[ /])gz sim([ ]|$)' || true
 		pgrep -f '[g]imbal_bridge[.]py' || true
+		pgrep -f '[t]wo_axis_pod/controller/service/rtsp_relay[.]py' || true
 		pgrep -f '[z]hongke-d80/controller/service/rtsp_relay[.]py' || true
 		pgrep -f '[a]isheng-d75/gateway/(main|video_worker|rtsp_server)[.]py' || true
 		pgrep -f '[a]isheng-d65/gateway/(main|video_worker|rtsp_server)[.]py' || true

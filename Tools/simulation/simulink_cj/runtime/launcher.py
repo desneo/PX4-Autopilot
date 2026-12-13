@@ -113,9 +113,9 @@ def port_plan(config,args):
         ports.extend([('udp',base['px4']+i),('udp',base['cj']+i),('udp',9000+i),
                       ('udp',14580+i),('udp',18570+i),('udp',14280+i),('udp',13030+i)])
         ports.append(('tcp' if args.aircraft_model in TCP_CONTROL_MODELS else 'udp',MODELS[args.aircraft_model][4]+i))
-        if args.aircraft_model=='rocket_two_axis_pod':
-            if i==0: ports.append(('tcp',8555))
-        else: ports.extend([('udp',7001+i),('tcp',(8566 if args.aircraft_model=='rocket_zhongke_d80' else 8554)+i)])
+        if i==0: ports.append(('tcp',8554))
+        if args.aircraft_model in TCP_CONTROL_MODELS:
+            ports.append(('udp',7001+i))
     if any(not 1<=port<=65535 for _,port in ports) or len(set(ports))!=len(ports):
         raise ValueError('CJ端口范围无效或与既有接口冲突')
     return ports
@@ -285,7 +285,7 @@ def prepare_run(args,config,paths,registry):
             command.extend(['--config',assets/'models/gimbals/zhongke-d80/parameters.ini','--model',f'{args.aircraft_model}_{ident}',
               '--aircraft-id',str(ident),'--world',WORLD,
               '--udp-bind','0.0.0.0','--udp-port',str(8880+index),'--rtsp-bind','0.0.0.0',
-              '--rtsp-port',str(8566+index),'--rtsp-mount',f'/zhongke_d80_{ident}'])
+              '--rtsp-port','8554','--rtsp-mount',f'/zhongke_d80_{ident}'])
             for name in target_names: command.extend(['--target-name',name])
         registry.run(f'generate_{ident}',command);generated.append(directory)
         endpoint=LOCAL/'sockets'/f'{registry.token[:10]}_{ident}.sock'
@@ -326,28 +326,28 @@ def write_interfaces(args,run,assets):
             ident=i+1;host=args.advertise_host
             control=MODELS[args.aircraft_model][4]+i
             if args.aircraft_model=='rocket_two_axis_pod':
-                url=f'rtsp://{host}:8555/two_axis_pod_{ident}'
+                url=f'rtsp://{host}:8554/two_axis_pod_{ident}'
                 gcs=['bash',str(assets/'models/gimbals/two_axis_pod/ground_station/run.sh'),'--no-manage-bridge',
                      '--udp-host',host,'--udp-port',str(control),'--aircraft-id',str(ident),
-                     '--rtsp-port','8555','--mount','/two_axis_pod','--decoder','nvdec']
+                     '--rtsp-port','8554','--mount','/two_axis_pod','--decoder','nvdec']
             elif args.aircraft_model=='rocket_zhongke_d80':
-                url=f'rtsp://{host}:{8566+i}/zhongke_d80_{ident}'
+                url=f'rtsp://{host}:8554/zhongke_d80_{ident}'
                 gcs=[business_python(args,assets),str(assets/'models/gimbals/zhongke-d80/ground_station/ground_station.py'),
                      '--config',str(assets/'models/gimbals/zhongke-d80/parameters.ini'),'--udp-host',host,'--udp-port',str(control),
                      '--forward-host',host,'--forward-port',str(9100+i),'--binary-forward-host',host,
                      '--binary-forward-port',str(9000+i),'--rtsp-url',url]
             elif args.aircraft_model=='rocket_aisheng_d75':
-                url=f'rtsp://{host}:{8554+i}/aisheng_d75'
+                url=f'rtsp://{host}:8554/aisheng_d75_{ident}'
                 gcs=[business_python(args,assets),str(assets/'models/gimbals/aisheng-d75/ground_station/main.py'),
                      '--host',host,'--control-port',str(control),'--forward-host',host,'--forward-port',str(9100+i),
                      '--binary-forward-host',host,'--binary-forward-port',str(9000+i),'--rtsp-url',url]
             elif args.aircraft_model=='rocket_aisheng_d65':
-                url=f'rtsp://{host}:{8554+i}/aisheng_d65'
+                url=f'rtsp://{host}:8554/aisheng_d65_{ident}'
                 gcs=[business_python(args,assets),str(assets/'models/gimbals/aisheng-d65/ground_station/main.py'),
                      '--host',host,'--control-port',str(control),'--forward-host',host,'--forward-port',str(9100+i),
                      '--binary-forward-host',host,'--binary-forward-port',str(9000+i),'--rtsp-url',url]
             else:
-                url=f'rtsp://{host}:{8554+i}/jielian_a2416a'
+                url=f'rtsp://{host}:8554/jielian_a2416a_{ident}'
                 ini=configparser.ConfigParser(interpolation=None)
                 ini['network']={'host':host,'port':str(control)}
                 ini['forward']={'ip':host,'port':str(9100+i)}
@@ -404,32 +404,49 @@ def start_services(args,config,paths,registry,metadata,endpoints,airframe,gimbal
                 '艾晟原始遥测接收已就绪 UDP 0.0.0.0:')+str(9000+i)
         registry.wait_log(f'px4_{ident}',marker,startup)
         registry.run(f'payload_status_{ident}',[paths['px4_bin'].parent/('px4-'+udp_bridge),'--instance',str(i),'status'],env=env)
+        if i==0 and args.aircraft_model in TCP_CONTROL_MODELS:
+            stream_prefix={'rocket_aisheng_d75':'/aisheng_d75','rocket_aisheng_d65':'/aisheng_d65',
+                           'rocket_jielian_a2416a':'/jielian_a2416a'}[args.aircraft_model]
+            stream_args=[]
+            for s_idx in range(args.count):
+                stream_args.extend(['--stream',f'{stream_prefix}_{s_idx+1}:{7001+s_idx}'])
+            rtsp_env=dict(bridge_env)
+            if args.aircraft_model=='rocket_aisheng_d75':
+                rtsp_script=assets/'models/gimbals/aisheng-d75/gateway/rtsp_server.py'
+                rtsp_marker='RTSP 服务已启动'
+            elif args.aircraft_model=='rocket_aisheng_d65':
+                rtsp_script=assets/'models/gimbals/aisheng-d65/gateway/rtsp_server.py'
+                rtsp_marker='RTSP 服务已启动'
+            else:
+                rtsp_env['PYTHONPATH']=str(controller)
+                rtsp_script=controller/'video/rtsp_server.py'
+                rtsp_marker='A2416A RTSP服务：'
+            registry.spawn('rtsp',[python,'-u',rtsp_script,'--rtsp-port','8554',*stream_args],rtsp_env)
+            registry.wait_log('rtsp',rtsp_marker,startup)
         if args.aircraft_model=='rocket_two_axis_pod':
             bridge_env['GIMBAL_RUNDIR']=str(run/f'gimbal_{ident}')
             command=[python,'-u',controller/'service/gimbal_bridge.py','--world',WORLD,'--gimbal-model',f'{args.aircraft_model}_{ident}',
                      '--topic-prefix',prefix,'--image-topic',prefix+'/image','--udp-port',str(control_base+i),
-                     '--rtsp-port','8555','--mount','/two_axis_pod','--aircraft-id',str(ident),'--encoder','nvenc']
+                     '--rtsp-port','8554','--mount','/two_axis_pod','--aircraft-id',str(ident),'--encoder','nvenc']
         elif args.aircraft_model=='rocket_zhongke_d80':
             command=[python,'-u',controller/'service/gimbal_bridge.py','--config',assets/'models/gimbals/zhongke-d80/parameters.ini',
                      '--model',f'{args.aircraft_model}_{ident}','--aircraft-id',str(ident),'--world',WORLD,
                      '--topic-prefix',prefix,'--image-topic',prefix+'/image',
                      '--udp-bind','0.0.0.0','--udp-port',str(control_base+i),'--rtsp-bind','0.0.0.0',
-                     '--rtsp-port',str(8566+i),'--rtsp-mount',f'/zhongke_d80_{ident}']
+                     '--rtsp-port','8554','--rtsp-mount',f'/zhongke_d80_{ident}']
             for name in target_names: command.extend(['--target-name',name])
         elif args.aircraft_model=='rocket_aisheng_d75':
             command=[python,'-u',assets/'models/gimbals/aisheng-d75/gateway/main.py','--control-host','0.0.0.0',
                      '--control-port',str(control_base+i),'--topic-prefix',prefix,'--image-topic',prefix+'/image',
-                     '--tele-image-topic',prefix+'/image_tele','--video','--video-port',str(7001+i),
-                     '--rtsp-port',str(8554+i),'--rtsp-mount','/aisheng_d75','--verbose']
+                     '--tele-image-topic',prefix+'/image_tele','--video','--external-rtsp','--video-port',str(7001+i),
+                     '--rtsp-port','8554','--rtsp-mount',f'/aisheng_d75_{ident}','--verbose']
         elif args.aircraft_model=='rocket_aisheng_d65':
             command=[python,'-u',assets/'models/gimbals/aisheng-d65/gateway/main.py','--control-host','0.0.0.0',
                      '--control-port',str(control_base+i),'--topic-prefix',prefix,'--image-topic',prefix+'/image',
-                     '--tele-image-topic',prefix+'/image_tele','--video','--video-port',str(7001+i),
-                     '--rtsp-port',str(8554+i),'--rtsp-mount','/aisheng_d65','--verbose']
+                     '--tele-image-topic',prefix+'/image_tele','--video','--external-rtsp','--video-port',str(7001+i),
+                     '--rtsp-port','8554','--rtsp-mount',f'/aisheng_d65_{ident}','--verbose']
         else:
             bridge_env['PYTHONPATH']=str(controller)
-            registry.spawn(f'rtsp_{ident}',[python,'-u',controller/'video/rtsp_server.py','--rtp-port',str(7001+i),
-                                           '--rtsp-port',str(8554+i),'--mount','/jielian_a2416a'],bridge_env)
             command=[python,'-u',controller/'gateway/main.py','--host','0.0.0.0','--port',str(control_base+i),
                      '--topic-prefix',prefix,'--image-topic',prefix+'/image','--rtp-host','127.0.0.1',
                      '--rtp-port',str(7001+i),'--verbose']
@@ -437,14 +454,11 @@ def start_services(args,config,paths,registry,metadata,endpoints,airframe,gimbal
         if args.aircraft_model in ('rocket_aisheng_d75','rocket_aisheng_d65'):
             # 原网关允许切换镜头时重建video_worker；有界宽限期间不误判正常切换。
             registry.watch_child_module(payload,'gateway.video_worker')
-            registry.watch_child_module(payload,'gateway.rtsp_server')
         markers={'rocket_two_axis_pod':('遥测/指令服务','RTSP 服务已启动'),
                  'rocket_zhongke_d80':('中科网关启动','中科RTSP已启动'),
-                 'rocket_aisheng_d75':('网关启动','RTSP 服务已启动'),
-                 'rocket_aisheng_d65':('网关启动','RTSP 服务已启动'),
+                 'rocket_aisheng_d75':('网关启动','RTSP 视频：'),
+                 'rocket_aisheng_d65':('网关启动','RTSP 视频：'),
                  'rocket_jielian_a2416a':('A2416A网关：','A2416A H.264视频：')}
-        if args.aircraft_model=='rocket_jielian_a2416a':
-            registry.wait_log(f'rtsp_{ident}','A2416A RTSP服务：',startup)
         for marker in markers[args.aircraft_model]: registry.wait_log(f'payload_{ident}',marker,startup)
     registry.spawn('target_manager',[sys.executable,'-u',SCENE/'target_manager.py','--world',WORLD,'--runtime-dir',run,
                     '--assets-root',assets,'--qgc-address',args.target_qgc_address,'--mavlink-system-id',str(args.target_sysid)],env)
