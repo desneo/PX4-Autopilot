@@ -593,6 +593,7 @@ void TargetControl::OnStatus(const gz::msgs::StringMsg &_message)
         state == QStringLiteral("running") ||
         state == QStringLiteral("partial") ||
         state == QStringLiteral("collided") ||
+        state == QStringLiteral("crashing") ||
         state == QStringLiteral("stopping") ||
         (state == QStringLiteral("error") && !models.isEmpty());
     const QString previousFollowingEntity = this->followingEntity;

@@ -108,6 +108,14 @@ struct Status
   double yaw{0.0};
 };
 
+struct CrashedEvent
+{
+  std::string model;
+  double x{0.0};
+  double y{0.0};
+  double z{0.0};
+};
+
 class StatusObservation
 {
 public:
@@ -115,8 +123,22 @@ public:
   {
     std::istringstream stream(message.data());
     std::string tag;
+    if (!(stream >> tag))
+      return;
+    if (tag == "CRASHED")
+    {
+      CrashedEvent event;
+      std::string extra;
+      stream >> event.model >> event.x >> event.y >> event.z;
+      if (!stream || stream >> extra)
+        return;
+      std::lock_guard<std::mutex> guard(this->mutex);
+      this->crashedEvents[event.model] = event;
+      ++this->crashedCounts[event.model];
+      return;
+    }
     Status value;
-    stream >> tag >> value.model >> value.x >> value.y >> value.z
+    stream >> value.model >> value.x >> value.y >> value.z
            >> value.speed >> value.done >> value.yaw;
     std::string extra;
     if (!stream || tag != "POSE" || stream >> extra)
@@ -125,6 +147,37 @@ public:
     this->latest = value;
     this->members[value.model] = value;
     ++this->counts[value.model];
+  }
+
+  bool WaitForCrashed(const std::string &model,
+                      std::size_t afterCount = 0,
+                      CrashedEvent *out = nullptr)
+  {
+    const auto deadline = std::chrono::steady_clock::now() +
+        std::chrono::seconds(5);
+    while (std::chrono::steady_clock::now() < deadline)
+    {
+      {
+        std::lock_guard<std::mutex> guard(this->mutex);
+        const auto count = this->crashedCounts.find(model);
+        const auto item = this->crashedEvents.find(model);
+        if (count != this->crashedCounts.end() && count->second > afterCount &&
+            item != this->crashedEvents.end())
+        {
+          if (out)
+            *out = item->second;
+          return true;
+        }
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    return false;
+  }
+
+  std::size_t CrashedCount(const std::string &model)
+  {
+    std::lock_guard<std::mutex> guard(this->mutex);
+    return this->crashedCounts[model];
   }
 
   bool WaitFor(const std::function<bool(const Status &)> &predicate)
@@ -174,6 +227,8 @@ private:
   Status latest;
   std::unordered_map<std::string, Status> members;
   std::unordered_map<std::string, std::size_t> counts;
+  std::unordered_map<std::string, CrashedEvent> crashedEvents;
+  std::unordered_map<std::string, std::size_t> crashedCounts;
 };
 
 void Run()
@@ -555,6 +610,35 @@ void Run()
   Require(status.Count("target") == stoppedStationaryLeaderCount,
       "停止全部悬停靶机后仍在发布 POSE");
   sameStationaryPoses();
+
+  // CRASH 命令使指定成员沿6DoF弹道翻滚下坠至 ground_z 并上报 CRASHED，
+  // 同编队未受损成员继续按原航迹飞行不受影响。
+  send("START_GROUP line 2 0 0 25 2000 0 20 0 0 0 30 0 target target_2");
+  step(10);
+  const auto preCrashLeader = observation->pose;
+  const auto preCrashMember = observation->secondPose;
+  const auto prevCrashedCount = status.CrashedCount("target_2");
+  send("CRASH target_2 5.0");
+  step(5);
+  const auto midCrashMember = observation->secondPose;
+  Require(midCrashMember.X() > preCrashMember.X(),
+      "CRASH 后靶机未保留原有水平惯性");
+  Require(midCrashMember.Z() < preCrashMember.Z() - 0.5,
+      "CRASH 后靶机高度未开始下降");
+  Require(std::abs(midCrashMember.Rot().Roll()) > 0.2 ||
+          std::abs(midCrashMember.Rot().Pitch()) > 0.05,
+      "CRASH 后靶机姿态未出现失控翻滚或俯冲");
+  step(40);
+  CrashedEvent crashedEvent;
+  Require(status.WaitForCrashed("target_2", prevCrashedCount, &crashedEvent),
+      "CRASH 触地后未上报 CRASHED 事件");
+  Near(crashedEvent.z, 5.0, "CRASHED 事件触地高度错误");
+  Near(observation->secondPose.Z(), 5.0, "触地后模型未停在 ground_z");
+  Require(observation->pose.X() > preCrashLeader.X() + 60.0,
+      "编队成员 CRASH 影响了未受损基准机的正常航迹");
+  Near(observation->pose.Z(), 25.0, "编队成员 CRASH 改变了未受损基准机高度");
+  send("STOP_ALL");
+  step(2);
 }
 }  // namespace
 

@@ -46,10 +46,11 @@ class TargetTrajectory final : public gz::sim::System,
 
   struct Command
   {
-    enum class Action {Start, StopAll, StopMember, FreezeMember};
+    enum class Action {Start, StopAll, StopMember, FreezeMember, CrashMember};
     Action action{Action::StopAll};
     GroupConfig group;
     std::string model;
+    double groundZ{0.0};
     std::string signature;
   };
 
@@ -62,10 +63,29 @@ class TargetTrajectory final : public gz::sim::System,
     double x{0.0};
     double y{0.0};
     double z{0.0};
+    double roll{0.0};
+    double pitch{0.0};
     double yaw{0.0};
+    double vx{0.0};
+    double vy{0.0};
+    double vz{0.0};
+    double groundZ{0.0};
+    double rollRate{0.0};
+    double yawRate{0.0};
+    double crashElapsed{0.0};
+    bool hasPose{false};
     bool active{true};
     bool frozen{false};
+    bool crashing{false};
+    bool crashed{false};
   };
+
+  static constexpr double kGravity = 9.81;
+  static constexpr double kCrashDrag = 0.015;
+  static constexpr double kCrashHorizontalRetention = 0.75;
+  static constexpr double kCrashInitialVz = -2.0;
+  static constexpr double kCrashRollRate = 3.6;
+  static constexpr double kCrashYawRate = 1.1;
 
 public:
   void Configure(const gz::sim::Entity &,
@@ -115,18 +135,50 @@ public:
       if (member.entity == gz::sim::kNullEntity)
         continue;
 
-      if (!member.frozen)
+      bool justCrashed = false;
+      if (member.crashing && !member.crashed)
+      {
+        justCrashed = this->AdvanceCrash(member, dt);
+      }
+      else if (!member.frozen && !member.crashed)
       {
         const double normalX = -std::sin(this->referenceYaw);
         const double normalY = std::cos(this->referenceYaw);
-        member.x = this->referenceX + member.lateralOffset * normalX;
-        member.y = this->referenceY + member.lateralOffset * normalY;
-        member.z = this->current.z + member.altitudeOffset;
-        member.yaw = this->referenceYaw;
+        const double nextX = this->referenceX + member.lateralOffset * normalX;
+        const double nextY = this->referenceY + member.lateralOffset * normalY;
+        const double nextZ = this->current.z + member.altitudeOffset;
+        const double nextYaw = this->referenceYaw;
+        if (member.hasPose && dt > 0.0)
+        {
+          member.vx = (nextX - member.x) / dt;
+          member.vy = (nextY - member.y) / dt;
+          member.vz = (nextZ - member.z) / dt;
+        }
+        else
+        {
+          const double initSpeed = (this->done ||
+              this->current.trajectory == Trajectory::Stationary) ?
+              0.0 : this->current.speed;
+          member.vx = initSpeed * std::cos(nextYaw);
+          member.vy = initSpeed * std::sin(nextYaw);
+          member.vz = 0.0;
+        }
+        member.x = nextX;
+        member.y = nextY;
+        member.z = nextZ;
+        member.roll = 0.0;
+        member.pitch = 0.0;
+        member.yaw = nextYaw;
+        member.hasPose = true;
       }
       const gz::math::Pose3d pose(
-          member.x, member.y, member.z, 0.0, 0.0, member.yaw);
+          member.x, member.y, member.z, member.roll, member.pitch, member.yaw);
       gz::sim::Model(member.entity).SetWorldPoseCmd(_ecm, pose);
+      if (justCrashed)
+      {
+        this->PublishPose(member);
+        this->PublishCrashed(member);
+      }
     }
     if (!hasActiveMember)
       this->active = false;
@@ -137,15 +189,7 @@ public:
       {
         if (!member.active || member.entity == gz::sim::kNullEntity)
           continue;
-        gz::msgs::StringMsg status;
-        std::ostringstream stream;
-        const bool memberDone = this->done || member.frozen;
-        stream << std::setprecision(12) << "POSE " << member.model << ' '
-               << member.x << ' ' << member.y << ' ' << member.z << ' '
-               << (memberDone ? 0.0 : this->current.speed) << ' '
-               << (memberDone ? 1 : 0) << ' ' << member.yaw;
-        status.set_data(stream.str());
-        this->statusPublisher.Publish(status);
+        this->PublishPose(member);
       }
       this->lastPublish = _info.simTime;
     }
@@ -270,6 +314,15 @@ private:
       if (!(stream >> command.model) || command.model.empty() || stream >> extra)
         return;
     }
+    else if (action == "CRASH")
+    {
+      command.action = Command::Action::CrashMember;
+      std::string extra;
+      if (!(stream >> command.model >> command.groundZ) ||
+          command.model.empty() || !std::isfinite(command.groundZ) ||
+          stream >> extra)
+        return;
+    }
     else if (action == "STOP")
     {
       std::string extra;
@@ -325,7 +378,8 @@ private:
       return;
     }
     if (_command.action == Command::Action::StopMember ||
-        _command.action == Command::Action::FreezeMember)
+        _command.action == Command::Action::FreezeMember ||
+        _command.action == Command::Action::CrashMember)
     {
       for (auto &member : this->members)
       {
@@ -336,9 +390,39 @@ private:
           member.active = false;
           member.entity = gz::sim::kNullEntity;
         }
-        else
+        else if (_command.action == Command::Action::FreezeMember)
         {
           member.frozen = true;
+          member.crashing = false;
+        }
+        else if (member.active && !member.crashing && !member.crashed)
+        {
+          if (!member.hasPose)
+          {
+            const double normalX = -std::sin(this->referenceYaw);
+            const double normalY = std::cos(this->referenceYaw);
+            member.x = this->referenceX + member.lateralOffset * normalX;
+            member.y = this->referenceY + member.lateralOffset * normalY;
+            member.z = this->current.z + member.altitudeOffset;
+            member.yaw = this->referenceYaw;
+            const double initSpeed = (this->done ||
+                this->current.trajectory == Trajectory::Stationary) ?
+                0.0 : this->current.speed;
+            member.vx = initSpeed * std::cos(member.yaw);
+            member.vy = initSpeed * std::sin(member.yaw);
+            member.vz = 0.0;
+            member.hasPose = true;
+          }
+          member.frozen = false;
+          member.crashing = true;
+          member.crashed = false;
+          member.groundZ = _command.groundZ;
+          member.crashElapsed = 0.0;
+          member.vx *= kCrashHorizontalRetention;
+          member.vy *= kCrashHorizontalRetention;
+          member.vz = kCrashInitialVz;
+          member.rollRate = kCrashRollRate;
+          member.yawRate = kCrashYawRate;
         }
         break;
       }
@@ -365,6 +449,85 @@ private:
     this->done = false;
     this->active = true;
     this->lastPublish = _info.simTime - std::chrono::seconds(1);
+  }
+
+  bool AdvanceCrash(Member &_member, double _dt)
+  {
+    if (_member.z <= _member.groundZ)
+    {
+      _member.z = _member.groundZ;
+      _member.vx = 0.0;
+      _member.vy = 0.0;
+      _member.vz = 0.0;
+      _member.crashing = false;
+      _member.crashed = true;
+      return true;
+    }
+    if (_dt <= 0.0)
+      return false;
+
+    const double speed = std::sqrt(
+        _member.vx * _member.vx +
+        _member.vy * _member.vy +
+        _member.vz * _member.vz);
+    const double ax = -kCrashDrag * speed * _member.vx;
+    const double ay = -kCrashDrag * speed * _member.vy;
+    const double az = -kGravity - kCrashDrag * speed * _member.vz;
+    _member.vx += ax * _dt;
+    _member.vy += ay * _dt;
+    _member.vz += az * _dt;
+    _member.x += _member.vx * _dt;
+    _member.y += _member.vy * _dt;
+    _member.z += _member.vz * _dt;
+    _member.crashElapsed += _dt;
+
+    const double horiz = std::hypot(_member.vx, _member.vy);
+    const double divePitch = std::atan2(-_member.vz, std::max(0.5, horiz));
+    const double blend = std::min(1.0, _dt * 4.0);
+    _member.pitch += (divePitch - _member.pitch) * blend;
+    _member.roll += _member.rollRate * _dt;
+    _member.yaw += _member.yawRate * _dt;
+
+    if (_member.z <= _member.groundZ)
+    {
+      _member.z = _member.groundZ;
+      _member.vx = 0.0;
+      _member.vy = 0.0;
+      _member.vz = 0.0;
+      _member.crashing = false;
+      _member.crashed = true;
+      return true;
+    }
+    return false;
+  }
+
+  void PublishPose(const Member &_member)
+  {
+    gz::msgs::StringMsg status;
+    std::ostringstream stream;
+    const bool memberDone =
+        _member.crashed || _member.frozen || (!_member.crashing && this->done);
+    const double reportedSpeed = _member.crashing ?
+        std::sqrt(_member.vx * _member.vx +
+                  _member.vy * _member.vy +
+                  _member.vz * _member.vz) :
+        (memberDone ? 0.0 : this->current.speed);
+    stream << std::setprecision(12) << "POSE " << _member.model << ' '
+           << _member.x << ' ' << _member.y << ' ' << _member.z << ' '
+           << reportedSpeed << ' ' << (memberDone ? 1 : 0) << ' '
+           << _member.yaw;
+    status.set_data(stream.str());
+    this->statusPublisher.Publish(status);
+  }
+
+  void PublishCrashed(const Member &_member)
+  {
+    gz::msgs::StringMsg status;
+    std::ostringstream stream;
+    stream << std::setprecision(12) << "CRASHED " << _member.model << ' '
+           << _member.x << ' ' << _member.y << ' ' << _member.z;
+    status.set_data(stream.str());
+    this->statusPublisher.Publish(status);
   }
 
   double InitialYaw() const

@@ -82,6 +82,7 @@ def main() -> int:
 
     if not node.subscribe(StringMsg, TOPIC, on_event):
         raise RuntimeError("无法订阅碰撞事件")
+    trajectory_pub = node.advertise("/scenario/02/target/trajectory/command", StringMsg)
 
     def move(x, y, z):
         result = subprocess.run(
@@ -154,6 +155,39 @@ def main() -> int:
                     elif not actual[0]["damage_candidate"]:
                         raise RuntimeError(f"{label}：接触没有触发致损候选")
                     print(f"PASS: {label}", flush=True)
+
+                # 下发 CRASH 后坠落中的靶机不再触发二次 px4_target 碰撞，
+                # STOP 清理后可恢复重新触发。
+                move(-200, 0, 10)
+                time.sleep(0.2)
+                with lock:
+                    events.clear()
+                crash_msg = StringMsg()
+                crash_msg.data = "CRASH xiaobianfu 0.0"
+                trajectory_pub.publish(crash_msg)
+                time.sleep(0.2)
+                move(0.58, 0, 10)
+                time.sleep(0.5)
+                with lock:
+                    crashing_events = list(events)
+                if crashing_events:
+                    raise RuntimeError(f"CRASH 状态靶机误触发二次碰撞：{crashing_events}")
+                print("PASS: CRASH 坠落靶机屏蔽二次碰撞", flush=True)
+
+                move(-200, 0, 10)
+                stop_msg = StringMsg()
+                stop_msg.data = "STOP xiaobianfu"
+                trajectory_pub.publish(stop_msg)
+                time.sleep(0.2)
+                with lock:
+                    events.clear()
+                move(0.58, 0, 10)
+                time.sleep(0.5)
+                with lock:
+                    restored_events = list(events)
+                if len(restored_events) != 1 or restored_events[0]["aircraft_ids"] != [1]:
+                    raise RuntimeError(f"STOP 后靶机未恢复碰撞检测：{restored_events}")
+                print("PASS: STOP 清理后恢复碰撞检测", flush=True)
             finally:
                 server.terminate()
                 try:

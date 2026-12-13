@@ -316,6 +316,45 @@ class RadarManagerTest(unittest.TestCase):
         self.assertNotIn("xiaobianfu", manager.observations)
         self.assertNotIn("xiaobianfu_2", manager.observations)
 
+    def test_crashing_keeps_observation_and_destroyed_coasts_then_drops_track(self):
+        from types import SimpleNamespace
+        manager = self.make_manager()
+        manager.on_target_status(SimpleNamespace(data=json.dumps({
+            "state": "running",
+            "target_models": ["xiaobianfu", "xiaobianfu_2"],
+            "targets": [
+                {"entity_name": "xiaobianfu", "state": "running"},
+                {"entity_name": "xiaobianfu_2", "state": "crashing"},
+            ],
+        })))
+        self.assertEqual(manager.active_targets, {"xiaobianfu", "xiaobianfu_2"})
+        manager.on_target_pose(SimpleNamespace(data="POSE xiaobianfu_2 1000 0 80 18 0"))
+        self.assertIn("xiaobianfu_2", manager.observations)
+        # 建立已确认航迹（需2次命中）
+        manager._build_scan(1.0)
+        manager._build_scan(2.0)
+        self.assertIn("xiaobianfu_2", manager.tracks)
+        self.assertGreaterEqual(manager.tracks["xiaobianfu_2"].hits, 2)
+
+        # 触地销毁后从 active_targets 与 observations 移除，航迹 coasting 3 次后消批
+        manager.on_target_status(SimpleNamespace(data=json.dumps({
+            "state": "running",
+            "target_models": ["xiaobianfu"],
+            "targets": [
+                {"entity_name": "xiaobianfu", "state": "running"},
+                {"entity_name": "xiaobianfu_2", "state": "destroyed"},
+            ],
+        })))
+        self.assertNotIn("xiaobianfu_2", manager.observations)
+        for scan_t in (3.0, 4.0, 5.0):
+            packet, _ = manager._build_scan(scan_t)
+            data = json.loads(packet.decode())
+            self.assertEqual(len(data["tracks"]), 1)
+            self.assertEqual(data["tracks"][0]["state"], "coasting")
+        packet, count = manager._build_scan(6.0)
+        self.assertEqual(count, 0)
+        self.assertNotIn("xiaobianfu_2", manager.tracks)
+
     def test_idle_target_ignores_late_dynamic_pose(self):
         from types import SimpleNamespace
         manager = self.make_manager()

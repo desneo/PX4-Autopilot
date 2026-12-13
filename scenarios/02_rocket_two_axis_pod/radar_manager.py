@@ -297,9 +297,9 @@ class RadarManager:
             if not isinstance(payload, dict):
                 return
             state = payload.get("state")
-            if state not in ("idle", "starting", "running", "stopping", "collided", "partial", "error"):
+            if state not in ("idle", "starting", "running", "stopping", "collided", "crashing", "partial", "error"):
                 return
-            active_states = {"starting", "running", "collided", "partial", "error"}
+            active_states = {"starting", "running", "collided", "crashing", "partial", "error"}
             active: set[str] = set()
             targets = payload.get("targets")
             if state in {"idle", "stopping"}:

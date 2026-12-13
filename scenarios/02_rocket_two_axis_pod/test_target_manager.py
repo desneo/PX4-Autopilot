@@ -232,15 +232,89 @@ class TargetManagerTest(unittest.TestCase):
         self.assertEqual(command[-3:], ["xiaomotuo", "xiaomotuo_2", "xiaomotuo_3"])
         self.assertEqual(float(command[11]), -1)
         session.on_collision("xiaomotuo_2", 17.5)
-        self.assertEqual(manager.trajectory, ["FREEZE xiaomotuo_2"])
-        self.assertEqual(session.sessions[1].state, "collided")
+        self.assertEqual(len(manager.trajectory), 1)
+        crash_parts = manager.trajectory[0].split()
+        self.assertEqual(crash_parts[:2], ["CRASH", "xiaomotuo_2"])
+        self.assertTrue(math.isfinite(float(crash_parts[2])))
+        self.assertEqual(session.sessions[1].state, "crashing")
         self.assertEqual(manager.status[-1][0], "running")
-        self.assertEqual(manager.status[-1][3]["targets"][1]["state"], "collided")
+        self.assertEqual(manager.status[-1][3]["targets"][1]["state"], "crashing")
         session.sessions[0]._status("running", "QGC 状态发送失败，将继续重试")
         self.assertEqual(
             manager.status[-1][3]["target_models"],
             ["xiaomotuo", "xiaomotuo_2", "xiaomotuo_3"],
         )
+
+    def test_trajectory_status_dispatches_crashed_event(self):
+        manager = MODULE.TargetManager.__new__(MODULE.TargetManager)
+        manager.lock = threading.RLock()
+        manager.session = mock.Mock()
+        manager.on_trajectory_status(SimpleNamespace(
+            data="CRASHED xiaomotuo_2 100.5 -20.0 3.25",
+        ))
+        manager.session.on_crashed.assert_called_once_with("xiaomotuo_2")
+
+    def test_terrain_ground_height_interpolates_dae_and_falls_back(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            assets = root / "assets"
+            assets.mkdir()
+            # 构造一个斜坡瓦片：z = 0.02 * lx + 10.0（lx ∈ [-50, 50], ly ∈ [-50, 50]）
+            (assets / "tile_00_00.dae").write_text(
+                """<?xml version="1.0" encoding="utf-8"?>
+<COLLADA version="1.4.1">
+  <library_geometries>
+    <geometry id="mesh0">
+      <mesh>
+        <source id="pos">
+          <float_array id="pos-arr" count="12">-50 -50 9 50 -50 11 50 50 11 -50 50 9</float_array>
+        </source>
+        <vertices id="verts"><input semantic="POSITION" source="#pos"/></vertices>
+        <triangles count="2">
+          <input semantic="VERTEX" source="#verts" offset="0"/>
+          <p>0 1 2 0 2 3</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+</COLLADA>""",
+                encoding="utf-8",
+            )
+            meta = root / "metadata.json"
+            meta.write_text(
+                json.dumps({
+                    "origin_elevation_source_m": 4.0,
+                    "center_wgs84": {"latitude_deg": 32.0, "longitude_deg": 119.0},
+                    "tiles": [
+                        {
+                            "name": "tile_00_00",
+                            "center_enu_m": [100.0, 200.0],
+                            "size_m": [100.0, 100.0],
+                            "mesh_uri": "assets/tile_00_00.dae",
+                            "terrain_z_min_m": 9.0,
+                            "terrain_z_max_m": 11.0,
+                        },
+                        {
+                            "name": "tile_missing",
+                            "center_enu_m": [300.0, 200.0],
+                            "size_m": [100.0, 100.0],
+                            "mesh_uri": "assets/missing.dae",
+                            "terrain_z_min_m": 7.5,
+                            "terrain_z_max_m": 12.0,
+                        },
+                    ],
+                }),
+                encoding="utf-8",
+            )
+            terrain = MODULE.TerrainMap(meta, assets)
+            self.assertAlmostEqual(terrain.ground_height(100.0, 200.0), 10.0, places=5)
+            self.assertAlmostEqual(terrain.ground_height(125.0, 210.0), 10.5, places=5)
+            # 再次查询命中缓存
+            self.assertIn("tile_00_00", terrain._tile_mesh_cache)
+            self.assertAlmostEqual(terrain.ground_height(75.0, 190.0), 9.5, places=5)
+            # 缺失 DAE 文件回退 terrain_z_min_m，越界回退 0.0
+            self.assertAlmostEqual(terrain.ground_height(300.0, 200.0), 7.5, places=5)
+            self.assertAlmostEqual(terrain.ground_height(9999.0, 9999.0), 0.0, places=5)
 
     def test_trajectory_status_accepts_dynamic_yaw(self):
         manager = MODULE.TargetManager.__new__(MODULE.TargetManager)
@@ -550,10 +624,56 @@ class TargetManagerTest(unittest.TestCase):
             session = MODULE.TargetSession(manager, config)
         session.on_collision(0.0)
         self.assertTrue(session.collided_event.is_set())
-        self.assertEqual(manager.trajectory, ["STOP"])
+        self.assertEqual(len(manager.trajectory), 1)
+        self.assertEqual(manager.trajectory[0].split()[:2], ["CRASH", "xiaomotuo"])
         self.assertEqual(manager.status[-1][0], "collided")
         session.on_collision(35.0)
-        self.assertEqual(manager.trajectory, ["STOP"])
+        self.assertEqual(len(manager.trajectory), 1)
+
+    def test_group_session_removes_crashed_member_immediately_and_exits_when_all_destroyed(self):
+        config = MODULE.validate_group_config(self.group_payload(count=2), FakeTerrain(), 200)
+
+        class Manager:
+            def __init__(self):
+                self.lock = threading.RLock()
+                self.qgc_address = ("127.0.0.1", 14550)
+                self.mavlink_system_id = 200
+                self.terrain = FakeTerrain()
+                self.trajectory = []
+                self.status = []
+
+            def publish_trajectory(self, value):
+                self.trajectory.append(value)
+
+            def publish_status(self, state, message, model=None, **details):
+                self.status.append((state, message, model, details))
+
+        manager = Manager()
+        with mock.patch.object(MODULE.socket, "socket"):
+            group = MODULE.TargetGroupSession(manager, config)
+        removed = []
+        for item in group.sessions:
+            item.model_created = True
+            item.remove_model = lambda name=item.config.model_name: removed.append(name)
+
+        # 第一架被撞并触地 -> 0 秒移除模型，第二架继续运行
+        group.on_collision("xiaomotuo_2", 25.0)
+        group.on_crashed("xiaomotuo_2")
+        self.assertFalse(group._cleanup_crashed_members())
+        self.assertEqual(removed, ["xiaomotuo_2"])
+        self.assertIn("STOP xiaomotuo_2", manager.trajectory)
+        self.assertEqual(group.sessions[1].state, "destroyed")
+        self.assertEqual(manager.status[-1][0], "running")
+        self.assertEqual(manager.status[-1][3]["target_models"], ["xiaomotuo"])
+        self.assertEqual(manager.status[-1][3]["targets"][1]["state"], "destroyed")
+
+        # 第二架也被撞并触地 -> 全部销毁，返回 True 触发会话退出回到 idle
+        group.on_collision("xiaomotuo", 20.0)
+        self.assertEqual(manager.status[-1][0], "collided")
+        group.on_crashed("xiaomotuo")
+        self.assertTrue(group._cleanup_crashed_members())
+        self.assertTrue(group.all_destroyed)
+        self.assertEqual(removed, ["xiaomotuo_2", "xiaomotuo"])
 
 
 class TargetLifecycleTest(unittest.TestCase):

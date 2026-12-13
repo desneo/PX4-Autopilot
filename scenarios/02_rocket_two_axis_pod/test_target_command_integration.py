@@ -303,23 +303,25 @@ def verify(harness: CommandHarness, receiver: socket.socket) -> None:
     harness.step(100)
     assert harness.truth()[1] < before[1] - 30, "非法 start 改变了当前会话"
 
-    harness.start(continuous(model="xiaobianfu", x=-3000, y=2000, heading=-45, speed=18))
+    harness.start(continuous(model="xiaobianfu", x=-3000, y=2000, altitude=130.0, heading=-45, speed=18))
     start = harness.truth()
     harness.step(100)
     assert_telemetry_heading(receiver, 315, 18, start, harness.truth())
+    pre_crash_pose = harness.poses["xiaobianfu"]
     cursor = harness.cursor()
     harness.publish({
         "collision_type": "px4_target", "entity_1": "rocket_two_axis_pod_1",
         "entity_2": "xiaobianfu", "relative_speed_m_s": 42,
     }, collision=True)
     harness.status("collided", cursor, pump=False)
-    harness.step(20)
-    frozen = harness.truth()
-    frozen_pose = harness.poses["xiaobianfu"]
-    harness.step(200)
-    assert harness.truth() == frozen, "碰撞后航迹未冻结"
-    assert math.dist(harness.poses["xiaobianfu"][:3], frozen_pose[:3]) < 1e-6, "碰撞后实际模型未冻结"
-    assert harness.model_names() == {"xiaobianfu"}, "碰撞后模型应留在场景中"
+    assert_no_telemetry(receiver)
+    harness.step(50)
+    falling_pose = harness.poses["xiaobianfu"]
+    assert falling_pose[2] < pre_crash_pose[2] - 1.0, "碰撞后靶机未进入下坠"
+    # 继续推进直至触地，触地后 0 秒自动移除模型并回到 idle。
+    harness.step(350)
+    harness.status("idle", cursor, pump=True)
+    assert harness.model_names() == set(), "触地坠毁后模型未立即移除"
     assert_no_telemetry(receiver)
 
     harness.start(continuous(x=5000, heading=180))
@@ -357,13 +359,30 @@ def verify(harness: CommandHarness, receiver: socket.socket) -> None:
         "entity_2": "xiaomotuo_3",
         "relative_speed_m_s": 42,
     }, collision=True)
-    harness.status("running", cursor, pump=False)
-    harness.step(2)
-    frozen = harness.poses["xiaomotuo_3"]
+    crashing_status = harness.status("running", cursor, pump=False)
+    assert crashing_status["targets"][2]["state"] == "crashing"
+    before_fall = harness.poses["xiaomotuo_3"]
     moving = harness.poses["xiaomotuo"]
     harness.step(100)
-    assert math.dist(harness.poses["xiaomotuo_3"][:3], frozen[:3]) < 1e-6
+    assert harness.poses["xiaomotuo_3"][2] < before_fall[2] - 2.0, "编队受损成员未开始坠落"
     assert math.dist(harness.poses["xiaomotuo"][:3], moving[:3]) > 10
+    # 推进至 xiaomotuo_3 触地，验证仅移除该成员，其余三架继续运行。
+    destroyed_cursor = harness.cursor()
+    harness.step(900)
+    def third_destroyed():
+        with harness.lock:
+            for item in harness.statuses[destroyed_cursor:]:
+                targets = item.get("targets", [])
+                if len(targets) == 4 and targets[2].get("state") == "destroyed":
+                    return item
+        return None
+    destroyed_status = harness.wait_for(third_destroyed, "编队成员触地销毁状态", pump=True)
+    assert set(destroyed_status["target_models"]) == {
+        "xiaomotuo", "xiaomotuo_2", "xiaomotuo_4",
+    }
+    assert harness.model_names() == {
+        "xiaomotuo", "xiaomotuo_2", "xiaomotuo_4",
+    }, "编队触地成员未立即从 Gazebo 移除"
     harness.stop()
     assert_no_telemetry(receiver)
 

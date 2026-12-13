@@ -24,6 +24,10 @@ TRAJECTORY_COMMAND_TOPIC = "/scenario/02/target/trajectory/command"
 TRAJECTORY_STATUS_TOPIC = "/scenario/02/target/trajectory/status"
 COLLISION_EVENT_TOPIC = "/scenario/02/collision/event"
 EARTH_RADIUS_M = 6_371_000.0
+CRASH_GRAVITY_M_S2 = 9.81
+CRASH_DRAG_COEFF = 0.015
+CRASH_HORIZONTAL_RETENTION = 0.75
+CRASH_INITIAL_VZ_M_S = -2.0
 MODEL_RULES = {
     "xiaomotuo": {"display": "小摩托", "speed": (25.0, 65.0)},
     "xiaobianfu": {"display": "小蝙蝠", "speed": (10.0, 30.0)},
@@ -167,6 +171,15 @@ class TerrainMap:
         self.center_latitude = float(self.metadata["center_wgs84"]["latitude_deg"])
         self.center_longitude = float(self.metadata["center_wgs84"]["longitude_deg"])
         self.tiles = self.metadata["tiles"]
+        self._tile_mesh_cache: dict[
+            str,
+            list[tuple[
+                tuple[float, float, float],
+                tuple[float, float, float],
+                tuple[float, float, float],
+                float, float, float, float,
+            ]] | None,
+        ] = {}
 
     def _tile(self, x: float, y: float) -> dict:
         for tile in self.tiles:
@@ -178,6 +191,119 @@ class TerrainMap:
             ):
                 return tile
         raise ValueError(f"坐标 ({x:.1f}, {y:.1f}) 超出地形范围")
+
+    def _tile_optional(self, x: float, y: float) -> dict | None:
+        try:
+            return self._tile(x, y)
+        except ValueError:
+            return None
+
+    def _resolve_tile_mesh(self, tile: dict) -> Path | None:
+        mesh_uri = tile.get("mesh_uri")
+        if not isinstance(mesh_uri, str) or not mesh_uri:
+            return None
+        candidates = (
+            self.assets_dir.parent / mesh_uri,
+            self.assets_dir / Path(mesh_uri).name,
+        )
+        for path in candidates:
+            if path.is_file():
+                return path
+        return None
+
+    def _load_tile_triangles(self, tile: dict):
+        name = str(tile.get("name", tile.get("mesh_uri", "")))
+        if name in self._tile_mesh_cache:
+            return self._tile_mesh_cache[name]
+        mesh_path = self._resolve_tile_mesh(tile)
+        if mesh_path is None:
+            self._tile_mesh_cache[name] = None
+            return None
+        try:
+            root = ET.parse(mesh_path).getroot()
+            for item in root.iter():
+                item.tag = item.tag.rsplit("}", 1)[-1]
+            mesh = root.find("library_geometries/geometry/mesh")
+            if mesh is None:
+                self._tile_mesh_cache[name] = None
+                return None
+            triangles_out = []
+            for primitive in mesh.findall("triangles"):
+                inputs = primitive.findall("input")
+                vertex = next(
+                    (item for item in inputs if item.get("semantic") == "VERTEX"),
+                    None,
+                )
+                if vertex is None:
+                    continue
+                vertices_id = vertex.get("source", "").lstrip("#")
+                vertices = mesh.find(f"vertices[@id='{vertices_id}']")
+                position = (
+                    vertices.find("input[@semantic='POSITION']")
+                    if vertices is not None else None
+                )
+                if position is None:
+                    continue
+                source_id = position.get("source", "").lstrip("#")
+                source = mesh.find(f"source[@id='{source_id}']")
+                array = source.find("float_array") if source is not None else None
+                if array is None or not array.text:
+                    continue
+                values = [float(v) for v in array.text.split()]
+                coords = [
+                    (values[i], values[i + 1], values[i + 2])
+                    for i in range(0, len(values) - 2, 3)
+                ]
+                input_stride = max(int(item.get("offset", "0")) for item in inputs) + 1
+                vertex_offset = int(vertex.get("offset", "0"))
+                raw_indices = [
+                    int(v) for v in (primitive.findtext("p") or "").split()
+                ]
+                indices = raw_indices[vertex_offset::input_stride]
+                for i in range(0, len(indices) - 2, 3):
+                    a = coords[indices[i]]
+                    b = coords[indices[i + 1]]
+                    c = coords[indices[i + 2]]
+                    triangles_out.append((
+                        a, b, c,
+                        min(a[0], b[0], c[0]),
+                        max(a[0], b[0], c[0]),
+                        min(a[1], b[1], c[1]),
+                        max(a[1], b[1], c[1]),
+                    ))
+            result = triangles_out or None
+        except (ET.ParseError, OSError, ValueError, IndexError):
+            result = None
+        self._tile_mesh_cache[name] = result
+        return result
+
+    def ground_height(self, x: float, y: float) -> float:
+        """返回指定 ENU 坐标处的精确地形表面高度（米），缺省优雅回退。"""
+        tile = self._tile_optional(x, y)
+        if tile is None:
+            return 0.0
+        triangles = self._load_tile_triangles(tile)
+        if triangles:
+            center_x, center_y = tile["center_enu_m"]
+            lx, ly = x - float(center_x), y - float(center_y)
+            best_height: float | None = None
+            for a, b, c, min_x, max_x, min_y, max_y in triangles:
+                if lx < min_x - 1e-6 or lx > max_x + 1e-6 or ly < min_y - 1e-6 or ly > max_y + 1e-6:
+                    continue
+                denom = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+                if abs(denom) < 1e-12:
+                    continue
+                u = ((b[1] - c[1]) * (lx - c[0]) + (c[0] - b[0]) * (ly - c[1])) / denom
+                v = ((c[1] - a[1]) * (lx - c[0]) + (a[0] - c[0]) * (ly - c[1])) / denom
+                if min(u, v, 1.0 - u - v) >= -1e-6:
+                    height = u * a[2] + v * b[2] + (1.0 - u - v) * c[2]
+                    if best_height is None or height > best_height:
+                        best_height = height
+            if best_height is not None:
+                return float(best_height)
+        if "terrain_z_min_m" in tile:
+            return float(tile["terrain_z_min_m"])
+        return 0.0
 
     def maximum_route_height(
         self, start: tuple[float, float], end: tuple[float, float]
@@ -191,6 +317,52 @@ class TerrainMap:
             y = start[1] + (end[1] - start[1]) * fraction
             maximum = max(maximum, float(self._tile(x, y)["terrain_z_max_m"]))
         return maximum
+
+
+def _terrain_ground_z(terrain: object, x: float, y: float) -> float:
+    getter = getattr(terrain, "ground_height", None)
+    if callable(getter):
+        try:
+            height = float(getter(x, y))
+            if math.isfinite(height):
+                return height
+        except (ValueError, TypeError, OSError):
+            pass
+    return 0.0
+
+
+def predict_crash_ground_z(
+    terrain: object,
+    x: float,
+    y: float,
+    z: float,
+    vx: float,
+    vy: float,
+) -> float:
+    """用与 TargetTrajectory 一致的弹道参数预估落点，查询落点地面高度。"""
+    cx, cy, cz = x, y, z
+    cvx = vx * CRASH_HORIZONTAL_RETENTION
+    cvy = vy * CRASH_HORIZONTAL_RETENTION
+    cvz = CRASH_INITIAL_VZ_M_S
+    dt = 0.1
+    ground = _terrain_ground_z(terrain, cx, cy)
+    if cz <= ground:
+        return ground
+    for _ in range(600):
+        speed = math.sqrt(cvx * cvx + cvy * cvy + cvz * cvz)
+        ax = -CRASH_DRAG_COEFF * speed * cvx
+        ay = -CRASH_DRAG_COEFF * speed * cvy
+        az = -CRASH_GRAVITY_M_S2 - CRASH_DRAG_COEFF * speed * cvz
+        cvx += ax * dt
+        cvy += ay * dt
+        cvz += az * dt
+        cx += cvx * dt
+        cy += cvy * dt
+        cz += cvz * dt
+        ground = _terrain_ground_z(terrain, cx, cy)
+        if cz <= ground:
+            return ground
+    return ground
 
 
 def validate_config(
@@ -618,6 +790,7 @@ class TargetSession:
         self.config = config
         self.stop_event = threading.Event()
         self.collided_event = threading.Event()
+        self.crashed_event = threading.Event()
         self.truth_event = threading.Event()
         self.truth_lock = threading.Lock()
         self.truth: tuple[float, float, float, float, bool] | None = None
@@ -628,6 +801,8 @@ class TargetSession:
         self.mavlink_failed = False
         self.model_created = False
         self.cleaned = False
+        self.destroyed = False
+        self.crash_deadline: float | None = None
         self.state = "starting"
         self.status_callback = None
 
@@ -720,17 +895,50 @@ class TargetSession:
                 self.dynamic_heading = (90.0 - math.degrees(yaw)) % 360.0
         self.truth_event.set()
 
+    def current_kinematics(self) -> tuple[float, float, float, float, float]:
+        with self.truth_lock:
+            truth = self.truth
+            heading = self.dynamic_heading
+        if truth is not None:
+            x, y, z, speed, done = truth
+            actual_speed = 0.0 if done else speed
+        else:
+            x, y = self.config.source_xy
+            origin = getattr(getattr(self.manager, "terrain", None), "origin_elevation", 0.0)
+            z = self.config.altitude - float(origin)
+            actual_speed = self.config.speed
+        actual_heading = self.config.heading if heading is None else heading
+        heading_rad = math.radians(actual_heading)
+        vx = math.sin(heading_rad) * actual_speed
+        vy = math.cos(heading_rad) * actual_speed
+        return x, y, z, vx, vy
+
+    def crash_ground_z(self) -> tuple[float, float]:
+        x, y, z, vx, vy = self.current_kinematics()
+        terrain = getattr(self.manager, "terrain", None)
+        ground_z = predict_crash_ground_z(terrain, x, y, z, vx, vy)
+        fall_height = max(0.0, z - ground_z)
+        timeout = max(15.0, math.sqrt(2.0 * fall_height / CRASH_GRAVITY_M_S2) * 4.0)
+        return ground_z, timeout
+
     def on_collision(self, relative_speed: float) -> None:
         if self.collided_event.is_set() or self.stop_event.is_set():
             return
         self.collided_event.set()
-        command = "STOP" if not self.config.entity_name else f"FREEZE {self.config.model_name}"
-        self.manager.publish_trajectory(command)
+        ground_z, timeout = self.crash_ground_z()
+        self.crash_deadline = time.monotonic() + timeout
+        self.manager.publish_trajectory(
+            f"CRASH {self.config.model_name} {ground_z:.6f}"
+        )
         self._status(
             "collided",
             f"靶机已与 PX4 飞机碰撞（相对速度 {relative_speed:.1f} m/s），"
-            "航迹和 QGC 状态已停止，请终止靶机清理模型",
+            "QGC 状态已停止，正在失控坠毁…",
         )
+
+    def on_crashed(self, model: str) -> None:
+        if model == self.config.model_name and self.collided_event.is_set():
+            self.crashed_event.set()
 
     def _send_mavlink(self) -> None:
         with self.truth_lock:
@@ -802,7 +1010,15 @@ class TargetSession:
         endpoint_reported = False
         while not self.stop_event.wait(0.05):
             with self.manager.lock:
-                if self.stop_event.is_set() or self.collided_event.is_set():
+                if self.stop_event.is_set():
+                    break
+                if self.collided_event.is_set():
+                    if self.crashed_event.is_set() or (
+                        self.crash_deadline is not None
+                        and time.monotonic() >= self.crash_deadline
+                    ):
+                        self.destroyed = True
+                        break
                     continue
                 self._send_mavlink()
             with self.truth_lock:
@@ -830,6 +1046,7 @@ class TargetGroupSession:
         self.config = config
         self.stop_event = threading.Event()
         self.state = "starting"
+        self.all_destroyed = False
         self.sessions: list[TargetSession] = []
         try:
             self.sessions = [TargetSession(manager, member) for member in config.members]
@@ -850,6 +1067,13 @@ class TargetGroupSession:
             for index, session in enumerate(self.sessions)
         ]
 
+    def _active_target_models(self) -> list[str]:
+        return [
+            session.config.model_name
+            for session in self.sessions
+            if session.state != "destroyed"
+        ]
+
     def _status(self, state: str, message: str, *, error: str | None = None) -> None:
         self.state = state
         if state == "error" and error is None:
@@ -859,7 +1083,7 @@ class TargetGroupSession:
             message,
             self.config.model,
             error=error,
-            target_models=[session.config.model_name for session in self.sessions],
+            target_models=self._active_target_models(),
             targets=self._target_status(),
         )
 
@@ -906,16 +1130,60 @@ class TargetGroupSession:
             if session.collided_event.is_set() or self.stop_event.is_set():
                 return
             session.collided_event.set()
-            session.state = "collided"
-            self.manager.publish_trajectory(f"FREEZE {model}")
+            session.state = "crashing"
+            ground_z, timeout = session.crash_ground_z()
+            session.crash_deadline = time.monotonic() + timeout
+            self.manager.publish_trajectory(f"CRASH {model} {ground_z:.6f}")
             active = [item for item in self.sessions if not item.collided_event.is_set()]
             state = "running" if active else "collided"
             self._status(
                 state,
                 f"{model} 已与 PX4 飞机碰撞（相对速度 {relative_speed:.1f} m/s），"
-                "该靶机航迹和 QGC 状态已停止",
+                "QGC 状态已停止，正在失控坠毁…",
             )
             return
+
+    def on_crashed(self, model: str) -> None:
+        for session in self.sessions:
+            if session.config.model_name == model and session.collided_event.is_set():
+                session.crashed_event.set()
+                return
+
+    def _cleanup_crashed_members(self) -> bool:
+        now = time.monotonic()
+        ready: list[TargetSession] = []
+        with self.manager.lock:
+            for session in self.sessions:
+                if not session.collided_event.is_set() or session.cleaned:
+                    continue
+                if session.crashed_event.is_set() or (
+                    session.crash_deadline is not None and now >= session.crash_deadline
+                ):
+                    ready.append(session)
+        if not ready:
+            return False
+
+        destroyed_names: list[str] = []
+        for session in ready:
+            self.manager.publish_trajectory(f"STOP {session.config.model_name}")
+            session.mavlink_proxy.close()
+            session.remove_model()
+            with self.manager.lock:
+                session.cleaned = True
+                session.state = "destroyed"
+            destroyed_names.append(session.config.model_name)
+
+        with self.manager.lock:
+            remaining = [item for item in self.sessions if item.state != "destroyed"]
+            if not remaining:
+                self.all_destroyed = True
+                return True
+            if self.stop_event.is_set():
+                return False
+            survivors = [item for item in remaining if not item.collided_event.is_set()]
+            next_state = "running" if survivors else "collided"
+            self._status(next_state, f"{'、'.join(destroyed_names)} 已触地坠毁并移除")
+            return False
 
     def run(self) -> None:
         if self.stop_event.is_set():
@@ -954,6 +1222,8 @@ class TargetGroupSession:
         )
         endpoint_reported = False
         while not self.stop_event.wait(0.05):
+            if self._cleanup_crashed_members():
+                return
             for session in self.sessions:
                 if not session.collided_event.is_set():
                     session._send_mavlink()
@@ -1061,7 +1331,7 @@ class TargetManager:
                     message,
                     model,
                     error=message,
-                    target_models=[item.config.model_name for item in session.sessions],
+                    target_models=session._active_target_models(),
                     targets=session._target_status(),
                 )
             else:
@@ -1069,6 +1339,19 @@ class TargetManager:
 
     def on_trajectory_status(self, message) -> None:
         fields = message.data.split()
+        if len(fields) == 5 and fields[0] == "CRASHED":
+            try:
+                model = fields[1]
+                coords = tuple(map(float, fields[2:5]))
+                if not all(math.isfinite(value) for value in coords):
+                    return
+            except (ValueError, TypeError):
+                return
+            with self.lock:
+                session = self.session
+                if session is not None and hasattr(session, "on_crashed"):
+                    session.on_crashed(model)
+            return
         if len(fields) not in (7, 8) or fields[0] != "POSE":
             return
         try:
@@ -1206,6 +1489,10 @@ class TargetManager:
                 if not self.shutdown_event.is_set():
                     if error is not None:
                         self.publish_status("error", f"靶机启动或航迹控制失败：{error}")
+                    elif getattr(session, "destroyed", False) or getattr(
+                        session, "all_destroyed", False
+                    ):
+                        self.publish_status("idle", "靶机已坠毁，模型、航迹和 QGC 状态已清理")
                     else:
                         self.publish_status("idle", "靶机已终止，航迹和 QGC 状态已停止")
                 return

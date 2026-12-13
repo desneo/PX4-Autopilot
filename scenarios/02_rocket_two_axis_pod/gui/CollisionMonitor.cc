@@ -9,6 +9,7 @@
 #include <iomanip>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <set>
 #include <sstream>
@@ -16,6 +17,7 @@
 #include <stdexcept>
 #include <tuple>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -69,10 +71,16 @@ public:
   {
     this->eventTopic = _sdf->Get<std::string>(
         "event_topic", "/scenario/02/collision/event").first;
+    this->trajectoryCommandTopic = _sdf->Get<std::string>(
+        "trajectory_command_topic", "/scenario/02/target/trajectory/command").first;
     this->aircraftPrefix = _sdf->Get<std::string>(
         "aircraft_prefix", "rocket_two_axis_pod_").first;
     this->airborneHeight = _sdf->Get<double>("airborne_height_m", 1.0).first;
     this->publisher = this->node.Advertise<gz::msgs::StringMsg>(this->eventTopic);
+    this->node.Subscribe(
+        this->trajectoryCommandTopic,
+        &CollisionMonitor::OnTrajectoryCommand,
+        this);
     if (_sdf->HasElement("mesh_collision"))
     {
       auto item = _sdf->FindElement("mesh_collision");
@@ -163,12 +171,18 @@ public:
 
     if (seenModels != this->modelCache.size())
     {
+      std::lock_guard<std::mutex> guard(this->crashingMutex);
       for (auto it = this->modelCache.begin(); it != this->modelCache.end();)
       {
         if (it->second.seenStep != currentStep)
+        {
+          this->crashingTargetNames.erase(it->second.name);
           it = this->modelCache.erase(it);
+        }
         else
+        {
           ++it;
+        }
       }
       this->collisionsDirty = true;
       this->containingModelCache.clear();
@@ -424,11 +438,17 @@ private:
       }
     }
 
+    std::unordered_set<std::string> crashingSnapshot;
+    {
+      std::lock_guard<std::mutex> guard(this->crashingMutex);
+      crashingSnapshot = this->crashingTargetNames;
+    }
+
     std::set<std::string> current;
     for (const gz::sim::Entity targetEntity : this->targetEntities)
     {
       const Snapshot &target = this->modelCache.at(targetEntity);
-      if (!target.targetHalf)
+      if (!target.targetHalf || crashingSnapshot.count(target.name) != 0)
         continue;
       for (const gz::sim::Entity aircraftEntity : this->aircraftEntities)
       {
@@ -486,14 +506,49 @@ private:
     this->publisher.Publish(message);
   }
 
+  void OnTrajectoryCommand(const gz::msgs::StringMsg &_message)
+  {
+    std::istringstream stream(_message.data());
+    std::string action;
+    if (!(stream >> action))
+      return;
+    std::lock_guard<std::mutex> guard(this->crashingMutex);
+    if (action == "CRASH")
+    {
+      std::string model;
+      double groundZ = 0.0;
+      std::string extra;
+      if ((stream >> model >> groundZ) && !model.empty() &&
+          std::isfinite(groundZ) && !(stream >> extra))
+        this->crashingTargetNames.insert(model);
+    }
+    else if (action == "STOP")
+    {
+      std::string model;
+      std::string extra;
+      if ((stream >> model) && !model.empty() && !(stream >> extra))
+        this->crashingTargetNames.erase(model);
+      else if (model.empty())
+        this->crashingTargetNames.clear();
+    }
+    else if (action == "STOP_ALL" || action == "START" ||
+             action == "START_CONTINUOUS" || action == "START_GROUP")
+    {
+      this->crashingTargetNames.clear();
+    }
+  }
+
   gz::transport::Node node;
   gz::transport::Node::Publisher publisher;
   std::string eventTopic;
+  std::string trajectoryCommandTopic;
   std::string aircraftPrefix;
   double airborneHeight{1.0};
   std::uint64_t stepCounter{0};
   std::size_t lastEntityCount{0};
   bool collisionsDirty{true};
+  std::mutex crashingMutex;
+  std::unordered_set<std::string> crashingTargetNames;
   std::unordered_map<gz::sim::Entity, Snapshot> modelCache;
   std::unordered_map<gz::sim::Entity, gz::sim::Entity> containingModelCache;
   std::vector<gz::sim::Entity> aircraftEntities;
