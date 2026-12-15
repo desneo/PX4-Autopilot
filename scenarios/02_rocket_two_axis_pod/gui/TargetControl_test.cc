@@ -308,7 +308,7 @@ void TargetControlTest::PublishesStartAndReceivesStatus()
   plugin.busy = false;
   command.clear();
   plugin.StartTargetGroup(
-      "xiaomotuo", 4, "circle", 35, 120, 2000, "east_west",
+      "xiaomotuo", 4, "circle", 35, 120, 2000, 135.0, "right", 400.0,
       300, true, 100, 500, true, 30, 10);
   QTRY_VERIFY_WITH_TIMEOUT(!command.isEmpty(), 2000);
   const auto groupObject = QJsonDocument::fromJson(command.toUtf8()).object();
@@ -316,23 +316,32 @@ void TargetControlTest::PublishesStartAndReceivesStatus()
   QCOMPARE(groupObject.value("model").toString(), QString("xiaomotuo"));
   QCOMPARE(groupObject.value("count").toInt(), 4);
   QCOMPARE(groupObject.value("trajectory").toString(), QString("circle"));
+  QCOMPARE(groupObject.value("azimuth_deg").toDouble(), 135.0);
+  QCOMPARE(groupObject.value("pass_side").toString(), QString("right"));
+  QCOMPARE(groupObject.value("pass_offset_m").toDouble(), 400.0);
   QCOMPARE(groupObject.value("radius").toDouble(), 300.0);
   QCOMPARE(groupObject.value("clockwise").toBool(), true);
   QCOMPARE(groupObject.value("formation_enabled").toBool(), true);
   QCOMPARE(groupObject.value("lateral_spacing").toDouble(), 30.0);
   QCOMPARE(groupObject.value("altitude_step").toDouble(), 10.0);
   QVERIFY(!groupObject.contains(QStringLiteral("amplitude")));
+  QVERIFY(!groupObject.contains(QStringLiteral("direction")));
 
-  // 通过实际 QML 按钮验证两种机型的全部轨迹和悬停切换。
+  // 通过实际 QML 按钮验证两种机型的全部轨迹、方位角/中心偏离参数和悬停切换。
   auto *trajectory = plugin.PluginItem()->findChild<QQuickItem *>("trajectoryCombo");
   auto *speedField = plugin.PluginItem()->findChild<QQuickItem *>("speedField");
-  auto *direction = plugin.PluginItem()->findChild<QQuickItem *>("directionCombo");
+  auto *azimuthField = plugin.PluginItem()->findChild<QQuickItem *>("azimuthField");
+  auto *azimuthLabel = plugin.PluginItem()->findChild<QQuickItem *>("azimuthLabel");
+  auto *passSideCombo = plugin.PluginItem()->findChild<QQuickItem *>("passSideCombo");
+  auto *passOffsetField = plugin.PluginItem()->findChild<QQuickItem *>("passOffsetField");
   auto *distanceLabel = plugin.PluginItem()->findChild<QQuickItem *>("distanceLabel");
-  auto *directionLabel = plugin.PluginItem()->findChild<QQuickItem *>("directionLabel");
   auto *startButton = plugin.PluginItem()->findChild<QQuickItem *>("startTargetButton");
-  QVERIFY(trajectory && speedField && direction && distanceLabel && directionLabel && startButton);
+  QVERIFY(trajectory && speedField && azimuthField && azimuthLabel &&
+          passSideCombo && passOffsetField && distanceLabel && startButton);
   QCOMPARE(trajectory->property("count").toInt(), 4);
   QCOMPARE(trajectory->property("currentText").toString(), QStringLiteral("直线飞行"));
+  QCOMPARE(azimuthField->property("text").toString(), QStringLiteral("90"));
+  QCOMPARE(passOffsetField->property("text").toString(), QStringLiteral("0"));
   plugin.PluginItem()->setProperty("targetCollapsed", false);
   const QStringList trajectories{"line", "circle", "sine", "stationary"};
   for (int modelIndex : {1, 2})
@@ -340,20 +349,27 @@ void TargetControlTest::PublishesStartAndReceivesStatus()
     targetModel->setProperty("currentIndex", modelIndex);
     const QString cruiseSpeed = modelIndex == 1 ? QStringLiteral("40") : QStringLiteral("20");
     speedField->setProperty("text", cruiseSpeed);
+    azimuthField->setProperty("text", QStringLiteral("210"));
+    passSideCombo->setProperty("currentIndex", 1);
+    passOffsetField->setProperty("text", QStringLiteral("500"));
     for (int trajectoryIndex = 0; trajectoryIndex < trajectories.size(); ++trajectoryIndex)
     {
       trajectory->setProperty("currentIndex", trajectoryIndex);
       const bool stationary = trajectoryIndex == 3;
       QTRY_COMPARE(speedField->property("visible").toBool(), !stationary);
       QTRY_COMPARE(speedRange->property("visible").toBool(), !stationary);
+      QTRY_COMPARE(passSideCombo->property("visible").toBool(), !stationary);
+      QTRY_COMPARE(passOffsetField->property("visible").toBool(), !stationary);
       QCOMPARE(speedField->property("text").toString(), cruiseSpeed);
       if (stationary)
       {
         QCOMPARE(distanceLabel->property("text").toString(),
             QStringLiteral("悬停距离（距地图中心，m）"));
-        QCOMPARE(directionLabel->property("text").toString(), QStringLiteral("悬停方位"));
-        direction->setProperty("currentIndex", 1);
-        QCOMPARE(direction->property("currentText").toString(), QStringLiteral("东北45°"));
+        QCOMPARE(azimuthLabel->property("text").toString(), QStringLiteral("悬停方位角（°）"));
+      }
+      else
+      {
+        QCOMPARE(azimuthLabel->property("text").toString(), QStringLiteral("起始方位角（°）"));
       }
       plugin.busy = false;
       command.clear();
@@ -364,8 +380,17 @@ void TargetControlTest::PublishesStartAndReceivesStatus()
       QCOMPARE(request.value("model").toString(),
           modelIndex == 1 ? QStringLiteral("xiaomotuo") : QStringLiteral("xiaobianfu"));
       QCOMPARE(request.value("speed").toDouble(), stationary ? 0.0 : cruiseSpeed.toDouble());
+      QCOMPARE(request.value("azimuth_deg").toDouble(), 210.0);
       if (stationary)
-        QCOMPARE(request.value("direction").toString(), QStringLiteral("northeast_45"));
+      {
+        QVERIFY(!request.contains(QStringLiteral("pass_side")));
+        QVERIFY(!request.contains(QStringLiteral("pass_offset_m")));
+      }
+      else
+      {
+        QCOMPARE(request.value("pass_side").toString(), QStringLiteral("right"));
+        QCOMPARE(request.value("pass_offset_m").toDouble(), 500.0);
+      }
     }
     trajectory->setProperty("currentIndex", 0);
     QTRY_VERIFY(speedField->property("visible").toBool());
@@ -373,8 +398,11 @@ void TargetControlTest::PublishesStartAndReceivesStatus()
     QCOMPARE(distanceLabel->property("text").toString(), QStringLiteral("来源距离（m）"));
   }
 
-  // 隐藏的巡航速度不参与悬停校验，切回运动轨迹后仍须校验。
+  // 隐藏的巡航速度与偏离距离不参与悬停校验，切回运动轨迹后仍须校验；方位角超出 0～360 始终拦截。
+  auto *validation = plugin.PluginItem()->findChild<QQuickItem *>("validationMessage");
+  QVERIFY(validation);
   speedField->setProperty("text", QStringLiteral("0"));
+  passOffsetField->setProperty("text", QStringLiteral("2500"));
   trajectory->setProperty("currentIndex", 3);
   plugin.busy = false;
   command.clear();
@@ -386,10 +414,21 @@ void TargetControlTest::PublishesStartAndReceivesStatus()
   command.clear();
   QVERIFY(QMetaObject::invokeMethod(startButton, "clicked"));
   QVERIFY(command.isEmpty());
-  auto *validation = plugin.PluginItem()->findChild<QQuickItem *>("validationMessage");
-  QVERIFY(validation);
   QVERIFY(validation->property("text").toString().contains(QStringLiteral("巡航速度")));
   speedField->setProperty("text", QStringLiteral("18"));
+  plugin.busy = false;
+  command.clear();
+  QVERIFY(QMetaObject::invokeMethod(startButton, "clicked"));
+  QVERIFY(command.isEmpty());
+  QVERIFY(validation->property("text").toString().contains(QStringLiteral("偏离中心距离")));
+  passOffsetField->setProperty("text", QStringLiteral("0"));
+  azimuthField->setProperty("text", QStringLiteral("361"));
+  plugin.busy = false;
+  command.clear();
+  QVERIFY(QMetaObject::invokeMethod(startButton, "clicked"));
+  QVERIFY(command.isEmpty());
+  QVERIFY(validation->property("text").toString().contains(QStringLiteral("起始方位角")));
+  azimuthField->setProperty("text", QStringLiteral("90"));
 
   plugin.StartRadar(1.5, "192.168.1.41:7790");
   QTRY_VERIFY_WITH_TIMEOUT(!radarCommand.isEmpty(), 2000);

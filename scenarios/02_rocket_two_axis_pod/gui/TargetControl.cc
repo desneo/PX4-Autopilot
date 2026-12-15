@@ -472,7 +472,9 @@ void TargetControl::StartTargetGroup(
     double _speed,
     double _altitude,
     double _distance,
-    const QString &_direction,
+    double _azimuthDeg,
+    const QString &_passSide,
+    double _passOffsetM,
     double _radius,
     bool _clockwise,
     double _amplitude,
@@ -492,11 +494,16 @@ void TargetControl::StartTargetGroup(
       {QStringLiteral("speed"), _speed},
       {QStringLiteral("altitude"), _altitude},
       {QStringLiteral("distance"), _distance},
-      {QStringLiteral("direction"), _direction},
+      {QStringLiteral("azimuth_deg"), _azimuthDeg},
       {QStringLiteral("formation_enabled"), _formationEnabled},
       {QStringLiteral("lateral_spacing"), _lateralSpacing},
       {QStringLiteral("altitude_step"), _altitudeStep},
   };
+  if (_trajectory != QStringLiteral("stationary"))
+  {
+    command.insert(QStringLiteral("pass_side"), _passSide);
+    command.insert(QStringLiteral("pass_offset_m"), _passOffsetM);
+  }
   if (_trajectory == QStringLiteral("circle"))
   {
     command.insert(QStringLiteral("radius"), _radius);

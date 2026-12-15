@@ -330,6 +330,37 @@ def verify(harness: CommandHarness, receiver: socket.socket) -> None:
     assert harness.model_names() == set(), "触地坠毁后模型未立即移除"
     assert_no_telemetry(receiver)
 
+    # 任意方位角 (60°) + 左侧偏离中心 300 m 直线飞行：验证起点、最近掠过距离、航向与边界停止。
+    offset_line = {
+        "command": "start", "model": "xiaomotuo", "count": 1,
+        "trajectory": "line", "speed": 65, "altitude": 220,
+        "distance": 600, "azimuth_deg": 60.0,
+        "pass_side": "left", "pass_offset_m": 300.0,
+        "formation_enabled": False, "lateral_spacing": 0, "altitude_step": 0,
+    }
+    cursor = harness.cursor()
+    harness.publish(offset_line)
+    harness.status("running", cursor)
+    harness.step(10)
+    offset_start = harness.truth("xiaomotuo")
+    # 60° 距离 600 m，偏离左侧 300 m -> alpha = asin(0.5) = 30°，航向 = (240 - 30) = 210°
+    harness.step(100)
+    offset_mid = harness.truth("xiaomotuo")
+    assert_telemetry_heading(receiver, 210.0, 65, offset_start, offset_mid)
+    harness.step(3000)
+    offset_end = harness.truth("xiaomotuo")
+    assert offset_end[4:] == (0., True), f"偏离中心直线飞行未在场景边界停止：{offset_end}"
+    assert -1000.0 - 1e-5 <= offset_end[1] <= 1000.0 + 1e-5
+    assert -1000.0 - 1e-5 <= offset_end[2] <= 1000.0 + 1e-5
+    assert abs(abs(offset_end[1]) - 1000.0) < 1e-3 or abs(abs(offset_end[2]) - 1000.0) < 1e-3
+    # 验证整条直线到中心 (0,0) 的垂直距离恰好为 300 m
+    dx = offset_end[1] - offset_start[1]
+    dy = offset_end[2] - offset_start[2]
+    perp_dist = abs(offset_start[1] * dy - offset_start[2] * dx) / math.hypot(dx, dy)
+    assert abs(perp_dist - 300.0) < 1e-2, f"偏离中心最近垂直距离错误：{perp_dist}"
+    harness.stop()
+    assert_no_telemetry(receiver)
+
     # 多机东北45度直线飞行：外侧成员触及边界 y=-1000 即整组停止，全部成员不越界。
     ne_line = {
         "command": "start", "model": "xiaomotuo", "count": 2,

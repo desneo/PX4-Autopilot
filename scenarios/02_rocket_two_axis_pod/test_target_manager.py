@@ -525,6 +525,113 @@ class TargetManagerTest(unittest.TestCase):
                                 f"正弦点 ({px}, {py}) 超出边界",
                             )
 
+    def test_azimuth_and_center_pass_offset_geometry_and_validation(self):
+        terrain = MODULE.TerrainMap.__new__(MODULE.TerrainMap)
+        terrain.origin_elevation = FakeTerrain.origin_elevation
+        terrain.metadata = {"terrain_bounds_enu_m": [-5000.0, -5000.0, 5000.0, 5000.0]}
+        terrain.tiles = [{"center_enu_m": [0.0, 0.0], "size_m": [10000.0, 10000.0], "terrain_z_max_m": 2.0}]
+
+        # 0~360° 任意方位角（北0东90）直穿中心时，起点在方位方向且航向直指中心。
+        for azimuth, expected_xy, expected_heading in (
+            (0.0, (0.0, 2000.0), 180.0),
+            (360.0, (0.0, 2000.0), 180.0),
+            (90.0, (2000.0, 0.0), 270.0),
+            (180.0, (0.0, -2000.0), 0.0),
+            (270.0, (-2000.0, 0.0), 90.0),
+        ):
+            with self.subTest(azimuth=azimuth):
+                payload = self.payload(azimuth_deg=azimuth)
+                del payload["direction"]
+                cfg = MODULE.validate_config(payload, terrain)
+                self.assertAlmostEqual(cfg.source_xy[0], expected_xy[0], places=6)
+                self.assertAlmostEqual(cfg.source_xy[1], expected_xy[1], places=6)
+                self.assertAlmostEqual(cfg.heading, expected_heading, places=6)
+
+        # 从正东 90°、距离 2000 m 出发，偏离中心 1000 m：左侧在中心南侧(heading=240°)，右侧在中心北侧(heading=300°)。
+        for side, expected_heading, sign in (("left", 240.0, 1.0), ("right", 300.0, -1.0)):
+            with self.subTest(side=side):
+                cfg = MODULE.validate_group_config(
+                    self.group_payload(
+                        count=2, trajectory="line", azimuth_deg=90.0,
+                        pass_side=side, pass_offset_m=1000.0,
+                        lateral_spacing=30.0, altitude_step=0.0,
+                    ),
+                    terrain,
+                )
+                self.assertAlmostEqual(cfg.heading, expected_heading, places=6)
+                sx, sy = cfg.source_xy
+                ex, ey = cfg.endpoint_xy
+                dx, dy = ex - sx, ey - sy
+                seg_len = math.hypot(dx, dy)
+                tx, ty = dx / seg_len, dy / seg_len
+                # 中心点 O=(0,0) 到直线 S + s*t 的垂足参数 s_cpa = -(S·t)
+                s_cpa = -(sx * tx + sy * ty)
+                px, py = sx + s_cpa * tx, sy + s_cpa * ty
+                self.assertGreater(s_cpa, 0.0)
+                self.assertAlmostEqual(math.hypot(px, py), 1000.0, places=5)
+                # 从正东向西飞，左侧在南 (y<0)，右侧在北 (y>0)
+                self.assertLess(py * sign, 0.0)
+                for index in range(cfg.count):
+                    for mx, my in MODULE._group_path_points(cfg, index * cfg.lateral_spacing):
+                        self.assertTrue(-5000.0 <= mx <= 5000.0 and -5000.0 <= my <= 5000.0)
+
+        # 任意斜向方位角 (60°) + 中心偏离 + 正弦摆动 + 多机编队：全程不越界且最近掠过距离精确。
+        sine_cfg = MODULE.validate_group_config(
+            self.group_payload(
+                count=3, trajectory="sine", azimuth_deg=60.0, distance=3000.0,
+                pass_side="left", pass_offset_m=800.0,
+                amplitude=100.0, wavelength=500.0,
+                lateral_spacing=30.0, altitude_step=0.0,
+            ),
+            terrain,
+        )
+        sx, sy = sine_cfg.source_xy
+        ex, ey = sine_cfg.endpoint_xy
+        dx, dy = ex - sx, ey - sy
+        seg_len = math.hypot(dx, dy)
+        tx, ty = dx / seg_len, dy / seg_len
+        s_cpa = -(sx * tx + sy * ty)
+        px, py = sx + s_cpa * tx, sy + s_cpa * ty
+        self.assertAlmostEqual(math.hypot(px, py), 800.0, places=5)
+        for index in range(sine_cfg.count):
+            for mx, my in MODULE._group_path_points(sine_cfg, index * sine_cfg.lateral_spacing):
+                self.assertTrue(-5000.0 <= mx <= 5000.0 and -5000.0 <= my <= 5000.0)
+
+        # 圆形盘旋使用带偏离的初始航向，定点悬停支持任意方位角并拒绝非零偏离距离。
+        circle_cfg = MODULE.validate_group_config(
+            self.group_payload(
+                count=1, trajectory="circle", azimuth_deg=90.0, distance=2000.0,
+                pass_side="right", pass_offset_m=1000.0, radius=300.0,
+            ),
+            terrain,
+        )
+        self.assertAlmostEqual(circle_cfg.heading, 300.0, places=6)
+        hover_cfg = MODULE.validate_group_config(
+            self.stationary_payload(azimuth_deg=180.0, distance=500.0),
+            terrain,
+        )
+        self.assertAlmostEqual(hover_cfg.source_xy[0], 0.0, places=6)
+        self.assertAlmostEqual(hover_cfg.source_xy[1], -500.0, places=6)
+        self.assertAlmostEqual(hover_cfg.heading, 0.0, places=6)
+
+        # 非法方位角与偏离参数均应拒绝。
+        for bad in (
+            self.payload(azimuth_deg=-1),
+            self.payload(azimuth_deg=360.1),
+            self.payload(azimuth_deg=math.nan),
+            self.payload(azimuth_deg=True),
+            self.payload(azimuth_deg=90, pass_side="middle"),
+            self.payload(azimuth_deg=90, pass_offset_m=-10),
+            self.payload(azimuth_deg=90, pass_offset_m=2000),
+            self.payload(azimuth_deg=90, pass_offset_m=2500),
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                MODULE.validate_config(bad, terrain)
+        with self.assertRaises(ValueError):
+            MODULE.validate_group_config(
+                self.stationary_payload(azimuth_deg=90, pass_offset_m=100), terrain,
+            )
+
     def test_rejects_low_altitude_and_distance(self):
         with self.assertRaisesRegex(ValueError, "最高地形30米"):
             MODULE.validate_config(self.payload(altitude=35), FakeTerrain())

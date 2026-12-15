@@ -40,6 +40,41 @@ DIRECTIONS = {
         "heading": 225.0,
     },
 }
+DIRECTION_AZIMUTHS = {
+    "east_west": 90.0,
+    "northeast_45": 45.0,
+}
+PASS_SIDES = {"left", "right"}
+
+
+def _snap_zero(value: float) -> float:
+    return 0.0 if abs(value) < 1e-12 else value
+
+
+def trajectory_geometry(
+    azimuth_deg: float,
+    distance: float,
+    pass_side: str = "left",
+    pass_offset_m: float = 0.0,
+) -> tuple[tuple[float, float], float]:
+    """根据相对中心方位角（北0东90）、距离和掠过侧/最近偏离距离计算起点与航向角。"""
+    rad = math.radians(azimuth_deg % 360.0)
+    ux = _snap_zero(math.sin(rad))
+    uy = _snap_zero(math.cos(rad))
+    source_xy = (distance * ux, distance * uy)
+
+    t0x, t0y = -ux, -uy
+    nlx, nly = -t0y, t0x  # 沿靶机来袭/飞行方向看的左侧单位法向量
+    if pass_offset_m == 0.0:
+        tx, ty = t0x, t0y
+    else:
+        sign = 1.0 if pass_side == "left" else -1.0
+        alpha = math.asin(pass_offset_m / distance)
+        cos_a, sin_a = math.cos(alpha), math.sin(alpha)
+        tx = _snap_zero(cos_a * t0x + sign * sin_a * nlx)
+        ty = _snap_zero(cos_a * t0y + sign * sin_a * nly)
+    heading_deg = math.degrees(math.atan2(tx, ty)) % 360.0
+    return source_xy, heading_deg
 
 
 def coordinate_offset(
@@ -82,17 +117,37 @@ class TargetConfig:
     system_id: int = 0
     source_xy_override: tuple[float, float] | None = None
     endpoint_xy: tuple[float, float] = (0.0, 0.0)
+    azimuth_deg: float | None = None
+    pass_side: str = "left"
+    pass_offset_m: float = 0.0
+
+    @property
+    def resolved_azimuth_deg(self) -> float:
+        if self.azimuth_deg is not None:
+            return self.azimuth_deg % 360.0
+        return DIRECTION_AZIMUTHS[self.direction]
 
     @property
     def source_xy(self) -> tuple[float, float]:
         if self.source_xy_override is not None:
             return self.source_xy_override
-        unit = DIRECTIONS[self.direction]["unit"]
-        return self.distance * unit[0], self.distance * unit[1]
+        source, _ = trajectory_geometry(
+            self.resolved_azimuth_deg,
+            self.distance,
+            self.pass_side,
+            self.pass_offset_m,
+        )
+        return source
 
     @property
     def heading(self) -> float:
-        return DIRECTIONS[self.direction]["heading"]
+        _, heading_deg = trajectory_geometry(
+            self.resolved_azimuth_deg,
+            self.distance,
+            self.pass_side,
+            self.pass_offset_m,
+        )
+        return heading_deg
 
     @property
     def yaw(self) -> float:
@@ -116,7 +171,7 @@ class TargetGroupConfig:
     speed: float
     altitude: float
     distance: float
-    direction: str
+    direction: str = ""
     radius: float = 0.0
     clockwise: bool = True
     amplitude: float = 0.0
@@ -124,16 +179,36 @@ class TargetGroupConfig:
     lateral_spacing: float = 0.0
     altitude_step: float = 0.0
     endpoint_xy: tuple[float, float] = (0.0, 0.0)
+    azimuth_deg: float | None = None
+    pass_side: str = "left"
+    pass_offset_m: float = 0.0
     members: tuple[TargetConfig, ...] = ()
 
     @property
+    def resolved_azimuth_deg(self) -> float:
+        if self.azimuth_deg is not None:
+            return self.azimuth_deg % 360.0
+        return DIRECTION_AZIMUTHS[self.direction]
+
+    @property
     def heading(self) -> float:
-        return DIRECTIONS[self.direction]["heading"]
+        _, heading_deg = trajectory_geometry(
+            self.resolved_azimuth_deg,
+            self.distance,
+            self.pass_side,
+            self.pass_offset_m,
+        )
+        return heading_deg
 
     @property
     def source_xy(self) -> tuple[float, float]:
-        unit = DIRECTIONS[self.direction]["unit"]
-        return self.distance * unit[0], self.distance * unit[1]
+        source, _ = trajectory_geometry(
+            self.resolved_azimuth_deg,
+            self.distance,
+            self.pass_side,
+            self.pass_offset_m,
+        )
+        return source
 
 
 class TerrainMap:
@@ -373,24 +448,59 @@ def predict_crash_ground_z(
     return ground
 
 
+def _resolve_azimuth(payload: dict) -> tuple[float, str]:
+    """解析起始方位角（优先 azimuth_deg，兼容旧 direction）。"""
+    if "azimuth_deg" in payload and payload["azimuth_deg"] is not None:
+        azimuth = _finite_number(payload, "azimuth_deg", "起始方位角")
+        if not 0.0 <= azimuth <= 360.0:
+            raise ValueError("起始方位角必须在 0～360 度")
+        return azimuth % 360.0, ""
+    direction = str(payload.get("direction", ""))
+    if direction in DIRECTION_AZIMUTHS:
+        return DIRECTION_AZIMUTHS[direction], direction
+    raise ValueError("起始方位角或来源方向无效")
+
+
+def _resolve_pass_offset(
+    payload: dict, distance: float, *, stationary: bool,
+) -> tuple[str, float]:
+    """解析掠过中心侧与偏离中心最近垂直距离。"""
+    pass_side = str(payload.get("pass_side", "left"))
+    if pass_side not in PASS_SIDES:
+        raise ValueError("掠过中心侧必须选择 left 或 right")
+    has_offset = "pass_offset_m" in payload and payload["pass_offset_m"] is not None
+    pass_offset_m = (
+        _finite_number(payload, "pass_offset_m", "偏离中心距离")
+        if has_offset else 0.0
+    )
+    if stationary:
+        if pass_offset_m != 0.0:
+            raise ValueError("定点悬停不支持设置偏离中心距离")
+        return "left", 0.0
+    if not 0.0 <= pass_offset_m < distance:
+        raise ValueError("偏离中心距离必须大于等于 0 且小于起始距离")
+    return pass_side, pass_offset_m
+
+
 def boundary_endpoint_xy(
     terrain: object,
     start_xy: tuple[float, float],
-    direction: str,
+    heading_deg: float,
     *,
     count: int = 1,
     lateral_spacing: float = 0.0,
     amplitude: float = 0.0,
     wavelength: float = 0.0,
 ) -> tuple[float, float]:
-    """计算直线或正弦航迹在场景边界内的终点，保证全编队及摆幅不越界。"""
+    """计算任意航向的直线或正弦航迹在场景边界内的终点，保证全编队及摆幅不越界。"""
     min_x, min_y, max_x, max_y = terrain.bounds_enu
     start_x, start_y = start_xy
     if not (min_x <= start_x <= max_x and min_y <= start_y <= max_y):
         raise ValueError(f"坐标 ({start_x:.1f}, {start_y:.1f}) 超出地形范围")
 
-    unit_x, unit_y = DIRECTIONS[direction]["unit"]
-    tangent_x, tangent_y = -unit_x, -unit_y
+    heading_rad = math.radians(heading_deg % 360.0)
+    tangent_x = _snap_zero(math.sin(heading_rad))
+    tangent_y = _snap_zero(math.cos(heading_rad))
     normal_x, normal_y = -tangent_y, tangent_x
 
     offsets = [index * lateral_spacing for index in range(count)]
@@ -481,15 +591,17 @@ def validate_config(
             f"{MODEL_RULES[model]['display']}巡航速度必须在 "
             f"{minimum_speed:g}～{maximum_speed:g} m/s"
         )
-    direction = str(payload.get("direction", ""))
-    if direction not in DIRECTIONS:
-        raise ValueError("来源方向无效")
     if not 100 <= distance <= 10000:
         raise ValueError("来源距离必须在 100～10000 米")
-    unit = DIRECTIONS[direction]["unit"]
-    source = distance * unit[0], distance * unit[1]
+    azimuth_deg, direction = _resolve_azimuth(payload)
+    pass_side, pass_offset_m = _resolve_pass_offset(
+        payload, distance, stationary=stationary,
+    )
+    source, heading_deg = trajectory_geometry(
+        azimuth_deg, distance, pass_side, pass_offset_m,
+    )
     endpoint = source if stationary else (
-        boundary_endpoint_xy(terrain, source, direction) if check_route else source
+        boundary_endpoint_xy(terrain, source, heading_deg) if check_route else source
     )
     if check_route:
         minimum_altitude = (
@@ -502,7 +614,17 @@ def validate_config(
                 f"海拔高度至少应为 {minimum_altitude:.1f} m，"
                 + ("以高出悬停点地形30米" if stationary else "以高出整段航线最高地形30米")
             )
-    return TargetConfig(model, speed, altitude, distance, direction, endpoint_xy=endpoint)
+    return TargetConfig(
+        model,
+        speed,
+        altitude,
+        distance,
+        direction,
+        endpoint_xy=endpoint,
+        azimuth_deg=azimuth_deg,
+        pass_side=pass_side,
+        pass_offset_m=pass_offset_m,
+    )
 
 
 def _finite_number(payload: dict, field: str, display: str) -> float:
@@ -642,7 +764,7 @@ def validate_group_config(
         endpoint_xy = boundary_endpoint_xy(
             terrain,
             base.source_xy,
-            base.direction,
+            base.heading,
             count=count,
             lateral_spacing=lateral_spacing,
             amplitude=amplitude if trajectory == "sine" else 0.0,
@@ -664,6 +786,9 @@ def validate_group_config(
         lateral_spacing=lateral_spacing,
         altitude_step=altitude_step,
         endpoint_xy=endpoint_xy,
+        azimuth_deg=base.azimuth_deg,
+        pass_side=base.pass_side,
+        pass_offset_m=base.pass_offset_m,
     )
     members = []
     for index in range(count):

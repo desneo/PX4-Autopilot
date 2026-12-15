@@ -113,6 +113,14 @@ Item {
     var distance = Number(distanceField.text)
     if (!isFinite(distance) || distance < 100 || distance > 10000)
       return "来源距离必须在 100～10000 米"
+    var azimuth = Number(azimuthField.text)
+    if (!isFinite(azimuth) || azimuth < 0 || azimuth > 360)
+      return "起始方位角必须在 0～360 度"
+    if (root.selectedTrajectory() !== "stationary") {
+      var passOffset = Number(passOffsetField.text)
+      if (!isFinite(passOffset) || passOffset < 0 || passOffset >= distance)
+        return "偏离中心距离必须大于等于 0 且小于起始距离"
+    }
     if (root.selectedTrajectory() === "circle") {
       var radius = Number(radiusField.text)
       if (!isFinite(radius) || radius < 10 || radius > 5000)
@@ -405,7 +413,7 @@ Item {
       Rectangle {
         id: targetPanel
         width: parent.width
-        height: root.targetCollapsed ? 50 : (targetModel.currentIndex > 0 ? 830 : 175)
+        height: root.targetCollapsed ? 50 : Math.max(175, targetContent.implicitHeight + targetTitleBar.height + 24)
         color: "#e8ffffff"
 
         Rectangle {
@@ -446,10 +454,10 @@ Item {
         }
 
         ColumnLayout {
+          id: targetContent
           anchors.left: parent.left
           anchors.right: parent.right
           anchors.top: targetTitleBar.bottom
-          anchors.bottom: parent.bottom
           anchors.margins: 10
           spacing: 6
           visible: !root.targetCollapsed
@@ -538,14 +546,60 @@ Item {
             Label { text: "距离范围"; color: "#202124" }
             Label { objectName: "distanceRangeLabel"; text: "100～10000 m"; color: "#607d8b" }
             Label {
-              objectName: "directionLabel"
-              text: root.selectedTrajectory() === "stationary" ? "悬停方位" : "来源方向"
+              objectName: "azimuthLabel"
+              text: root.selectedTrajectory() === "stationary" ? "悬停方位角（°）" : "起始方位角（°）"
               color: "#202124"
             }
+            TextField {
+              id: azimuthField
+              objectName: "azimuthField"
+              Layout.fillWidth: true
+              text: "90"
+              selectByMouse: true
+              validator: DoubleValidator { bottom: 0; top: 360; decimals: 2 }
+            }
+            Label { text: "方位角范围"; color: "#202124" }
+            Label { objectName: "azimuthRangeLabel"; text: "0～360°（北0东90）"; color: "#607d8b" }
+            Label {
+              objectName: "passSideLabel"
+              text: "掠过中心侧"
+              color: "#202124"
+              visible: root.selectedTrajectory() !== "stationary"
+            }
             ComboBox {
-              id: directionBox; objectName: "directionCombo"; Layout.fillWidth: true
-              model: root.selectedTrajectory() === "stationary" ?
-                     ["东侧", "东北45°"] : ["从东向西", "从东北45度"]
+              id: passSideBox
+              objectName: "passSideCombo"
+              Layout.fillWidth: true
+              visible: root.selectedTrajectory() !== "stationary"
+              model: ["左侧", "右侧"]
+            }
+            Label {
+              objectName: "passOffsetLabel"
+              text: "偏离中心距离（m）"
+              color: "#202124"
+              visible: root.selectedTrajectory() !== "stationary"
+            }
+            TextField {
+              id: passOffsetField
+              objectName: "passOffsetField"
+              Layout.fillWidth: true
+              visible: root.selectedTrajectory() !== "stationary"
+              text: "0"
+              selectByMouse: true
+              validator: DoubleValidator { bottom: 0; top: 10000; decimals: 2 }
+            }
+            Label {
+              text: "偏离说明"
+              color: "#202124"
+              visible: root.selectedTrajectory() !== "stationary"
+            }
+            Label {
+              objectName: "passOffsetHintLabel"
+              text: "0 为直穿中心，须小于起始距离"
+              color: "#607d8b"
+              visible: root.selectedTrajectory() !== "stationary"
+              Layout.fillWidth: true
+              wrapMode: Text.WordWrap
             }
             Label {
               text: "盘旋半径（m）"
@@ -653,7 +707,9 @@ Item {
                     root.selectedTrajectory(),
                     root.selectedTrajectory() === "stationary" ? 0 : Number(speedField.text),
                     Number(altitudeField.text), Number(distanceField.text),
-                    directionBox.currentIndex === 0 ? "east_west" : "northeast_45",
+                    Number(azimuthField.text),
+                    passSideBox.currentIndex === 0 ? "left" : "right",
+                    root.selectedTrajectory() === "stationary" ? 0 : Number(passOffsetField.text),
                     Number(radiusField.text), circleDirectionBox.currentIndex === 0,
                     Number(amplitudeField.text), Number(wavelengthField.text),
                     targetCountBox.currentIndex > 0,
@@ -687,7 +743,6 @@ Item {
             wrapMode: Text.WordWrap
             font.pixelSize: 12
           }
-          Item { Layout.fillHeight: true }
         }
       }
     }
