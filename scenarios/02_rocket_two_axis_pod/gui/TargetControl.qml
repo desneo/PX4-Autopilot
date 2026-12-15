@@ -471,7 +471,7 @@ Item {
             enabled: !TargetControl.busy && !TargetControl.running
             onCurrentIndexChanged: {
               if (currentIndex === 1) speedField.text = "35"
-              else if (currentIndex === 2) speedField.text = "18"
+              else if (currentIndex === 2) speedField.text = "10"
               targetError.text = ""
             }
           }

@@ -277,12 +277,17 @@ void TargetControlTest::PublishesStartAndReceivesStatus()
   QTRY_VERIFY_WITH_TIMEOUT(returnedToCenter, 2000);
   QTRY_VERIFY_WITH_TIMEOUT(!plugin.CameraBusy(), 2000);
 
+  auto *speedField = plugin.PluginItem()->findChild<QQuickItem *>("speedField");
+  QVERIFY(speedField);
+
   targetModel->setProperty("currentIndex", 1);
   QTRY_COMPARE(speedRange->property("text").toString(),
       QStringLiteral("25～65 m/s"));
+  QCOMPARE(speedField->property("text").toString(), QStringLiteral("35"));
   targetModel->setProperty("currentIndex", 2);
   QTRY_COMPARE(speedRange->property("text").toString(),
       QStringLiteral("10～30 m/s"));
+  QCOMPARE(speedField->property("text").toString(), QStringLiteral("10"));
 
   QVERIFY(plugin.PluginItem()->property("targetCollapsed").toBool());
   QVERIFY(QMetaObject::invokeMethod(collapseButton, "clicked"));
@@ -329,7 +334,6 @@ void TargetControlTest::PublishesStartAndReceivesStatus()
 
   // 通过实际 QML 按钮验证两种机型的全部轨迹、方位角/中心偏离参数和悬停切换。
   auto *trajectory = plugin.PluginItem()->findChild<QQuickItem *>("trajectoryCombo");
-  auto *speedField = plugin.PluginItem()->findChild<QQuickItem *>("speedField");
   auto *azimuthField = plugin.PluginItem()->findChild<QQuickItem *>("azimuthField");
   auto *azimuthLabel = plugin.PluginItem()->findChild<QQuickItem *>("azimuthLabel");
   auto *passSideCombo = plugin.PluginItem()->findChild<QQuickItem *>("passSideCombo");
