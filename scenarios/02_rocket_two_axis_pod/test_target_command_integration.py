@@ -186,15 +186,6 @@ class CommandHarness:
         self.wait_for(lambda: not self.model_names(), "靶机实体移除", pump=True)
 
 
-def continuous(*, model="xiaomotuo", x=0., y=0., heading=73.5, speed=35., altitude=103.) -> dict:
-    return {
-        "command": "start", "mode": "continuous", "model": model,
-        "speed": speed, "altitude": altitude, "heading": heading,
-        "latitude": ORIGIN[0] + math.degrees(y / EARTH_RADIUS_M),
-        "longitude": ORIGIN[1] + math.degrees(x / (EARTH_RADIUS_M * math.cos(math.radians(ORIGIN[0])))),
-    }
-
-
 def drain_packets(receiver: socket.socket, duration: float = .25) -> list[bytes]:
     packets = []
     deadline = time.monotonic() + duration
@@ -264,49 +255,65 @@ def assert_telemetry_heading(
 
 
 def verify(harness: CommandHarness, receiver: socket.socket) -> None:
-    # 起点在地形之外且低于旧模式净空限制，验证 command 没有沿用 GUI 限制。
-    harness.start(continuous(x=1500, y=-1300))
+    # 已移除的 mode="continuous" 与 trajectory="continuous" 均须被拒绝。
+    for rejected_payload in (
+        {
+            "command": "start", "mode": "continuous", "model": "xiaomotuo",
+            "speed": 35, "altitude": 220, "heading": 73.5,
+            "latitude": ORIGIN[0], "longitude": ORIGIN[1],
+        },
+        {
+            "command": "start", "model": "xiaomotuo", "count": 1,
+            "trajectory": "continuous", "speed": 35, "altitude": 220,
+            "distance": 200, "direction": "east_west",
+            "formation_enabled": False, "lateral_spacing": 0, "altitude_step": 0,
+        },
+    ):
+        cursor = harness.cursor()
+        harness.publish(rejected_payload)
+        rejected = harness.status("error", cursor, pump=False)
+        assert rejected.get("error"), "已移除的 continuous 请求未被拒绝"
+        assert harness.model_names() == set(), "被拒绝的请求不应生成模型"
+
+    # 单靶直线飞行：从东向西飞至场景边界 x=-1000 后停在边界等待；验证暂停/恢复、重复启动拒绝和 QGC 遥测。
+    legacy = {"command": "start", "model": "xiaomotuo", "speed": 65,
+              "altitude": 220, "distance": 100, "direction": "east_west"}
+    harness.start(legacy)
     start = harness.truth()
-    assert abs(start[1] - 1500) < 30 and abs(start[2] + 1300) < 30
-    assert abs(start[3] - 3) < 1e-6 and not start[5]
-    harness.step(300)
-    end = harness.truth()
-    expected = 35 * 3
-    assert abs(end[1] - start[1] - expected * math.sin(math.radians(73.5))) < 4
-    assert abs(end[2] - start[2] - expected * math.cos(math.radians(73.5))) < 4
-    assert end[4] == 35 and not end[5], "连续模式错误报告终点"
+    assert abs(start[1] - 100) < 30 and abs(start[2]) < 1e-6 and not start[5]
+    harness.step(100)
+    mid = harness.truth()
     harness.wait_for(lambda: "xiaomotuo" in harness.poses, "实际模型位姿")
     pose = harness.poses["xiaomotuo"]
-    assert math.dist(pose[:3], end[1:4]) < 4, "实际模型位姿与航迹状态不符"
-    expected_yaw = math.radians(90 - 73.5)
-    assert abs(2 * math.atan2(pose[3], pose[4]) - expected_yaw) < 1e-6
-    assert_telemetry_heading(receiver, 73.5, 35, start, end)
+    assert math.dist(pose[:3], mid[1:4]) < 4, "实际模型位姿与航迹状态不符"
+    assert_telemetry_heading(receiver, 270, 65, start, mid)
 
     before_pause = harness.truth()
     time.sleep(.3)
     assert harness.truth() == before_pause, "暂停时靶机仍在移动"
     harness.step(100)
-    assert math.dist(harness.truth()[1:3], before_pause[1:3]) > 30, "恢复后靶机未继续飞行"
+    assert harness.truth()[1] < before_pause[1] - 50, "恢复后靶机未继续飞行"
 
-    # 同型号替换必须重新生成起点；并穿过旧终点及地形边界持续飞行。
-    harness.start(continuous(x=100, heading=270))
-    start = harness.truth()
-    assert abs(start[1] - 100) < 30 and abs(start[2]) < 1e-6
-    harness.step(2500)
-    end = harness.truth()
-    assert end[1] < -750 and end[4] == 35 and not end[5], "旧终点或地图边界终止了连续飞行"
     cursor = harness.cursor()
-    harness.publish(continuous(speed=0))
-    rejected = harness.status("running", cursor)
-    assert rejected.get("error"), "非法 start 应报告错误并保留运行状态"
-    before = harness.truth()
-    harness.step(100)
-    assert harness.truth()[1] < before[1] - 30, "非法 start 改变了当前会话"
+    harness.publish(legacy)
+    response = harness.status("running", cursor, pump=False)
+    assert "先终止" in response["message"], "运行中重复启动未被拒绝"
 
-    harness.start(continuous(model="xiaobianfu", x=-3000, y=2000, altitude=130.0, heading=-45, speed=18))
+    harness.step(1800)
+    endpoint = harness.truth()
+    assert abs(endpoint[1] + 1000.0) < 1e-6 and abs(endpoint[2]) < 1e-6
+    assert endpoint[4:] == (0., True), f"直线飞行未在场景边界停止：{endpoint}"
+    harness.step(200)
+    assert harness.truth() == endpoint, "直线飞行到达场景边界后未原位等待"
+    harness.stop()
+    assert_no_telemetry(receiver)
+
+    # 单靶小蝙蝠碰撞后立即停 QGC 遥测并失控坠毁，触地 0 秒移除模型回到 idle。
+    harness.start({"command": "start", "model": "xiaobianfu", "speed": 18,
+                   "altitude": 220, "distance": 200, "direction": "northeast_45"})
     start = harness.truth()
     harness.step(100)
-    assert_telemetry_heading(receiver, 315, 18, start, harness.truth())
+    assert_telemetry_heading(receiver, 225, 18, start, harness.truth())
     pre_crash_pose = harness.poses["xiaobianfu"]
     cursor = harness.cursor()
     harness.publish({
@@ -318,13 +325,51 @@ def verify(harness: CommandHarness, receiver: socket.socket) -> None:
     harness.step(50)
     falling_pose = harness.poses["xiaobianfu"]
     assert falling_pose[2] < pre_crash_pose[2] - 1.0, "碰撞后靶机未进入下坠"
-    # 继续推进直至触地，触地后 0 秒自动移除模型并回到 idle。
-    harness.step(350)
+    harness.step(700)
     harness.status("idle", cursor, pump=True)
     assert harness.model_names() == set(), "触地坠毁后模型未立即移除"
     assert_no_telemetry(receiver)
 
-    harness.start(continuous(x=5000, heading=180))
+    # 多机东北45度直线飞行：外侧成员触及边界 y=-1000 即整组停止，全部成员不越界。
+    ne_line = {
+        "command": "start", "model": "xiaomotuo", "count": 2,
+        "trajectory": "line", "speed": 65, "altitude": 220,
+        "distance": 200, "direction": "northeast_45",
+        "formation_enabled": True, "lateral_spacing": 40, "altitude_step": 0,
+    }
+    cursor = harness.cursor()
+    harness.publish(ne_line)
+    harness.status("running", cursor)
+    harness.step(2700)
+    leader_end = harness.truth("xiaomotuo")
+    wing_end = harness.truth("xiaomotuo_2")
+    expected_leader = -1000.0 + 40.0 * math.sqrt(0.5)
+    assert leader_end[4:] == (0., True) and wing_end[4:] == (0., True)
+    assert abs(leader_end[1] - expected_leader) < 1e-4
+    assert abs(leader_end[2] - expected_leader) < 1e-4
+    assert abs(wing_end[2] + 1000.0) < 1e-4
+    assert -1000.0 - 1e-6 <= wing_end[1] <= 1000.0
+    harness.stop()
+    assert_no_telemetry(receiver)
+
+    # 正弦摆动推进至按振幅和编队偏移内缩后的场景边界并停止，不越出边界。
+    sine_group = {
+        "command": "start", "model": "xiaomotuo", "count": 2,
+        "trajectory": "sine", "speed": 65, "altitude": 220,
+        "distance": 200, "direction": "east_west",
+        "amplitude": 50, "wavelength": 400,
+        "formation_enabled": True, "lateral_spacing": 20, "altitude_step": 0,
+    }
+    cursor = harness.cursor()
+    harness.publish(sine_group)
+    harness.status("running", cursor)
+    harness.step(2600)
+    sine_leader = harness.truth("xiaomotuo")
+    sine_wing = harness.truth("xiaomotuo_2")
+    assert sine_leader[4:] == (0., True) and sine_wing[4:] == (0., True)
+    assert -1000.0 - 1e-6 <= sine_leader[1] <= -900.0
+    assert -1000.0 - 1e-6 <= sine_wing[1] <= -900.0
+    assert abs(sine_leader[2]) <= 1000.0 and abs(sine_wing[2]) <= 1000.0
     harness.stop()
     assert_no_telemetry(receiver)
 
@@ -383,25 +428,6 @@ def verify(harness: CommandHarness, receiver: socket.socket) -> None:
     assert harness.model_names() == {
         "xiaomotuo", "xiaomotuo_2", "xiaomotuo_4",
     }, "编队触地成员未立即从 Gazebo 移除"
-    harness.stop()
-    assert_no_telemetry(receiver)
-
-    # 原 GUI 协议仍保留先停止再启动和终点等待行为。
-    legacy = {"command": "start", "model": "xiaomotuo", "speed": 65,
-              "altitude": 220, "distance": 100, "direction": "east_west"}
-    harness.start(legacy)
-    start = harness.truth()
-    harness.step(100)
-    assert_telemetry_heading(receiver, 270, 65, start, harness.truth())
-    cursor = harness.cursor()
-    harness.publish(legacy)
-    response = harness.status("running", cursor, pump=False)
-    assert "先终止" in response["message"], "旧协议重复启动行为改变"
-    harness.step(1100)
-    endpoint = harness.truth()
-    assert abs(endpoint[1] + 500) < 1e-6 and endpoint[4:] == (0., True)
-    harness.step(200)
-    assert harness.truth() == endpoint, "旧协议未在终点等待"
     harness.stop()
     assert_no_telemetry(receiver)
 

@@ -1,4 +1,4 @@
-// 无 GUI Gazebo 集成测试：独立读取实际模型位姿，验证连续和有限航迹。
+// 无 GUI Gazebo 集成测试：独立读取实际模型位姿，验证有限直线、圆形、正弦与悬停航迹。
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
@@ -310,42 +310,47 @@ void Run()
   const double yaw = 0.713;
   const double vx = 35.0 * std::cos(yaw);
   const double vy = 35.0 * std::sin(yaw);
-  const std::string continuous =
-      "START_CONTINUOUS target 15000 -18000 312 35 0.713";
-  send(continuous);
+  const double longEndX = 15000.0 + 20000.0 * std::cos(yaw);
+  const double longEndY = -18000.0 + 20000.0 * std::sin(yaw);
+  std::ostringstream longLineStream;
+  longLineStream << std::setprecision(17)
+                 << "START target 15000 -18000 312 "
+                 << longEndX << ' ' << longEndY << " 35 " << yaw;
+  const std::string longLine = longLineStream.str();
+  send(longLine);
   step(1);
   const auto firstPose = observation->pose;
   const double firstTime = observation->simTime;
-  Near(firstPose.Z(), 312.0, "连续航迹高度错误");
-  Near(firstPose.Rot().Yaw(), yaw, "连续航迹航向错误");
+  Near(firstPose.Z(), 312.0, "直线航迹高度错误");
+  Near(firstPose.Rot().Yaw(), yaw, "直线航迹航向错误");
   Require(firstPose.X() >= 15000.0 && firstPose.X() <= 15000.0 + vx * 0.1,
-      "连续航迹未从指定起点开始");
+      "直线航迹未从指定起点开始");
   Require(firstPose.Y() >= -18000.0 && firstPose.Y() <= -18000.0 + vy * 0.1,
-      "连续航迹未从指定起点开始");
+      "直线航迹未从指定起点开始");
 
-  // 从地图覆盖外起飞，继续飞行约 14 km，超出有限航迹与地图范围。
+  // 长距离有限直线按仿真时间推进约 14 km，到达终点前持续保持巡航速度。
   step(4000);
   double elapsed = observation->simTime - firstTime;
   Near(observation->pose.X(), firstPose.X() + vx * elapsed,
-      "连续航迹 X 未按仿真时间推进");
+      "直线航迹 X 未按仿真时间推进");
   Near(observation->pose.Y(), firstPose.Y() + vy * elapsed,
-      "连续航迹 Y 未按仿真时间推进");
-  Near(observation->pose.Z(), 312.0, "连续航迹未保持高度");
+      "直线航迹 Y 未按仿真时间推进");
+  Near(observation->pose.Z(), 312.0, "直线航迹未保持高度");
   NoseFollowsDisplacement(*observation, observation->pose.Pos() - firstPose.Pos(),
-      "连续航迹机头与实际位移方向不一致");
+      "直线航迹机头与实际位移方向不一致");
   Require(status.WaitFor([](const Status &value)
       { return value.model == "target" && value.done == 0 &&
           value.speed == 35.0 && value.x > 25000.0; }),
-      "连续航迹七字段 POSE 状态错误或提前结束");
+      "直线航迹七字段 POSE 状态错误或提前结束");
 
   // 重试同一 START 不能使已经飞远的靶机跳回起点。
-  send(continuous);
+  send(longLine);
   step(20);
   elapsed = observation->simTime - firstTime;
   Near(observation->pose.X(), firstPose.X() + vx * elapsed,
-      "重复 START 重置了连续航迹");
+      "重复 START 重置了直线航迹");
   Near(observation->pose.Y(), firstPose.Y() + vy * elapsed,
-      "重复 START 重置了连续航迹");
+      "重复 START 重置了直线航迹");
 
   const auto beforePause = observation->pose;
   const double pauseTime = observation->simTime;
@@ -356,15 +361,18 @@ void Run()
   step(20);
   elapsed = observation->simTime - firstTime;
   Near(observation->pose.X(), firstPose.X() + vx * elapsed,
-      "恢复时连续航迹跳变");
+      "恢复时直线航迹跳变");
   Near(observation->pose.Y(), firstPose.Y() + vy * elapsed,
-      "恢复时连续航迹跳变");
+      "恢复时直线航迹跳变");
 
-  send("START_CONTINUOUS target 0 0 0 -1 0");
+  // 已移除的连续直飞协议与非法命令都必须被忽略，不能干扰当前航迹。
+  send("START_CONTINUOUS target 0 0 0 35 0");
+  send("START_GROUP continuous 1 0 0 0 0 0 35 0 0 0 0 0 target");
+  send("START target 0 0 0 100 0 -1 0");
   step(20);
   elapsed = observation->simTime - firstTime;
   Near(observation->pose.X(), firstPose.X() + vx * elapsed,
-      "非法命令改变了连续航迹");
+      "非法或已移除命令改变了直线航迹");
 
   send("STOP");
   step(1);
@@ -376,19 +384,22 @@ void Run()
   Near(observation->pose.Y(), stopped.Y(), "STOP 后靶机仍在移动");
   SameVisualPoints(*observation, stoppedNose, stoppedTail, "STOP 后未保持朝向");
 
-  // 四个象限和正交方向均从实际位移推导朝向，不依赖 command 的自报 yaw。
+  // 四个象限和正交方向均从实际起终点位移推导朝向，不依赖 command 的自报 yaw。
   for (const double direction : {0.0, 1.5707963267948966,
       3.141592653589793, -1.5707963267948966, 2.3, -2.1, -0.713})
   {
+    const double endX = 100.0 + 500.0 * std::cos(direction);
+    const double endY = -200.0 + 500.0 * std::sin(direction);
     std::ostringstream command;
     command << std::setprecision(17)
-            << "START_CONTINUOUS target 100 -200 321 35 " << direction;
+            << "START target 100 -200 321 " << endX << ' ' << endY
+            << " 35 " << direction;
     send(command.str());
     step(1);
     const auto before = observation->pose;
     step(10);
     NoseFollowsDisplacement(*observation, observation->pose.Pos() - before.Pos(),
-        "多航向连续航迹机头与实际位移方向不一致");
+        "多航向直线航迹机头与实际位移方向不一致");
   }
 
   // 私有 START 中故意给出与起终点方向不一致的 yaw，机头仍须沿真实航迹。
@@ -416,14 +427,14 @@ void Run()
   Near(observation->pose.Y(), 0.0, "有限航迹未停留在终点");
   SameVisualPoints(*observation, endpointNose, endpointTail, "终点等待时未保持朝向");
 
-  // STOP 后允许重新启动完全相同的连续配置。
+  // STOP 后允许重新启动完全相同的直线配置。
   send("STOP");
   step(1);
-  send(continuous);
+  send(longLine);
   step(2);
   Require(observation->pose.X() >= 15000.0 &&
       observation->pose.X() < 15010.0,
-      "STOP 后不能重新开始相同连续航迹");
+      "STOP 后不能重新开始相同直线航迹");
 
   // 圆形编队共享同一相位，成员偏移随实时切向旋转。
   send("START_GROUP circle 2 100 200 300 0 0 10 0 50 1 20 5 target target_2");
@@ -482,20 +493,20 @@ void Run()
   Near(observation->secondPose.Z() - observation->pose.Z(), 4.0,
       "分组直线高度差错误");
 
-  // 分组持续直飞可以单独停止成员，基准机继续运行。
-  send("START_GROUP continuous 2 5 6 70 0 0 12 0.4 0 0 9 2 target target_2");
+  // 分组直线可以单独停止成员，基准机继续运行。
+  send("START_GROUP line 2 5 6 70 500 200 12 0.4 0 0 9 2 target target_2");
   step(1);
-  const auto continuousMember = observation->secondPose;
+  const auto lineMember = observation->secondPose;
   send("STOP target_2");
   step(1);
   const auto stoppedMember = observation->secondPose;
-  const auto continuousLeader = observation->pose;
+  const auto lineLeader = observation->pose;
   step(20);
   Near((observation->secondPose.Pos() - stoppedMember.Pos()).Length(), 0.0,
       "STOP 单个成员后仍在移动");
-  Require((observation->pose.Pos() - continuousLeader.Pos()).Length() > 1.0,
+  Require((observation->pose.Pos() - lineLeader.Pos()).Length() > 1.0,
       "STOP 单个成员导致基准机停止");
-  Require((continuousMember.Pos() - stoppedMember.Pos()).Length() < 2.0,
+  Require((lineMember.Pos() - stoppedMember.Pos()).Length() < 2.0,
       "STOP 单个成员时发生异常跳变");
 
   send("STOP_ALL");
@@ -566,12 +577,12 @@ void Run()
   step(20);
   sameStationaryPoses();
 
-  // 只有 stationary 接受零速，并且 stationary 不能接受非零速度。
+  // 只有 stationary 接受零速，并且 stationary 不能接受非零速度；同时拒绝已移除的连续协议。
   for (const std::string command : {
       "START target 999 999 999 1000 999 0 0",
-      "START_CONTINUOUS target 999 999 999 0 0",
+      "START_CONTINUOUS target 999 999 999 35 0",
       "START_GROUP line 1 999 999 999 1000 999 0 0 0 0 0 0 target",
-      "START_GROUP continuous 1 999 999 999 0 0 0 0 0 0 0 0 target",
+      "START_GROUP continuous 1 999 999 999 0 0 35 0 0 0 0 0 target",
       "START_GROUP circle 1 999 999 999 0 0 0 0 50 1 0 0 target",
       "START_GROUP sine 1 999 999 999 1000 999 0 0 20 100 0 0 target",
       "START_GROUP stationary 1 999 999 999 0 0 1 0 0 0 0 0 target",

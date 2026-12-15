@@ -29,6 +29,9 @@ class FakeTerrain:
     center_latitude = 32.21785737811048
     center_longitude = 119.1058778440883
 
+    def __init__(self, bounds=(-5000.0, -5000.0, 5000.0, 5000.0)):
+        self.bounds_enu = bounds
+
     def maximum_route_height(self, _start, _end):
         return 2.0
 
@@ -41,15 +44,6 @@ class TargetManagerTest(unittest.TestCase):
             "altitude": 104.019969,
             "distance": 2000,
             "direction": "east_west",
-        }
-        value.update(changes)
-        return value
-
-    def continuous_payload(self, **changes):
-        value = {
-            "mode": "continuous", "model": "xiaomotuo", "speed": 35,
-            "altitude": 104.019969, "latitude": FakeTerrain.center_latitude,
-            "longitude": FakeTerrain.center_longitude, "heading": 73.5,
         }
         value.update(changes)
         return value
@@ -117,7 +111,7 @@ class TargetManagerTest(unittest.TestCase):
                              ("mode", "continuous")):
             with self.subTest(field=field, value=value), self.assertRaises(ValueError):
                 MODULE.validate_group_config(self.stationary_payload(**{field: value}), FakeTerrain())
-        for trajectory in ("line", "continuous", "circle", "sine"):
+        for trajectory in ("line", "circle", "sine"):
             with self.subTest(trajectory=trajectory), self.assertRaises(ValueError):
                 MODULE.validate_group_config(self.group_payload(trajectory=trajectory, speed=0), FakeTerrain())
 
@@ -180,6 +174,7 @@ class TargetManagerTest(unittest.TestCase):
             self.group_payload(radius=90, lateral_spacing=30),
             self.group_payload(trajectory="sine", amplitude=0, wavelength=200),
             self.group_payload(trajectory="sine", amplitude=30, wavelength=10),
+            self.group_payload(trajectory="continuous"),
             self.group_payload(trajectory="unknown"),
         )
         for payload in invalid_payloads:
@@ -327,89 +322,56 @@ class TargetManagerTest(unittest.TestCase):
             "xiaomotuo_2", 10.0, 20.0, 100.0, 35.0, False, 1.25,
         )
 
-    def test_continuous_coordinates_round_trip_without_terrain_restrictions(self):
-        latitude, longitude = MODULE.coordinate_offset(
-            FakeTerrain.center_latitude, FakeTerrain.center_longitude, 16000, -12000,
-        )
-        terrain = FakeTerrain()
-        terrain.maximum_route_height = mock.Mock(side_effect=AssertionError("不应查询地形"))
-        config = MODULE.validate_config(self.continuous_payload(
-            latitude=latitude, longitude=longitude, altitude=-100, heading=-450,
-        ), terrain)
-        self.assertAlmostEqual(config.source_xy[0], 16000)
-        self.assertAlmostEqual(config.source_xy[1], -12000)
-        self.assertEqual(config.altitude, -100)
-        self.assertEqual(config.heading, 270)
-        self.assertAlmostEqual(config.yaw, -math.pi)
-        self.assertAlmostEqual(config.velocity_unit[0], -1)
-        self.assertAlmostEqual(config.velocity_unit[1], 0)
+    def test_continuous_mode_and_trajectory_are_rejected(self):
+        with self.assertRaises(ValueError):
+            MODULE.validate_config(
+                {
+                    "mode": "continuous",
+                    "model": "xiaomotuo",
+                    "speed": 35,
+                    "altitude": 104.019969,
+                    "latitude": FakeTerrain.center_latitude,
+                    "longitude": FakeTerrain.center_longitude,
+                    "heading": 73.5,
+                },
+                FakeTerrain(),
+            )
+        with self.assertRaises(ValueError):
+            MODULE.validate_config(self.payload(mode="continuous"), FakeTerrain())
+        with self.assertRaises(ValueError):
+            MODULE.validate_group_config(
+                self.group_payload(trajectory="continuous"), FakeTerrain(),
+            )
 
-    def test_continuous_requires_all_numeric_parameters(self):
-        for field in ("speed", "altitude", "latitude", "longitude", "heading"):
-            with self.subTest(field=field):
-                payload = self.continuous_payload()
-                del payload[field]
-                with self.assertRaises(ValueError):
-                    MODULE.validate_config(payload, FakeTerrain())
-            for invalid in (None, True, "bad", float("nan"), float("inf")):
-                with self.subTest(field=field, invalid=invalid):
-                    with self.assertRaises(ValueError):
-                        MODULE.validate_config(
-                            self.continuous_payload(**{field: invalid}), FakeTerrain(),
-                        )
-
-    def test_continuous_validates_geographic_bounds_mode_and_speed(self):
-        for changes in (
-            {"latitude": 90.1}, {"latitude": -90.1},
-            {"longitude": 180.1}, {"longitude": -180.1},
-            {"mode": "bad"}, {"mode": {}}, {"model": "bad"},
-            {"speed": 24.9}, {"speed": 65.1},
-            {"model": "xiaobianfu", "speed": 35},
-        ):
-            with self.subTest(changes=changes):
-                with self.assertRaises(ValueError):
-                    MODULE.validate_config(self.continuous_payload(**changes), FakeTerrain())
-        for latitude, longitude in ((-90, -180), (90, 180)):
-            MODULE.validate_config(self.continuous_payload(
-                latitude=latitude, longitude=longitude,
-                model="xiaobianfu", speed=18,
-            ), FakeTerrain())
-
-    def test_continuous_model_pose_and_trajectory_use_same_heading(self):
-        config = MODULE.validate_config(self.continuous_payload(), FakeTerrain())
-        manager = SimpleNamespace(
-            qgc_address=("127.0.0.1", 14550), mavlink_system_id=200,
-            terrain=FakeTerrain(), runtime_dir=Path("/tmp/test-target-manager"),
-            assets_root=Path("/tmp/test-assets"), world="test", lock=threading.RLock(),
-        )
-        with mock.patch.object(MODULE.socket, "socket"):
-            session = MODULE.TargetSession(manager, config)
-        with mock.patch.object(MODULE, "make_visual_model"), mock.patch.object(
-            session, "_run_gz_service", return_value=True,
-        ) as service:
-            session.create_model()
-        request = service.call_args.args[2]
-        self.assertIn("z: 100.000000000", request)
-        self.assertIn(f"z: {math.sin(config.yaw / 2):.12f}", request)
-        command = session.trajectory_command().split()
-        self.assertEqual(command[:2], ["START_CONTINUOUS", "xiaomotuo"])
-        self.assertEqual(len(command), 7)
-        self.assertAlmostEqual(float(command[4]), 100)
-        self.assertAlmostEqual(float(command[6]), config.yaw)
-
-    def test_continuous_mavlink_reports_actual_heading_and_velocity(self):
-        config = MODULE.validate_config(self.continuous_payload(), FakeTerrain())
-        with mock.patch.object(MODULE.socket, "socket") as socket:
-            proxy = MODULE.MavlinkTargetProxy(("127.0.0.1", 14550), 200)
-            proxy.update(config, (0, 0, 100, 35, False),
-                         FakeTerrain.center_latitude, FakeTerrain.center_longitude,
-                         FakeTerrain.origin_elevation)
-        frames = {call.args[0][7]: call.args[0] for call in socket.return_value.sendto.call_args_list}
-        position = struct.unpack("<IiiiihhhH", frames[33][10:-2])
-        self.assertEqual(position[-1], 7350)
-        self.assertEqual(position[5], round(3500 * math.cos(math.radians(73.5))))
-        self.assertEqual(position[6], round(3500 * math.sin(math.radians(73.5))))
-        self.assertEqual(position[3], 104020)
+    def test_terrain_bounds_reads_metadata_and_falls_back_to_tiles(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            assets = root / "assets"
+            assets.mkdir()
+            meta_with_bounds = root / "with_bounds.json"
+            meta_with_bounds.write_text(json.dumps({
+                "origin_elevation_source_m": 4.0,
+                "center_wgs84": {"latitude_deg": 32.0, "longitude_deg": 119.0},
+                "terrain_bounds_enu_m": [-5000, -5000, 5000, 5000],
+                "tiles": [{"center_enu_m": [0, 0], "size_m": [100, 100], "terrain_z_max_m": 2.0}],
+            }))
+            self.assertEqual(
+                MODULE.TerrainMap(meta_with_bounds, assets).bounds_enu,
+                (-5000.0, -5000.0, 5000.0, 5000.0),
+            )
+            meta_tiles_only = root / "tiles_only.json"
+            meta_tiles_only.write_text(json.dumps({
+                "origin_elevation_source_m": 4.0,
+                "center_wgs84": {"latitude_deg": 32.0, "longitude_deg": 119.0},
+                "tiles": [
+                    {"center_enu_m": [-500, -250], "size_m": [1000, 500], "terrain_z_max_m": 2.0},
+                    {"center_enu_m": [500, 750], "size_m": [1000, 500], "terrain_z_max_m": 2.0},
+                ],
+            }))
+            self.assertEqual(
+                MODULE.TerrainMap(meta_tiles_only, assets).bounds_enu,
+                (-1000.0, -500.0, 1000.0, 1000.0),
+            )
 
     def test_qgc_attitude_decodes_with_reference_mavlink_dialect(self):
         # 使用仓库自带的生成式解析器校验完整帧及 CRC，避免只复查手工打包格式。
@@ -419,26 +381,28 @@ class TargetManagerTest(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("target_reference_mavlink", dialect_path)
         dialect = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(dialect)
-        configs = [MODULE.validate_config(self.payload(direction=direction), FakeTerrain())
-                   for direction in MODULE.DIRECTIONS]
-        configs.extend(MODULE.validate_config(
-            self.continuous_payload(heading=heading), FakeTerrain(),
-        ) for heading in (0, 90, 180, 270, 73.5, -45, 719.5))
-        for config in configs:
+        cases = [
+            (MODULE.validate_config(self.payload(direction=direction), FakeTerrain()), None)
+            for direction in MODULE.DIRECTIONS
+        ]
+        base = MODULE.validate_config(self.payload(), FakeTerrain())
+        cases.extend((base, heading) for heading in (0, 90, 180, 270, 73.5, -45, 719.5))
+        for config, heading_override in cases:
+            expected_heading = config.heading if heading_override is None else heading_override % 360.0
             for done in (False, True):
-                with self.subTest(mode=config.mode, heading=config.heading, done=done):
+                with self.subTest(heading=expected_heading, done=done):
                     with mock.patch.object(MODULE.socket, "socket") as socket:
                         proxy = MODULE.MavlinkTargetProxy(("127.0.0.1", 14550), 200)
                         proxy.update(config, (0, 0, 100, config.speed, done),
                                      FakeTerrain.center_latitude, FakeTerrain.center_longitude,
-                                     FakeTerrain.origin_elevation)
+                                     FakeTerrain.origin_elevation, heading_override)
                     parser = dialect.MAVLink(None)
                     messages = [parser.parse_char(call.args[0])
                                 for call in socket.return_value.sendto.call_args_list]
                     by_type = {message.get_type(): message for message in messages}
                     attitude = by_type["ATTITUDE"]
                     yaw_deg = math.degrees(attitude.yaw) % 360.0
-                    difference = (yaw_deg - config.heading + 180.0) % 360.0 - 180.0
+                    difference = (yaw_deg - expected_heading + 180.0) % 360.0 - 180.0
                     self.assertAlmostEqual(difference, 0, places=4)
                     self.assertEqual(attitude.roll, 0)
                     self.assertEqual(attitude.pitch, 0)
@@ -446,7 +410,7 @@ class TargetManagerTest(unittest.TestCase):
                     self.assertEqual(attitude.get_srcSystem(), 200)
                     position = by_type["GLOBAL_POSITION_INT"]
                     self.assertEqual(attitude.time_boot_ms, position.time_boot_ms)
-                    self.assertAlmostEqual(position.hdg / 100, config.heading, places=2)
+                    self.assertAlmostEqual(position.hdg / 100, expected_heading, places=2)
                     if done:
                         self.assertEqual((position.vx, position.vy), (0, 0))
                     else:
@@ -476,7 +440,7 @@ class TargetManagerTest(unittest.TestCase):
             qgc_address=("127.0.0.1", 14550), mavlink_system_id=200,
             terrain=FakeTerrain(), lock=threading.RLock(), publish_status=mock.Mock(),
         )
-        config = MODULE.validate_config(self.continuous_payload(), FakeTerrain())
+        config = MODULE.validate_config(self.payload(), FakeTerrain())
         with mock.patch.object(MODULE.socket, "socket"):
             session = MODULE.TargetSession(manager, config)
         session.on_truth(config.model, 0, 0, 100, 35, False)
@@ -500,19 +464,66 @@ class TargetManagerTest(unittest.TestCase):
                 self.payload(model="xiaobianfu", speed=35), FakeTerrain()
             )
 
-    def test_direction_geometry_crosses_center_and_ends_500_metres_beyond(self):
-        east = MODULE.validate_config(self.payload(), FakeTerrain())
+    def test_line_and_sine_end_at_scenario_boundary_within_bounds(self):
+        terrain = MODULE.TerrainMap.__new__(MODULE.TerrainMap)
+        terrain.origin_elevation = FakeTerrain.origin_elevation
+        terrain.metadata = {"terrain_bounds_enu_m": [-5000.0, -5000.0, 5000.0, 5000.0]}
+        terrain.tiles = [{"center_enu_m": [0.0, 0.0], "size_m": [10000.0, 10000.0], "terrain_z_max_m": 2.0}]
+
+        # 单机直线飞行：从东向西停在 (-5000, 0)，从东北45度停在 (-5000, -5000)。
+        east = MODULE.validate_config(self.payload(), terrain)
         self.assertEqual(east.source_xy, (2000, 0))
-        self.assertEqual(east.endpoint_xy, (-500, 0))
+        self.assertEqual(east.endpoint_xy, (-5000, 0))
         northeast = MODULE.validate_config(
-            self.payload(direction="northeast_45"), FakeTerrain()
+            self.payload(direction="northeast_45"), terrain
         )
         self.assertAlmostEqual(math.hypot(*northeast.source_xy), 2000)
-        self.assertAlmostEqual(math.hypot(*northeast.endpoint_xy), 500)
-        self.assertGreater(northeast.source_xy[0], 0)
-        self.assertGreater(northeast.source_xy[1], 0)
-        self.assertLess(northeast.endpoint_xy[0], 0)
-        self.assertLess(northeast.endpoint_xy[1], 0)
+        self.assertAlmostEqual(northeast.endpoint_xy[0], -5000.0, places=5)
+        self.assertAlmostEqual(northeast.endpoint_xy[1], -5000.0, places=5)
+        self.assertGreaterEqual(northeast.endpoint_xy[0], -5000.0)
+        self.assertGreaterEqual(northeast.endpoint_xy[1], -5000.0)
+
+        # 多机编队沿东北45度直线飞行：第4架外侧成员先触及 y=-5000，整组提前停止保证全编队不越界。
+        ne_group = MODULE.validate_group_config(
+            self.group_payload(
+                count=4, trajectory="line", direction="northeast_45",
+                lateral_spacing=30, altitude_step=5,
+            ),
+            terrain,
+        )
+        expected_leader_end = -5000.0 + 90.0 * math.sqrt(0.5)
+        self.assertAlmostEqual(ne_group.endpoint_xy[0], expected_leader_end, places=5)
+        self.assertAlmostEqual(ne_group.endpoint_xy[1], expected_leader_end, places=5)
+        for index in range(ne_group.count):
+            points = MODULE._group_path_points(ne_group, index * ne_group.lateral_spacing)
+            for px, py in points:
+                self.assertTrue(-5000.0 <= px <= 5000.0 and -5000.0 <= py <= 5000.0)
+        outer_end = MODULE._group_path_points(ne_group, 90.0)[-1]
+        self.assertAlmostEqual(outer_end[1], -5000.0, places=5)
+
+        # 正弦摆动：推进至场景边界并根据振幅与编队偏移内缩，全程不越出边界。
+        for direction in MODULE.DIRECTIONS:
+            for count in (1, 4):
+                with self.subTest(direction=direction, count=count):
+                    sine_group = MODULE.validate_group_config(
+                        self.group_payload(
+                            count=count, trajectory="sine", direction=direction,
+                            amplitude=100, wavelength=500,
+                            lateral_spacing=30 if count > 1 else 0,
+                            altitude_step=0,
+                        ),
+                        terrain,
+                    )
+                    self.assertLess(sine_group.endpoint_xy[0], -4500.0)
+                    for index in range(sine_group.count):
+                        points = MODULE._group_path_points(
+                            sine_group, index * sine_group.lateral_spacing,
+                        )
+                        for px, py in points:
+                            self.assertTrue(
+                                -5000.0 <= px <= 5000.0 and -5000.0 <= py <= 5000.0,
+                                f"正弦点 ({px}, {py}) 超出边界",
+                            )
 
     def test_rejects_low_altitude_and_distance(self):
         with self.assertRaisesRegex(ValueError, "最高地形30米"):
@@ -521,12 +532,16 @@ class TargetManagerTest(unittest.TestCase):
             MODULE.validate_config(self.payload(distance=99), FakeTerrain())
         with self.assertRaisesRegex(ValueError, "100～10000"):
             MODULE.validate_config(self.payload(distance=10001), FakeTerrain())
+        # 在默认 5 km 半径场景中，正东 6000 m 超出场景边界。
+        with self.assertRaisesRegex(ValueError, "超出地形范围"):
+            MODULE.validate_config(self.payload(distance=6000), FakeTerrain())
         self.assertEqual(
             MODULE.validate_config(self.payload(distance=100), FakeTerrain()).distance,
             100,
         )
+        large_terrain = FakeTerrain(bounds=(-10000.0, -10000.0, 10000.0, 10000.0))
         self.assertEqual(
-            MODULE.validate_config(self.payload(distance=10000), FakeTerrain()).distance,
+            MODULE.validate_config(self.payload(distance=10000), large_terrain).distance,
             10000,
         )
 
@@ -678,12 +693,13 @@ class TargetManagerTest(unittest.TestCase):
 
 class TargetLifecycleTest(unittest.TestCase):
     payload = TargetManagerTest.payload
-    continuous_payload = TargetManagerTest.continuous_payload
+    group_payload = TargetManagerTest.group_payload
 
     def setUp(self):
         self.manager = MODULE.TargetManager.__new__(MODULE.TargetManager)
         self.manager.lock = threading.RLock()
         self.manager.terrain = FakeTerrain()
+        self.manager.mavlink_system_id = 200
         self.manager.session = None
         self.manager.pending_config = None
         self.manager.worker = None
@@ -704,7 +720,7 @@ class TargetLifecycleTest(unittest.TestCase):
                 self.allow_cleanup.set()
                 self.fail_cleanup = False
                 created.append(self)
-                trace.append(("create", config.heading))
+                trace.append(("create", config.model))
 
             def _status(self, state, message):
                 self.state = state
@@ -724,7 +740,7 @@ class TargetLifecycleTest(unittest.TestCase):
                     raise RuntimeError("测试未释放清理屏障")
                 if self.fail_cleanup:
                     raise RuntimeError("模型移除失败")
-                trace.append(("clean", self.config.heading))
+                trace.append(("clean", self.config.model))
 
         self.patch = mock.patch.object(MODULE, "TargetSession", Session)
         self.patch.start()
@@ -746,40 +762,34 @@ class TargetLifecycleTest(unittest.TestCase):
         self.fail("未等到预期会话状态")
 
     def start_first(self):
-        self.manager.start(self.continuous_payload(heading=10))
+        self.manager.start(self.payload())
         self.wait_for(lambda: len(self.created) == 1 and self.created[0].started.is_set())
         return self.created[0]
 
-    def test_replacement_waits_for_cleanup_and_keeps_latest_valid_start(self):
+    def test_stop_then_restart_starts_new_session(self):
         first = self.start_first()
         first.allow_cleanup.clear()
-        self.manager.start(self.continuous_payload(heading=20))
-        self.assertTrue(first.cleaning.wait(3))
-        self.manager.start(self.continuous_payload(heading=30))
-        self.manager.start(self.continuous_payload(latitude=91))
-        self.assertEqual(len(self.created), 1)
-        first.allow_cleanup.set()
-        self.wait_for(lambda: len(self.created) == 2 and self.created[1].started.is_set())
-        self.assertEqual(self.trace[:3], [("create", 10), ("clean", 10), ("create", 30)])
-
-    def test_stop_cancels_pending_replacement(self):
-        first = self.start_first()
-        first.allow_cleanup.clear()
-        self.manager.start(self.continuous_payload(heading=20))
-        self.assertTrue(first.cleaning.wait(3))
         self.manager.stop()
+        self.assertTrue(first.cleaning.wait(3))
         first.allow_cleanup.set()
         self.wait_for(lambda: self.manager.worker is None)
-        self.assertEqual(len(self.created), 1)
         self.assertIsNone(self.manager.session)
         self.assertEqual(self.manager.publish_status.call_args.args[0], "idle")
 
-    def test_invalid_commands_and_legacy_start_preserve_running_session(self):
+        self.manager.start(self.payload(model="xiaobianfu", speed=18))
+        self.wait_for(lambda: len(self.created) == 2 and self.created[1].started.is_set())
+        self.assertEqual(
+            self.trace[:3],
+            [("create", "xiaomotuo"), ("clean", "xiaomotuo"), ("create", "xiaobianfu")],
+        )
+
+    def test_invalid_commands_and_duplicate_start_preserve_running_session(self):
         first = self.start_first()
         for message in (
             "broken", "[]", '{"command":"unknown"}',
-            json.dumps({"command": "start", **self.continuous_payload(heading=None)}),
+            json.dumps({"command": "start", "mode": "continuous", **self.payload()}),
             json.dumps({"command": "start", **self.payload()}),
+            json.dumps({"command": "start", **self.group_payload(trajectory="line")}),
         ):
             self.manager.on_command(SimpleNamespace(data=message))
             self.assertIs(self.manager.session, first)
@@ -787,10 +797,10 @@ class TargetLifecycleTest(unittest.TestCase):
             self.assertEqual(self.manager.publish_status.call_args.args[0], "running")
             self.assertIn("error", self.manager.publish_status.call_args.kwargs)
 
-    def test_cleanup_failure_blocks_replacement_and_can_be_retried(self):
+    def test_cleanup_failure_retains_session_and_can_be_retried_by_stop(self):
         first = self.start_first()
         first.fail_cleanup = True
-        self.manager.start(self.continuous_payload(heading=20))
+        self.manager.stop()
         self.wait_for(lambda: self.manager.worker is None)
         self.assertIs(self.manager.session, first)
         self.assertIsNone(self.manager.pending_config)
@@ -800,13 +810,7 @@ class TargetLifecycleTest(unittest.TestCase):
         self.manager.stop()
         self.wait_for(lambda: self.manager.worker is None)
         self.assertIsNone(self.manager.session)
-
-    def test_continuous_start_replaces_collided_session(self):
-        first = self.start_first()
-        first.state = "collided"
-        self.manager.start(self.continuous_payload(model="xiaobianfu", speed=18))
-        self.wait_for(lambda: len(self.created) == 2 and self.created[1].started.is_set())
-        self.assertEqual(self.created[1].config.model, "xiaobianfu")
+        self.assertEqual(self.manager.publish_status.call_args.args[0], "idle")
 
 if __name__ == "__main__":
     unittest.main()

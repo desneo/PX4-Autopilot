@@ -331,9 +331,10 @@ void TargetControlTest::PublishesStartAndReceivesStatus()
   auto *directionLabel = plugin.PluginItem()->findChild<QQuickItem *>("directionLabel");
   auto *startButton = plugin.PluginItem()->findChild<QQuickItem *>("startTargetButton");
   QVERIFY(trajectory && speedField && direction && distanceLabel && directionLabel && startButton);
-  QCOMPARE(trajectory->property("count").toInt(), 5);
+  QCOMPARE(trajectory->property("count").toInt(), 4);
+  QCOMPARE(trajectory->property("currentText").toString(), QStringLiteral("直线飞行"));
   plugin.PluginItem()->setProperty("targetCollapsed", false);
-  const QStringList trajectories{"center_pass", "continuous", "circle", "sine", "stationary"};
+  const QStringList trajectories{"line", "circle", "sine", "stationary"};
   for (int modelIndex : {1, 2})
   {
     targetModel->setProperty("currentIndex", modelIndex);
@@ -342,7 +343,7 @@ void TargetControlTest::PublishesStartAndReceivesStatus()
     for (int trajectoryIndex = 0; trajectoryIndex < trajectories.size(); ++trajectoryIndex)
     {
       trajectory->setProperty("currentIndex", trajectoryIndex);
-      const bool stationary = trajectoryIndex == 4;
+      const bool stationary = trajectoryIndex == 3;
       QTRY_COMPARE(speedField->property("visible").toBool(), !stationary);
       QTRY_COMPARE(speedRange->property("visible").toBool(), !stationary);
       QCOMPARE(speedField->property("text").toString(), cruiseSpeed);
@@ -374,7 +375,7 @@ void TargetControlTest::PublishesStartAndReceivesStatus()
 
   // 隐藏的巡航速度不参与悬停校验，切回运动轨迹后仍须校验。
   speedField->setProperty("text", QStringLiteral("0"));
-  trajectory->setProperty("currentIndex", 4);
+  trajectory->setProperty("currentIndex", 3);
   plugin.busy = false;
   command.clear();
   QVERIFY(QMetaObject::invokeMethod(startButton, "clicked"));

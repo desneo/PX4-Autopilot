@@ -34,11 +34,10 @@ Item {
   function speedMinimum() { return targetModel.currentIndex === 1 ? 25 : 10 }
   function speedMaximum() { return targetModel.currentIndex === 1 ? 65 : 30 }
   function selectedTrajectory() {
-    if (trajectoryBox.currentIndex === 1) return "continuous"
-    if (trajectoryBox.currentIndex === 2) return "circle"
-    if (trajectoryBox.currentIndex === 3) return "sine"
-    if (trajectoryBox.currentIndex === 4) return "stationary"
-    return "center_pass"
+    if (trajectoryBox.currentIndex === 1) return "circle"
+    if (trajectoryBox.currentIndex === 2) return "sine"
+    if (trajectoryBox.currentIndex === 3) return "stationary"
+    return "line"
   }
   function targetDisplayName(model) {
     var suffix = model.match(/_([2-4])$/)
@@ -487,7 +486,7 @@ Item {
               id: trajectoryBox
               objectName: "trajectoryCombo"
               Layout.fillWidth: true
-              model: ["直线穿越", "持续直飞", "圆形盘旋", "正弦摆动", "定点悬停"]
+              model: ["直线飞行", "圆形盘旋", "正弦摆动", "定点悬停"]
               onCurrentIndexChanged: targetError.text = ""
             }
           }

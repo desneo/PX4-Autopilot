@@ -234,12 +234,11 @@ world 中心固定放置一套无碰撞体的雷达外观，天线相位中心�
 
 速度、距离或其他参数无效时，界面和后端都会提示原因并阻止整组启动。来源距离是距 world 中心的水平距离，允许 `100～10000 m`，默认 `2000 m`。海拔高度使用 MSL，默认值是 world 中心海拔加100米，即当前 world 约 `104.02 m`。后端按每个成员的实际轨迹和高度差检查地形覆盖，运动轨迹的所有成员都必须高于各自整段航线最高地形至少30米；定点悬停只检查每个成员所在点的地形覆盖与30米净空。
 
-“从东向西”在中心正东方生成基准机，“从东北45度”在中心东北方向生成基准机。GUI 提供五种轨迹：
+“从东向西”在中心正东方生成基准机，“从东北45度”在中心东北方向生成基准机。GUI 提供四种轨迹：
 
-- 直线穿越：飞过 world 中心后继续500米，在终点保持静止；
-- 持续直飞：从配置来源点沿指定方向持续飞行，没有自动终点；
+- 直线飞行：从来源点沿指定方向飞过 world 中心并一直推进到当前场景地形边界，在边界终点保持静止（多机编队按最先触及场景边界的成员整组停止，确保全部成员不越界）；
 - 圆形盘旋：以配置半径持续盘旋，可选择顺时针或逆时针；
-- 正弦摆动：从来源点向直线穿越终点推进，按配置振幅和波长横向摆动，到达终点后保持静止；
+- 正弦摆动：从来源点向场景边界推进，按配置振幅和波长横向摆动（自动按振幅与编队偏移内缩终点以避免越界），到达边界终点后保持静止；
 - 定点悬停：直接在指定方位、水平距离和海拔生成靶机，机头朝向中心，持续保持位置和朝向，直到终止或碰撞。面板隐藏速度输入，方位显示“东侧”或“东北45°”；切回运动轨迹后保留原巡航速度。
 
 盘旋半径允许 `10～5000 m`。正弦振幅允许 `1～2000 m`，波长允许 `20～10000 m`。
@@ -269,17 +268,13 @@ world 中心固定放置一套无碰撞体的雷达外观，天线相位中心�
 }
 ```
 
-`speed` 可以省略或为 `0`，其他值无效；`count` 省略时为1。`mode` 省略或使用 `center_pass`，不可与 `mode: "continuous"` 混用。`direction` 使用 `east_west`（东侧）或 `northeast_45`（东北45°）。多架时同时提供 `lateral_spacing` 和 `altitude_step`，编队校验与面板一致。运行中重复启动会被拒绝，需先发送 `{"command":"stop"}`。
+`speed` 可以省略或为 `0`，其他值无效；`count` 省略时为1。`direction` 使用 `east_west`（东侧）或 `northeast_45`（东北45°）。多架时同时提供 `lateral_spacing` 和 `altitude_step`，编队校验与面板一致。运行中重复启动会被拒绝，需先发送 `{"command":"stop"}`。
 
 悬停期间状态为 `running`，说明为“正在定点悬停”，QGC 持续收到固定位置、固定朝向和零速度。航迹 `POSE` 状态持续返回 `speed=0、done=false`；碰撞后立即停止该成员 QGC 遥测并进入失控坠毁、触地即刻移除，停止命令清理全部模型。
 
-### Agent command 连续飞行
+### Agent command 控制示例
 
-agent 在与场景相同的 `GZ_PARTITION=px4_scenario_02_rocket_two_axis_pod`、`GZ_IP=127.0.0.1` 环境下，向 `/scenario/02/target/command` 发布 `gz.msgs.StringMsg`，`data` 为 JSON。命令增加 `"mode":"continuous"` 后，通过 `latitude`、`longitude`、`altitude`、`heading` 指定起始经纬高和航向，所有启动参数必填。速度使用 m/s，海拔为 MSL 米，航向为度、北0°东90°，任意有限航向按360°归一化。机型和速度范围同上。
-
-连续模式不使用 `distance` 或 `direction`，不检查地形覆盖、地图边界或30米净空。经纬度输入分别限制在 `[-90,90]` 和 `[-180,180]`，并沿用当前场景中心的局部 ENU 近似换算；海拔使用现有场景的垂直基准。靶机固定高度、速度和航向持续直飞，没有终点或运行时限，越过地图边界后继续。暂停 Gazebo 时停止推进，恢复仿真后继续。与 PX4 碰撞后立即停止 QGC 遥测并进入失控坠毁、触地即刻移除并自动回到 `idle`（坠落期间也可随时由 agent 停止或替换）。
-
-有效的连续模式 `start` 自动停止并清理当前靶机，再按新参数生成，同型号和已碰撞靶机也可替换。替换期间只保留最新有效 `start`；`stop` 取消待启动配置并清理当前靶机。非法请求不改变当前航迹或待启动配置。清理失败时报告错误并禁止生成新靶机，可用 `stop` 重试清理。未指定 `mode`（或使用 `center_pass`）时使用面板的有限航迹与校验规则，运行中重复启动仍被拒绝。
+agent 在与场景相同的 `GZ_PARTITION=px4_scenario_02_rocket_two_axis_pod`、`GZ_IP=127.0.0.1` 环境下，向 `/scenario/02/target/command` 发布 `gz.msgs.StringMsg`（`data` 为 JSON），支持 `line`（直线飞行）、`circle`（圆形盘旋）、`sine`（正弦摆动）和 `stationary`（定点悬停）。已移除原 `mode: "continuous"` / `trajectory: "continuous"` 连续直飞模式；运行中重复启动会被拒绝，需先发送 `{"command":"stop"}` 回到 `idle`。
 
 订阅 `/scenario/02/target/status` 等待 `starting`、`stopping`、`running`、`collided`、`idle` 或 `error`。单靶状态继续提供 `model`；编队状态另外提供 `target_models` 和逐成员 `targets`，其中包含 `target_id`、`entity_name` 和 `state`。请求被拒绝时，状态中的 `error` 字段说明原因。QGC 发送或编码异常只报告状态并持续重试，不终止航迹。下面的 Python 示例等待 command 连接及每条命令的执行结果，可嵌入 agent：
 
@@ -327,12 +322,11 @@ def command(payload, expected):
             raise TimeoutError("等待靶机状态超时")
 
 command({
-    "command": "start", "mode": "continuous", "model": "xiaomotuo",
-    "speed": 35, "latitude": 32.2178573781, "longitude": 119.1058778441,
-    "altitude": 104.02, "heading": 73.5,
+    "command": "start", "model": "xiaomotuo", "count": 1,
+    "trajectory": "line", "speed": 35, "altitude": 104.02,
+    "distance": 2000, "direction": "east_west",
 }, "running")
-# 在此执行 agent 的训练回合；新回合可直接再次调用上面的 start。
-# 回合结束、需要停止靶机时调用：
+# 回合结束或准备下一轮前，先停止当前靶机：
 # command({"command": "stop"}, "idle")
 ```
 

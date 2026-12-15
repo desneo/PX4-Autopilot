@@ -52,18 +52,6 @@ def coordinate_offset(
     return latitude, longitude
 
 
-def local_position(
-    center_latitude: float, center_longitude: float,
-    latitude: float, longitude: float,
-) -> tuple[float, float]:
-    """当前场景经纬度局部近似的逆变换，返回东、北坐标（米）。"""
-    east = math.radians(longitude - center_longitude) * EARTH_RADIUS_M * math.cos(
-        math.radians(center_latitude)
-    )
-    north = math.radians(latitude - center_latitude) * EARTH_RADIUS_M
-    return east, north
-
-
 def parse_station(value: str) -> tuple[str, int]:
     host, separator, port_text = value.strip().rpartition(":")
     if not separator or not host:
@@ -90,26 +78,20 @@ class TargetConfig:
     altitude: float
     distance: float = 0.0
     direction: str = ""
-    mode: str = "center_pass"
-    initial_xy: tuple[float, float] = (0.0, 0.0)
-    initial_heading: float = 0.0
     entity_name: str = ""
     system_id: int = 0
     source_xy_override: tuple[float, float] | None = None
+    endpoint_xy: tuple[float, float] = (0.0, 0.0)
 
     @property
     def source_xy(self) -> tuple[float, float]:
         if self.source_xy_override is not None:
             return self.source_xy_override
-        if self.mode == "continuous":
-            return self.initial_xy
         unit = DIRECTIONS[self.direction]["unit"]
         return self.distance * unit[0], self.distance * unit[1]
 
     @property
     def heading(self) -> float:
-        if self.mode == "continuous":
-            return self.initial_heading
         return DIRECTIONS[self.direction]["heading"]
 
     @property
@@ -120,11 +102,6 @@ class TargetConfig:
     def velocity_unit(self) -> tuple[float, float]:
         heading = math.radians(self.heading)
         return math.sin(heading), math.cos(heading)
-
-    @property
-    def endpoint_xy(self) -> tuple[float, float]:
-        unit = DIRECTIONS[self.direction]["unit"]
-        return -500.0 * unit[0], -500.0 * unit[1]
 
     @property
     def model_name(self) -> str:
@@ -146,6 +123,7 @@ class TargetGroupConfig:
     wavelength: float = 0.0
     lateral_spacing: float = 0.0
     altitude_step: float = 0.0
+    endpoint_xy: tuple[float, float] = (0.0, 0.0)
     members: tuple[TargetConfig, ...] = ()
 
     @property
@@ -156,11 +134,6 @@ class TargetGroupConfig:
     def source_xy(self) -> tuple[float, float]:
         unit = DIRECTIONS[self.direction]["unit"]
         return self.distance * unit[0], self.distance * unit[1]
-
-    @property
-    def endpoint_xy(self) -> tuple[float, float]:
-        unit = DIRECTIONS[self.direction]["unit"]
-        return -500.0 * unit[0], -500.0 * unit[1]
 
 
 class TerrainMap:
@@ -180,6 +153,41 @@ class TerrainMap:
                 float, float, float, float,
             ]] | None,
         ] = {}
+
+    @property
+    def bounds_enu(self) -> tuple[float, float, float, float]:
+        """返回场景地形 ENU 边界 (min_x, min_y, max_x, max_y)。"""
+        metadata = getattr(self, "metadata", None)
+        if isinstance(metadata, dict):
+            raw = metadata.get("terrain_bounds_enu_m")
+            if isinstance(raw, (list, tuple)) and len(raw) == 4:
+                values = tuple(float(v) for v in raw)
+                if (
+                    all(math.isfinite(v) for v in values)
+                    and values[0] < values[2]
+                    and values[1] < values[3]
+                ):
+                    return values
+        tiles = getattr(self, "tiles", None) or ()
+        if not tiles:
+            raise ValueError("地形元数据缺少场景边界或瓦片定义")
+        min_x = min(
+            float(tile["center_enu_m"][0]) - float(tile["size_m"][0]) / 2.0
+            for tile in tiles
+        )
+        max_x = max(
+            float(tile["center_enu_m"][0]) + float(tile["size_m"][0]) / 2.0
+            for tile in tiles
+        )
+        min_y = min(
+            float(tile["center_enu_m"][1]) - float(tile["size_m"][1]) / 2.0
+            for tile in tiles
+        )
+        max_y = max(
+            float(tile["center_enu_m"][1]) + float(tile["size_m"][1]) / 2.0
+            for tile in tiles
+        )
+        return min_x, min_y, max_x, max_y
 
     def _tile(self, x: float, y: float) -> dict:
         for tile in self.tiles:
@@ -365,22 +373,97 @@ def predict_crash_ground_z(
     return ground
 
 
+def boundary_endpoint_xy(
+    terrain: object,
+    start_xy: tuple[float, float],
+    direction: str,
+    *,
+    count: int = 1,
+    lateral_spacing: float = 0.0,
+    amplitude: float = 0.0,
+    wavelength: float = 0.0,
+) -> tuple[float, float]:
+    """计算直线或正弦航迹在场景边界内的终点，保证全编队及摆幅不越界。"""
+    min_x, min_y, max_x, max_y = terrain.bounds_enu
+    start_x, start_y = start_xy
+    if not (min_x <= start_x <= max_x and min_y <= start_y <= max_y):
+        raise ValueError(f"坐标 ({start_x:.1f}, {start_y:.1f}) 超出地形范围")
+
+    unit_x, unit_y = DIRECTIONS[direction]["unit"]
+    tangent_x, tangent_y = -unit_x, -unit_y
+    normal_x, normal_y = -tangent_y, tangent_x
+
+    offsets = [index * lateral_spacing for index in range(count)]
+    v_min = -amplitude + min(offsets)
+    v_max = amplitude + max(offsets)
+
+    pad_forward = 0.0
+    if amplitude > 0.0 and wavelength > 0.0:
+        max_slope = amplitude * 2.0 * math.pi / wavelength
+        sin_alpha = max_slope / math.hypot(1.0, max_slope)
+        pad_forward = max(abs(offset) for offset in offsets) * sin_alpha
+
+    u_max = math.inf
+    for start_coord, t_comp, n_comp, lower, upper in (
+        (start_x, tangent_x, normal_x, min_x, max_x),
+        (start_y, tangent_y, normal_y, min_y, max_y),
+    ):
+        n_low = min(v_min * n_comp, v_max * n_comp)
+        n_high = max(v_min * n_comp, v_max * n_comp)
+        if abs(t_comp) < 1e-12:
+            if start_coord + n_low < lower or start_coord + n_high > upper:
+                raise ValueError("航线横向偏移或摆动振幅超出场景边界")
+            continue
+        if t_comp < 0.0:
+            u_max = min(u_max, (lower - start_coord - n_low) / t_comp)
+        else:
+            u_max = min(u_max, (upper - start_coord - n_high) / t_comp)
+
+    length = u_max - pad_forward
+    if not math.isfinite(length) or length <= 0.0:
+        raise ValueError("航线受场景边界、摆动振幅或编队偏移限制，无法生成有效航段")
+
+    def envelope_inside(axial_length: float) -> bool:
+        u_end = axial_length + pad_forward
+        for v in (v_min, v_max):
+            ex = start_x + tangent_x * u_end + normal_x * v
+            ey = start_y + tangent_y * u_end + normal_y * v
+            if ex < min_x or ex > max_x or ey < min_y or ey > max_y:
+                return False
+        return True
+
+    if not envelope_inside(length):
+        eps = max(1e-9, abs(length) * 1e-12)
+        for _ in range(16):
+            candidate = length - eps
+            if candidate <= 0.0:
+                raise ValueError("航线受场景边界、摆动振幅或编队偏移限制，无法生成有效航段")
+            if envelope_inside(candidate):
+                length = candidate
+                break
+            eps *= 2.0
+        else:
+            raise ValueError("航线受场景边界、摆动振幅或编队偏移限制，无法生成有效航段")
+
+    return start_x + tangent_x * length, start_y + tangent_y * length
+
+
 def validate_config(
-    payload: dict, terrain: TerrainMap, *, stationary: bool = False,
+    payload: dict,
+    terrain: TerrainMap,
+    *,
+    stationary: bool = False,
+    check_route: bool = True,
 ) -> TargetConfig:
     model = str(payload.get("model", ""))
     if model not in MODEL_RULES:
         raise ValueError("靶机型号必须选择小摩托或小蝙蝠")
     mode = payload.get("mode", "center_pass")
-    if mode not in ("center_pass", "continuous"):
-        raise ValueError("靶机模式只支持 center_pass 或 continuous")
+    if mode != "center_pass":
+        raise ValueError("不支持的靶机模式，已移除 continuous 模式")
     if stationary:
-        if mode != "center_pass":
-            raise ValueError("定点悬停必须使用 center_pass 模式或省略 mode")
         payload = {"speed": 0.0, **payload}
-    fields = ("speed", "altitude", "latitude", "longitude", "heading") if mode == "continuous" else (
-        "speed", "altitude", "distance",
-    )
+    fields = ("speed", "altitude", "distance")
     try:
         if any(isinstance(payload[field], bool) for field in fields):
             raise ValueError("不能使用布尔值")
@@ -389,7 +472,7 @@ def validate_config(
         raise ValueError("速度、海拔高度及航迹参数必须完整且为有效数值") from error
     if not all(math.isfinite(value) for value in values):
         raise ValueError("速度、海拔高度及航迹参数必须是有限数值")
-    speed, altitude = values[:2]
+    speed, altitude, distance = values
     minimum_speed, maximum_speed = MODEL_RULES[model]["speed"]
     if stationary and speed != 0.0:
         raise ValueError("定点悬停速度必须为 0，或省略 speed")
@@ -398,18 +481,6 @@ def validate_config(
             f"{MODEL_RULES[model]['display']}巡航速度必须在 "
             f"{minimum_speed:g}～{maximum_speed:g} m/s"
         )
-    if mode == "continuous":
-        latitude, longitude, heading = values[2:]
-        if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
-            raise ValueError("纬度必须在 -90～90 度，经度必须在 -180～180 度")
-        return TargetConfig(
-            model, speed, altitude, mode=mode,
-            initial_xy=local_position(
-                terrain.center_latitude, terrain.center_longitude, latitude, longitude,
-            ),
-            initial_heading=heading % 360.0,
-        )
-    distance = values[2]
     direction = str(payload.get("direction", ""))
     if direction not in DIRECTIONS:
         raise ValueError("来源方向无效")
@@ -417,18 +488,21 @@ def validate_config(
         raise ValueError("来源距离必须在 100～10000 米")
     unit = DIRECTIONS[direction]["unit"]
     source = distance * unit[0], distance * unit[1]
-    endpoint = -500.0 * unit[0], -500.0 * unit[1]
-    minimum_altitude = (
-        terrain.origin_elevation
-        + terrain.maximum_route_height(source, source if stationary else endpoint)
-        + 30.0
+    endpoint = source if stationary else (
+        boundary_endpoint_xy(terrain, source, direction) if check_route else source
     )
-    if altitude < minimum_altitude:
-        raise ValueError(
-            f"海拔高度至少应为 {minimum_altitude:.1f} m，"
-            + ("以高出悬停点地形30米" if stationary else "以高出整段航线最高地形30米")
+    if check_route:
+        minimum_altitude = (
+            terrain.origin_elevation
+            + terrain.maximum_route_height(source, endpoint)
+            + 30.0
         )
-    return TargetConfig(model, speed, altitude, distance, direction)
+        if altitude < minimum_altitude:
+            raise ValueError(
+                f"海拔高度至少应为 {minimum_altitude:.1f} m，"
+                + ("以高出悬停点地形30米" if stationary else "以高出整段航线最高地形30米")
+            )
+    return TargetConfig(model, speed, altitude, distance, direction, endpoint_xy=endpoint)
 
 
 def _finite_number(payload: dict, field: str, display: str) -> float:
@@ -521,8 +595,8 @@ def validate_group_config(
     trajectory = {"center_pass": "line", "straight": "line"}.get(
         trajectory, trajectory,
     )
-    if trajectory not in {"line", "continuous", "circle", "sine", "stationary"}:
-        raise ValueError("轨迹类型必须选择直线、持续直飞、圆形、正弦或定点悬停")
+    if trajectory not in {"line", "circle", "sine", "stationary"}:
+        raise ValueError("轨迹类型必须选择直线飞行、圆形盘旋、正弦摆动或定点悬停")
     formation_enabled = payload.get("formation_enabled", count > 1)
     if not isinstance(formation_enabled, bool):
         raise ValueError("编队开关必须是布尔值")
@@ -530,7 +604,9 @@ def validate_group_config(
         raise ValueError("多架靶机必须启用编队，避免靶机在同一位置重叠")
 
     stationary = trajectory == "stationary"
-    base = validate_config(payload, terrain, stationary=stationary)
+    base = validate_config(
+        payload, terrain, stationary=stationary, check_route=False,
+    )
     lateral_spacing = _finite_number(
         payload, "lateral_spacing", "横向间距",
     ) if count > 1 else 0.0
@@ -561,6 +637,18 @@ def validate_group_config(
         if not 20.0 <= wavelength <= 10000.0:
             raise ValueError("正弦波长必须在 20～10000 米")
 
+    endpoint_xy = base.source_xy
+    if trajectory in {"line", "sine"}:
+        endpoint_xy = boundary_endpoint_xy(
+            terrain,
+            base.source_xy,
+            base.direction,
+            count=count,
+            lateral_spacing=lateral_spacing,
+            amplitude=amplitude if trajectory == "sine" else 0.0,
+            wavelength=wavelength if trajectory == "sine" else 0.0,
+        )
+
     group = TargetGroupConfig(
         model=base.model,
         trajectory=trajectory,
@@ -575,6 +663,7 @@ def validate_group_config(
         wavelength=wavelength,
         lateral_spacing=lateral_spacing,
         altitude_step=altitude_step,
+        endpoint_xy=endpoint_xy,
     )
     members = []
     for index in range(count):
@@ -602,6 +691,7 @@ def validate_group_config(
             entity_name=entity_name,
             system_id=mavlink_system_id + index,
             source_xy_override=source,
+            endpoint_xy=endpoint_xy,
         ))
     return replace(group, members=tuple(members))
 
@@ -871,11 +961,6 @@ class TargetSession:
         start_x, start_y = self.config.source_xy
         z = self.config.altitude - self.manager.terrain.origin_elevation
         yaw = self.config.yaw
-        if self.config.mode == "continuous":
-            return (
-                f"START_CONTINUOUS {self.config.model_name} {start_x:.12g} {start_y:.12g} "
-                f"{z:.12g} {self.config.speed:.12g} {yaw:.12g}"
-            )
         end_x, end_y = self.config.endpoint_xy
         return (
             f"START {self.config.model_name} {start_x:.12g} {start_y:.12g} "
@@ -998,14 +1083,10 @@ class TargetSession:
                 raise RuntimeError("场景航迹插件未返回靶机位置")
 
         if not self.stop_event.is_set() and not self.collided_event.is_set():
-            destination = (
-                f"沿航向 {self.config.heading:g}° 持续飞行，等待 agent 停止"
-                if self.config.mode == "continuous" else "飞向中心点"
-            )
             self._status(
                 "running",
                 f"{MODEL_RULES[self.config.model]['display']}正以 "
-                f"{self.config.speed:g} m/s {destination}",
+                f"{self.config.speed:g} m/s 沿直线飞向场景边界",
             )
         endpoint_reported = False
         while not self.stop_event.wait(0.05):
@@ -1023,8 +1104,8 @@ class TargetSession:
                 self._send_mavlink()
             with self.truth_lock:
                 done = self.truth is not None and self.truth[4]
-            if self.config.mode != "continuous" and done and not endpoint_reported:
-                self._status("running", "靶机已越过中心点500米，正在终点等待")
+            if done and not endpoint_reported:
+                self._status("running", "靶机已到达场景边界，正在终点等待")
                 endpoint_reported = True
 
     def cleanup(self) -> None:
@@ -1236,7 +1317,7 @@ class TargetGroupSession:
                     session.truth is not None for session in active_sessions
                 )
                 if with_truth and all(session.truth[4] for session in active_sessions):
-                    self._status("running", "编队已到达航迹终点，正在原位等待")
+                    self._status("running", "编队已到达场景边界，正在原位等待")
                     endpoint_reported = True
 
     def cleanup(self) -> None:
@@ -1412,15 +1493,13 @@ class TargetManager:
             if self.shutdown_event.is_set():
                 self.reject_command("靶机管理服务正在退出")
                 return
+            if self.session is not None or self.pending_config is not None:
+                self.reject_command("靶机正在运行，请先终止靶机")
+                return
             group_request = any(
                 field in payload
                 for field in ("count", "trajectory", "formation_enabled")
             )
-            if (group_request or payload.get("mode", "center_pass") == "center_pass") and (
-                self.session is not None or self.pending_config is not None
-            ):
-                self.reject_command("靶机正在运行，请先终止靶机")
-                return
             try:
                 config = (
                     validate_group_config(
@@ -1432,11 +1511,7 @@ class TargetManager:
             except ValueError as error:
                 self.reject_command(str(error))
                 return
-            # 替换期间只保留最新有效配置；旧会话清理完才消费它。
             self.pending_config = config
-            if self.session is not None:
-                self.session.stop_event.set()
-                self.session._status("stopping", "正在清理当前靶机并准备替换…")
             self._ensure_worker()
 
     def _run_sessions(self) -> None:

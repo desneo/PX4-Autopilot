@@ -25,7 +25,7 @@ class TargetTrajectory final : public gz::sim::System,
                                public gz::sim::ISystemConfigure,
                                public gz::sim::ISystemPreUpdate
 {
-  enum class Trajectory {Line, Continuous, Circle, Sine, Stationary};
+  enum class Trajectory {Line, Circle, Sine, Stationary};
 
   struct GroupConfig
   {
@@ -235,8 +235,6 @@ private:
   {
     if (_value == "line")
       _trajectory = Trajectory::Line;
-    else if (_value == "continuous")
-      _trajectory = Trajectory::Continuous;
     else if (_value == "circle")
       _trajectory = Trajectory::Circle;
     else if (_value == "sine")
@@ -266,22 +264,12 @@ private:
     return _stream && !(_stream >> extra) && Valid(_group);
   }
 
-  bool ParseLegacy(const std::string &_action,
-                   std::istringstream &_stream,
-                   GroupConfig &_group)
+  bool ParseLegacy(std::istringstream &_stream, GroupConfig &_group)
   {
     std::string model;
-    _stream >> model >> _group.startX >> _group.startY >> _group.z;
-    if (_action == "START")
-    {
-      _group.trajectory = Trajectory::Line;
-      _stream >> _group.endX >> _group.endY;
-    }
-    else
-    {
-      _group.trajectory = Trajectory::Continuous;
-    }
-    _stream >> _group.speed >> _group.yaw;
+    _group.trajectory = Trajectory::Line;
+    _stream >> model >> _group.startX >> _group.startY >> _group.z
+            >> _group.endX >> _group.endY >> _group.speed >> _group.yaw;
     std::string extra;
     if (!_stream || _stream >> extra)
       return false;
@@ -295,10 +283,10 @@ private:
     std::string action;
     stream >> action;
     Command command;
-    if (action == "START" || action == "START_CONTINUOUS")
+    if (action == "START")
     {
       command.action = Command::Action::Start;
-      if (!this->ParseLegacy(action, stream, command.group))
+      if (!this->ParseLegacy(stream, command.group))
         return;
     }
     else if (action == "START_GROUP")
@@ -550,16 +538,6 @@ private:
     const double dx = this->current.endX - this->current.startX;
     const double dy = this->current.endY - this->current.startY;
     const double length = std::hypot(dx, dy);
-    if (this->current.trajectory == Trajectory::Continuous)
-    {
-      this->progress += this->current.speed * _dt;
-      this->referenceX = this->current.startX +
-          this->progress * std::cos(this->current.yaw);
-      this->referenceY = this->current.startY +
-          this->progress * std::sin(this->current.yaw);
-      this->referenceYaw = this->current.yaw;
-      return;
-    }
     if (this->current.trajectory == Trajectory::Circle)
     {
       this->progress += this->current.speed * _dt;

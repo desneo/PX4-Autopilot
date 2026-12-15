@@ -532,7 +532,7 @@ private:
         this->crashingTargetNames.clear();
     }
     else if (action == "STOP_ALL" || action == "START" ||
-             action == "START_CONTINUOUS" || action == "START_GROUP")
+             action == "START_GROUP")
     {
       this->crashingTargetNames.clear();
     }
