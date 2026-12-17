@@ -23,6 +23,7 @@
   afly5尚未对接CJ，CJ模式明确拒绝；省略开关时沿用原规则。
 
 构建
+  start.sh --simulink 启动时会自动校验默认 libcj_plant.so 与生成C源码指纹，缺失或源码更新时自动执行 CMake Release 重建；也可手动运行：
   python3 -B Tools/simulation/simulink_cj/check_workspace.py
   cmake -S Tools/simulation/simulink_cj/runtime -B Tools/simulation/simulink_cj/runtime/_local/build -DCMAKE_BUILD_TYPE=Release
   cmake --build Tools/simulation/simulink_cj/runtime/_local/build -j2

@@ -121,13 +121,64 @@ def port_plan(config,args):
     return ports
 
 
+def plant_source_fingerprint():
+    generated=ROOT.parent/'model_source/generated/linux_ert/code/CJ_Gazebo_Plant_ert_rtw'
+    if not (generated/'CJ_Gazebo_Plant.h').is_file():
+        raise ValueError('缺少CJ统一环境生成代码，请先在MATLAB执行统一导出')
+    sources=[ROOT/'CMakeLists.txt',ROOT/'cj_model_api.c',ROOT/'cj_model_api.h']
+    for path in sorted(generated.iterdir()):
+        if path.is_file() and path.suffix in ('.c','.h') and path.name not in ('ert_main.c','rt_main.c'):
+            sources.append(path)
+    hasher=hashlib.sha256()
+    for path in sources:
+        hasher.update(str(path.relative_to(PX4_ROOT)).encode('utf-8'))
+        hasher.update(b'\0')
+        hasher.update(digest(path).encode('ascii'))
+        hasher.update(b'\n')
+    return hasher.hexdigest()
+
+
+def ensure_default_library(library):
+    """默认构建路径在.so缺失或生成C源码变更时自动重建；自定义路径绝不触碰。"""
+    build_dir=LOCAL/'build'
+    default_library=(build_dir/'libcj_plant.so').resolve()
+    if library.resolve()!=default_library:
+        return False
+    source_sha=plant_source_fingerprint()
+    stamp=build_dir/'.cj_plant_sources.sha256'
+    if library.is_file() and stamp.is_file():
+        try:
+            recorded=json.loads(stamp.read_text(encoding='utf-8'))
+            if recorded.get('sources_sha256')==source_sha and recorded.get('library_sha256')==digest(library):
+                return False
+        except (OSError,ValueError,TypeError):
+            pass
+    if shutil.which('cmake') is None:
+        raise ValueError('缺少自动构建CJ模型所需的cmake命令')
+    print('检测到CJ模型源码更新或动态库缺失，正在自动重建 libcj_plant.so ...',flush=True)
+    for command in (['cmake','-S',str(ROOT),'-B',str(build_dir),'-DCMAKE_BUILD_TYPE=Release'],
+                    ['cmake','--build',str(build_dir),'-j2']):
+        completed=subprocess.run(command,capture_output=True,text=True)
+        if completed.returncode!=0:
+            detail=(completed.stderr or completed.stdout or '').strip()
+            raise RuntimeError(f'自动重建 libcj_plant.so 失败：{detail}')
+    if not library.is_file():
+        raise RuntimeError(f'自动重建完成后仍缺少目标动态库：{library}')
+    write_json(stamp,{'sources_sha256':source_sha,'library_sha256':digest(library)})
+    return True
+
+
 def preflight(args):
     config,paths=load_config(args.config)
+    try:
+        ensure_default_library(paths['library'])
+    except (OSError,ValueError,RuntimeError) as error:
+        raise ValueError(f'正式链路尚未就绪：CJ统一环境模型自动构建失败：{error}') from error
     try:
         from .model import inspect_model
     except ImportError:
         from model import inspect_model
-    # 此处只查询ABI元数据，不initialize；先于端口绑定、mkdir和任何构建。
+    # 此处只查询ABI元数据，不initialize；先于端口绑定、mkdir和任何业务构建。
     try: model=inspect_model(paths['library'])
     except (OSError,ValueError,AttributeError) as error:
         raise ValueError(f'正式链路尚未就绪：CJ统一环境模型预检失败：{error}') from error

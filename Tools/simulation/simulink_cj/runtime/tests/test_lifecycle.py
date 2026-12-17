@@ -233,6 +233,33 @@ class LauncherTests(unittest.TestCase):
             execute.assert_not_called();workspace.assert_not_called()
             conflicts.assert_not_called();socket.assert_not_called()
 
+    def test_ensure_default_library_rebuilds_only_when_missing_or_stale(self):
+        with tempfile.TemporaryDirectory() as directory:
+            local=Path(directory);build=local/'build';lib=build/'libcj_plant.so'
+            calls=[]
+            def fake_run(cmd,capture_output=True,text=True):
+                calls.append(cmd)
+                if '--build' in cmd:
+                    build.mkdir(parents=True,exist_ok=True)
+                    lib.write_bytes(b'built-so-v1')
+                return subprocess.CompletedProcess(cmd,0,'','')
+            with patch.object(launcher,'LOCAL',local), \
+                 patch.object(launcher,'plant_source_fingerprint',side_effect=['sha-v1','sha-v1','sha-v2']), \
+                 patch.object(launcher.shutil,'which',return_value='/usr/bin/cmake'), \
+                 patch.object(launcher.subprocess,'run',side_effect=fake_run):
+                # 非默认路径绝不触发自动重建。
+                self.assertFalse(launcher.ensure_default_library(Path('/readonly/custom.so')))
+                self.assertEqual(calls,[])
+                # 首次缺失自动构建并写指纹。
+                self.assertTrue(launcher.ensure_default_library(lib))
+                self.assertEqual(len(calls),2)
+                # 源码与.so均未变时直接跳过。
+                self.assertFalse(launcher.ensure_default_library(lib))
+                self.assertEqual(len(calls),2)
+                # 源码指纹变更时触发自动重建。
+                self.assertTrue(launcher.ensure_default_library(lib))
+                self.assertEqual(len(calls),4)
+
     def test_runtime_romfs_copy_routes_hil_and_keeps_sources_unchanged(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);source=root/'source';init=source/'init.d-posix'
