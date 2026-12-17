@@ -35,7 +35,7 @@ nav.body_rates_rps = [0 0 0];
 nav.origin_lla = [40.1540302 116.2593683 50];
 
 cases(1).name = 'nominal';
-cases(1).motor = [0.08 0.08 0.08 0.08];
+cases(1).motor = [0.22 0.22 0.22 0.22];
 cases(1).gravity = [0 0 9.80665];
 cases(1).wind = [0 0 0];
 cases(1).temperature = 288.15;
@@ -45,7 +45,7 @@ cases(1).sound = 340.294;
 cases(1).terrain = zeros(1,15);
 
 cases(2).name = 'wind_low_density';
-cases(2).motor = [0.08 0.08 0.08 0.08];
+cases(2).motor = [0.22 0.22 0.22 0.22];
 cases(2).gravity = [0 0 9.79];
 cases(2).wind = [5 -2 1];
 cases(2).temperature = 270;

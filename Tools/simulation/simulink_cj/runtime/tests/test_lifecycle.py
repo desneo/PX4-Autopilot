@@ -250,8 +250,11 @@ class LauncherTests(unittest.TestCase):
             self.assertIn('param set CA_ROTOR1_PX -0.20849043443285356',text)
             self.assertIn('param set SIM_GZ_EN 0',text)
             self.assertIn('param set THR_MDL_FAC 0',text)
-            self.assertIn('param set MPC_THR_HOVER 0.153',text)
-            self.assertIn('param set MPC_THR_MIN 0.05',text)
+            self.assertIn('param set MPC_THR_HOVER 0.212',text)
+            self.assertIn('param set MPC_THR_MIN 0.12',text)
+            self.assertIn('param set MC_ROLLRATE_K 0.57',text)
+            self.assertIn('param set MC_ROLLRATE_D 0.002',text)
+            self.assertIn('param set IMU_GYRO_CUTOFF 25',text)
             self.assertIn('param set EKF2_DECL_TYPE 0',text)
             self.assertIn('param set EKF2_MAG_DECL 45',text)
             # 从实际airframe构造效能矩阵，覆盖PX4在伪逆前清除弱控制轴的规则。
@@ -286,7 +289,7 @@ class LauncherTests(unittest.TestCase):
             mix[:, 5] /= np.mean(np.abs(mix[:, 5]))
             commands = []
             for yaw in (.01, -.01):
-                control = np.array([0., 0., yaw, 0., 0., -.153])
+                control = np.array([0., 0., yaw, 0., 0., -.212])
                 motors = mix @ control
                 self.assertTrue(np.all((motors > 0.) & (motors < 1.)))
                 allocated_yaw = (matrix @ motors)[2] * yaw_scale

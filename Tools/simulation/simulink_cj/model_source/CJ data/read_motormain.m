@@ -26,7 +26,7 @@ file_output_mat         = 'Motordata_AllParams_KV380_1313.mat';    % 最终输�
 % 1.2 物理与硬件参数
 cfg_Ts            = 0.01;   % 硬件采样周期 (s) (100Hz = 0.01s)
 cfg_rho           = 1.215;  % 空气密度 (kg/m^3)
-cfg_D_inch        = 15;     % 螺旋桨直径 (寸) (换桨时在此修改)
+cfg_D_inch        = 13;     % 螺旋桨直径 (寸) (换桨时在此修改)
 cfg_ref_voltage   = 48.0;   % 基准电压 (V)
 
 % 1.3 大阶跃工况提取阈值

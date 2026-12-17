@@ -32,11 +32,16 @@
     src/modules/simulation/pwm_out_sim/PWMSim.cpp:45–50、61–93
     src/modules/simulation/simulator_mavlink/SimulatorMavlink.cpp:116–127
 
-当前true专用初始化
+当前true专用初始化（KV380+1313电机 + 13寸Scaled_1313N桨 + KV380-1313真机飞控参数）
     THR_MDL_FAC = 0
-    MPC_THR_HOVER = 0.153
-    MPC_THR_MIN = 0.05
+    MPC_THR_HOVER = 0.212
+    MPC_THR_MIN = 0.12
+    MPC_THR_MAX = 1
     MPC_USE_HTE = 0
+    MC_ROLL_P / MC_PITCH_P = 6.5, MC_YAW_P = 2.8
+    MC_ROLLRATE / PITCHRATE: K=0.57, P=0.15, I=0.2, D=0.002, INT_LIM=0.3, MAX=150
+    MC_YAWRATE: K=1.2, P=0.2, I=0.1, D=0, INT_LIM=0.3, MAX=100
+    IMU_GYRO_CUTOFF = 25, IMU_DGYRO_CUTOFF = 20, IMU_ACCEL_CUTOFF = 25
   launcher只把这些param set写入本次runtime airframe，不修改共享ROMFS或资产airframe。
   THR_MDL_FAC=0使HIL实际signal直接对应CJ throttle；CJ内部真实非线性仍完整保留。
   MPC_USE_HTE=0让位置控制器使用上述固定初值，不把自动估计当作已验证的接口修正。
@@ -44,21 +49,21 @@
 静态数值依据
   参考条件为48V、无风、水平静止、J=0、四桨同转速、质量5kg、
   密度1.225kg/m³、重力9.80665m/s²。忽略启动/滑转瞬态和微小CG不对称分配。
-  螺旋桨直径D=0.381m，Ct(J=0)=0.10497965969306441。
+  螺旋桨直径D=13*0.0254=0.3302m，Ct(J=0)=0.122149，Cq(J=0)=0.0131475（1313N 4阶多项式拟合）。
   稳态推力：单桨F=rho*(RPM/60)²*D⁴*Ct，总推力为4F。
-  因此悬停RPM=60*sqrt(m*g/(4*rho*D⁴*Ct))=4035.487613926133。
-  已接受BaseRPM表的相邻点为：
-    throttle 0.140661267966057 -> 3831.2168529591977 RPM
+  因此悬停RPM=60*sqrt(m*g/(4*rho*D⁴*Ct))=4980.8 RPM。
+  Motordata_AllParams_KV380_1313 BaseRPM表的相邻点为：
     throttle 0.19015257169040697 -> 4652.661662501813 RPM
-  线性插值得到悬停实际signal=0.1529683957920247，故固定初值取0.153。
+    throttle 0.240881 -> 5412.79 RPM
+  线性插值得到悬停实际signal=0.2121，故固定初值取0.212；满表74.2%油门(12110 RPM)静推重比约5.91。
+  MPC_THR_MIN=0.12对齐KV380-1313真机日志，远高于死区0.04044，静态总推力约23.7N(约0.48倍重力)。
   实际运行的地理高度、温度、密度和重力变化时，平衡值也会变化；
   该海平面参考只用于接口初始化，不是所有环境下的保证悬停油门。
   原始来源：
-    Tools/simulation/simulink_cj/model_source/Init_Geom.m:2（质量）
-    Tools/simulation/simulink_cj/g2/wind_code/G2_CJ_Plant_Export_data.c:663（Ct0）
-    同文件:1452–1469（BaseRPM表与throttle轴）
-    Tools/simulation/simulink_cj/g2/wind_code/G2_CJ_Plant_Export.c:2551–2553（推力公式）
-    同文件:1272–1275、4041–4051（48V修正因子为1）
+    Tools/simulation/simulink_cj/model_source/Init_Geom.m:26（D=13*0.0254）
+    Tools/simulation/simulink_cj/model_source/Motordata_AllParams_KV380_1313.mat（BaseRPM表与throttle轴）
+    Tools/simulation/simulink_cj/model_source/CJ data/data source/旋翼/Scaled_1313NPropeller_Data.csv
+    Tools/simulation/simulink_cj/model_source/generated/linux_ert/code/CJ_Gazebo_Plant_ert_rtw/CJ_Gazebo_Plant_data.c
 
 不能套用SDF机型原参数的原因
   在THR_MDL_FAC=1时，上述实际signal对应的分配器悬停控制量仅为0.023399330111185522。
@@ -107,17 +112,15 @@
   motor101..104对应的roll/pitch/yaw符号依次为(-,+,+)、(+,-,+)、(+,+,-)、(-,-,-)，
   与真实CJ接口测得方向全部一致，controls[0,3,1,2]的通道映射在此工况通过。
   roll/pitch杠杆臂力矩残差不大于2.71e-20Nm；
-  实测|ΔMz/(-ΔFz)|为0.029591855617967285..0.029591855617967334m，
-  与当前名义KM=0.029591855617967313m一致到浮点舍入。
-  正式airframe四转子CT统一6.5，保留上述几何与KM比例；yaw效能为±0.1923470615，
+  实测|ΔMz/(-ΔFz)|为0.035541240583422m（1313N 13寸桨），
+  与当前名义KM=0.035541240583422m一致到浮点舍入。
+  正式airframe四转子CT统一6.5，保留上述几何与KM比例；yaw效能为±0.231018，
   大于当前PX4的0.05弱效能过滤阈值，保留完整roll/pitch/yaw/thrust控制维度。
   统一效能尺度仅用于PX4归一化分配，不修改CJ标定电机、气动表或.so。
   该KM结果只代表此次来流/状态，不将其扩展为所有推进比下的精确常数。
-  本次五进程前后库SHA256一致：
-    7d1b588d2cbfa83698a93e9f842bf385b5228c8813f76c7dc642655697aabd4e
+  本次五进程前后库SHA256一致（KV380+1313生产库，单路0.22复核通过）：
+    7d39845f6165f3232cebd0fadca78d3a22d8d3ad62fb272131875fd58b38c700
   ignored证据：
-    runtime/_local/implementation_checks/motor_direction_probe.py
-    runtime/_local/implementation_checks/motor_direction_20261208T0835/summary.json
-    同目录channel_0..4.json保留全部初始/端点输出、RPM历史、输入及库SHA。
+    runtime/_local/kv380_1313_checks/motor_probe_summary.json
   此结论是10ms真实接口方向与比例核验，不是电机性能标定，不覆盖非零姿态转换、
   解锁、持续运行或完整飞控闭环。新库或平台分配参数变化后必须重新核对相应接口。

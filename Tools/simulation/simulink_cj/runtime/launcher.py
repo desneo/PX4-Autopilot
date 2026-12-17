@@ -181,9 +181,44 @@ def copy_px4_etc(source,destination,generated_model,model_name,world_meta=None):
     with output.open('a',encoding='utf-8') as stream:
         stream.write('\n# CJ本次HIL运行；不启动gz飞控桥。\nparam set SIM_GZ_EN 0\nparam set EKF2_HGT_REF 1\nparam set CA_ROTOR_COUNT 4\n')
         # HIL传递实际电机signal。原SDF的开方补偿及最小推力不能套用CJ标定表。
-        # .153来自5kg/标准海平面/J=0推力平衡，仅作固定接口初值，非电机重标定。
-        stream.write('param set THR_MDL_FAC 0\nparam set MPC_THR_HOVER 0.153\n'
-                     'param set MPC_THR_MIN 0.05\nparam set MPC_USE_HTE 0\n')
+        # .212来自5kg/标准海平面/J=0推力平衡(KV380+1313N 13寸桨)，仅作固定接口初值，非电机重标定。
+        # 姿态/角速率/滤波与油门上下限对齐真机实飞日志 KV380-1313_1kg_20261118.ulg。
+        stream.write(
+            'param set THR_MDL_FAC 0\n'
+            'param set MPC_THR_HOVER 0.212\n'
+            'param set MPC_THR_MIN 0.12\n'
+            'param set MPC_THR_MAX 1\n'
+            'param set MPC_USE_HTE 0\n'
+            'param set MC_ROLL_P 6.5\n'
+            'param set MC_PITCH_P 6.5\n'
+            'param set MC_YAW_P 2.8\n'
+            'param set MC_ROLLRATE_K 0.57\n'
+            'param set MC_ROLLRATE_P 0.15\n'
+            'param set MC_ROLLRATE_I 0.2\n'
+            'param set MC_ROLLRATE_D 0.002\n'
+            'param set MC_RR_INT_LIM 0.3\n'
+            'param set MC_ROLLRATE_MAX 150\n'
+            'param set MC_PITCHRATE_K 0.57\n'
+            'param set MC_PITCHRATE_P 0.15\n'
+            'param set MC_PITCHRATE_I 0.2\n'
+            'param set MC_PITCHRATE_D 0.002\n'
+            'param set MC_PR_INT_LIM 0.3\n'
+            'param set MC_PITCHRATE_MAX 150\n'
+            'param set MC_YAWRATE_K 1.2\n'
+            'param set MC_YAWRATE_P 0.2\n'
+            'param set MC_YAWRATE_I 0.1\n'
+            'param set MC_YAWRATE_D 0\n'
+            'param set MC_YR_INT_LIM 0.3\n'
+            'param set MC_YAWRATE_MAX 100\n'
+            'param set MC_AIRMODE 0\n'
+            'param set MC_ACRO_EXPO 0.6\n'
+            'param set MC_ACRO_R_MAX 600\n'
+            'param set MC_ACRO_P_MAX 500\n'
+            'param set MC_ACRO_Y_MAX 360\n'
+            'param set IMU_GYRO_CUTOFF 25\n'
+            'param set IMU_DGYRO_CUTOFF 20\n'
+            'param set IMU_ACCEL_CUTOFF 25\n'
+        )
         if world_meta is not None:
             east,north,up=world_meta['magnetic_enu_tesla']
             if not all(math.isfinite(value) for value in (east,north,up)) or math.hypot(east,north)<=0:
@@ -191,12 +226,12 @@ def copy_px4_etc(source,destination,generated_model,model_name,world_meta=None):
             # HIL磁场来自World；不能再以另一地磁模型的偏角解释该测量。
             declination=math.degrees(math.atan2(east,north))
             stream.write(f'param set EKF2_DECL_TYPE 0\nparam set EKF2_MAG_DECL {declination:.17g}\n')
-        # 四转子统一采用PX4默认效能尺度，KM物理比例保持不变。
-        # CT*|KM|约0.19235，大于PX4的0.05弱效能阈值，保留偏航分配通道。
+        # 四转子统一采用PX4默认效能尺度，KM物理比例匹配1313N 13寸桨实测值。
+        # CT*|KM|约0.23102，大于PX4的0.05弱效能阈值，保留偏航分配通道。
         for i,(position,sign) in enumerate(zip(positions,(1,1,-1,-1))):
             stream.write(f'param set PWM_MAIN_FUNC{i+1} {101+i}\n')
             for axis,value in zip(('PX','PY','PZ'),position): stream.write(f'param set CA_ROTOR{i}_{axis} {value:.17g}\n')
-            for axis,value in (('AX',0),('AY',0),('AZ',-1),('CT',6.5),('KM',sign*.029591855617967313)):
+            for axis,value in (('AX',0),('AY',0),('AZ',-1),('CT',6.5),('KM',sign*.035541240583422)):
                 stream.write(f'param set CA_ROTOR{i}_{axis} {value:.17g}\n')
     return output
 
@@ -506,6 +541,7 @@ def execute(args,config,paths,model,workspace):
              ROOT.parent/'model_source/library/library.slx',ROOT.parent/'model_source/Init_CJ.m',
              ROOT.parent/'model_source/Init_Geom.m',ROOT.parent/'model_source/Init_IC.m',
              ROOT.parent/'model_source/Motordata_AllParams_KV380_1313.mat',
+             ROOT.parent/'model_source/CJ data/data source/旋翼/Scaled_1313NPropeller_Data.csv',
              ROOT.parent/'model_source/generated/linux_ert/code/CJ_Gazebo_Plant_ert_rtw/CJ_Gazebo_Plant.c',
              ROOT.parent/'model_source/generated/linux_ert/code/CJ_Gazebo_Plant_ert_rtw/CJ_Gazebo_Plant_data.c') if path.is_file()},
           'configuration_sha256':digest(args.config),'options':{k:str(v) if isinstance(v,Path) else v for k,v in vars(args).items()},

@@ -1,5 +1,5 @@
-%% 读取 1512 Scaled 数据
-prop_data = readtable('Scaled_1512EPropeller_Data.xlsx');
+%% 读取 1313N Scaled 数据（APC PER3_13x13N 按 KV380_1313 台架静点缩放）
+prop_data = readtable('Scaled_1313NPropeller_Data.csv');
 
 sorted_data = sortrows(prop_data, 'J_Adv_Ratio_');
 
@@ -15,8 +15,8 @@ Cq_raw = table_1d.Cq;
 Cp_raw = table_1d.Cp;
 
 % 2. 使用二次或三次多项式进行曲线拟合 (Polyfit)，彻底滤除高频局部震荡
-% 气动拉力和功率衰减曲线在正常工作区内非常平滑，一般 3 阶多项式就足够完美表征
-poly_order = 3; 
+% 1313N 高螺距桨使用 4 阶多项式可保证 Ct(J) 严格单调且 J=0 贴合台架静推力
+poly_order = 4; 
 
 p_Ct = polyfit(J_raw, Ct_raw, poly_order);
 p_Cq = polyfit(J_raw, Cq_raw, poly_order);

@@ -5,7 +5,7 @@
  *
  * Model version                  : 1.7
  * Simulink Coder version         : 25.2 (R2025b) 28-Jul-2025
- * C/C++ source code generated on : Tue Dec  8 16:39:35 2026
+ * C/C++ source code generated on : Thu Dec 17 15:53:31 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: Intel->x86-64 (Linux 64)
@@ -2195,8 +2195,8 @@ void CJ_Gazebo_Plant_output(void)
    *  Trigonometry: '<S225>/Sin'
    *  Trigonometry: '<S248>/Atan2'
    */
-  rtb_Divide1 = rtb_Sqrt / 0.381 / CJ_Gazebo_Plant_B.MinMax * (real_T)(rtb_Sqrt >
-    0.0) * sin(57.295779513082323 * rt_atan2d_snf(rtb_MatrixMultiply2_2,
+  rtb_Divide1 = rtb_Sqrt / 0.3302 / CJ_Gazebo_Plant_B.MinMax * (real_T)(rtb_Sqrt
+    > 0.0) * sin(57.295779513082323 * rt_atan2d_snf(rtb_MatrixMultiply2_2,
     rtb_MatrixMultiply2_0) * 0.017453292519943295);
 
   /* SignalConversion generated from: '<S231>/Matrix Multiply2' incorporates:
@@ -2328,9 +2328,9 @@ void CJ_Gazebo_Plant_output(void)
    *  Trigonometry: '<S226>/Sin'
    *  Trigonometry: '<S271>/Atan2'
    */
-  rtb_Atan2 = rtb_Sqrt / 0.381 / CJ_Gazebo_Plant_B.MinMax_m * (real_T)(rtb_Sqrt >
-    0.0) * sin(57.295779513082323 * rt_atan2d_snf(Product1_2, Product1_0) *
-               0.017453292519943295);
+  rtb_Atan2 = rtb_Sqrt / 0.3302 / CJ_Gazebo_Plant_B.MinMax_m * (real_T)(rtb_Sqrt
+    > 0.0) * sin(57.295779513082323 * rt_atan2d_snf(Product1_2, Product1_0) *
+                 0.017453292519943295);
 
   /* SignalConversion generated from: '<S254>/Matrix Multiply2' incorporates:
    *  Constant: '<S226>/Constant1'
@@ -2461,7 +2461,7 @@ void CJ_Gazebo_Plant_output(void)
    *  Trigonometry: '<S227>/Sin'
    *  Trigonometry: '<S294>/Atan2'
    */
-  rtb_Atan = rtb_Sqrt / 0.381 / CJ_Gazebo_Plant_B.MinMax_k * (real_T)(rtb_Sqrt >
+  rtb_Atan = rtb_Sqrt / 0.3302 / CJ_Gazebo_Plant_B.MinMax_k * (real_T)(rtb_Sqrt >
     0.0) * sin(57.295779513082323 * rt_atan2d_snf(rtb_Add4_1, rtb_Add4_0) *
                0.017453292519943295);
 
@@ -2576,9 +2576,9 @@ void CJ_Gazebo_Plant_output(void)
    *  Trigonometry: '<S228>/Sin'
    *  Trigonometry: '<S317>/Atan2'
    */
-  rtb_Gain_e = rtb_Sqrt / 0.381 / CJ_Gazebo_Plant_B.MinMax_a * (real_T)(rtb_Sqrt
-    > 0.0) * sin(57.295779513082323 * rt_atan2d_snf(tmp_3, rtb_Gain_m) *
-                 0.017453292519943295);
+  rtb_Gain_e = rtb_Sqrt / 0.3302 / CJ_Gazebo_Plant_B.MinMax_a * (real_T)
+    (rtb_Sqrt > 0.0) * sin(57.295779513082323 * rt_atan2d_snf(tmp_3, rtb_Gain_m)
+    * 0.017453292519943295);
 
   /* SignalConversion generated from: '<S300>/Matrix Multiply2' incorporates:
    *  Constant: '<S228>/Constant1'
@@ -3053,7 +3053,7 @@ void CJ_Gazebo_Plant_output(void)
    */
   rtb_Add2_tmp = -(CJ_Gazebo_Plant_U.environment.density_kgpm3 *
                    CJ_Gazebo_Plant_B.Square_c * CJ_Gazebo_Plant_ConstB.Square2_a
-                   * 0.381 * look1_binlcapw(rtb_Divide1,
+                   * 0.3302 * look1_binlcapw(rtb_Divide1,
     CJ_Gazebo_Plant_ConstP.pooled31, CJ_Gazebo_Plant_ConstP.pooled33, 49U));
 
   /* Sum: '<S231>/Add' incorporates:
@@ -3140,7 +3140,7 @@ void CJ_Gazebo_Plant_output(void)
    *  Trigonometry: '<S24>/Atan'
    */
   rtb_Atan = CJ_Gazebo_Plant_U.environment.density_kgpm3 *
-    CJ_Gazebo_Plant_B.Square_a * CJ_Gazebo_Plant_ConstB.Square2_gn * 0.381 *
+    CJ_Gazebo_Plant_B.Square_a * CJ_Gazebo_Plant_ConstB.Square2_gn * 0.3302 *
     look1_binlcapw(rtb_Atan, CJ_Gazebo_Plant_ConstP.pooled31,
                    CJ_Gazebo_Plant_ConstP.pooled33, 49U);
 
@@ -3163,7 +3163,7 @@ void CJ_Gazebo_Plant_output(void)
    *  Trigonometry: '<S22>/Atan2'
    */
   rtb_Add2_tmp = CJ_Gazebo_Plant_U.environment.density_kgpm3 *
-    CJ_Gazebo_Plant_B.Square_h * CJ_Gazebo_Plant_ConstB.Square2_l * 0.381 *
+    CJ_Gazebo_Plant_B.Square_h * CJ_Gazebo_Plant_ConstB.Square2_l * 0.3302 *
     look1_binlcapw(rtb_Atan2, CJ_Gazebo_Plant_ConstP.pooled31,
                    CJ_Gazebo_Plant_ConstP.pooled33, 49U);
 
@@ -3175,7 +3175,7 @@ void CJ_Gazebo_Plant_output(void)
    *  Product: '<S305>/Product'
    */
   rtb_Atan2 = CJ_Gazebo_Plant_U.environment.density_kgpm3 *
-    CJ_Gazebo_Plant_B.Square_a1 * CJ_Gazebo_Plant_ConstB.Square2_lh * 0.381 *
+    CJ_Gazebo_Plant_B.Square_a1 * CJ_Gazebo_Plant_ConstB.Square2_lh * 0.3302 *
     look1_binlcapw(rtb_Gain_e, CJ_Gazebo_Plant_ConstP.pooled31,
                    CJ_Gazebo_Plant_ConstP.pooled33, 49U);
 

@@ -5,7 +5,7 @@ CJ模型与Gazebo平台导出
   CJ_Gazebo_Plant.slx：四路实际电机油门、外部环境和启动初值的独立平台入口。
   library/library.slx中的CJ_PlantCore是两入口共用的动力学核心。
   调试入口的Aerodynamic_CJ包装提供独立COESA/WGS环境；平台入口由Gazebo供环境。
-  标定数据使用Motordata_AllParams_KV380_1313.mat，机体参数/气动数据保持CJ来源。
+  标定数据使用Motordata_AllParams_KV380_1313.mat，旋翼气动匹配13寸Scaled_1313NPropeller_Data.csv（D=13in），机体气动保持CJ来源。
 
 平台模块
   ExternalEnvironmentInterface：分发NED重力/风、温度/压力/密度/声速及CJ地面参考。

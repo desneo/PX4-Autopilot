@@ -23,7 +23,7 @@ Geom.Ycg = 42.840*10^(-3);    % m
 Geom.Zcg = 0.390 *10^(-3);    % m
 
 %% 旋翼几何参数
-Geom.Prop.D = 15*0.0254;          % m
+Geom.Prop.D = 13*0.0254;          % m (1313桨，匹配5315KV380_1313电机)
 Geom.Prop1.Xac = -295*10^(-3);    % m
 Geom.Prop1.Yac = -48.11*10^(-3);  % m
 Geom.Prop1.Zac = 0;               % m

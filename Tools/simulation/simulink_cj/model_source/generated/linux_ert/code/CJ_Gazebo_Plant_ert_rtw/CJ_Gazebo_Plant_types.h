@@ -5,7 +5,7 @@
  *
  * Model version                  : 1.7
  * Simulink Coder version         : 25.2 (R2025b) 28-Jul-2025
- * C/C++ source code generated on : Tue Dec  8 16:39:35 2026
+ * C/C++ source code generated on : Thu Dec 17 15:53:31 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: Intel->x86-64 (Linux 64)
