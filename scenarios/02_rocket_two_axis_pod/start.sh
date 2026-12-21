@@ -249,6 +249,8 @@ PX4_DIR=$(cd -- "${SCRIPT_DIR}/../.." && pwd)
 PX4_BIN="${PX4_DIR}/build/px4_sitl_default/bin/px4"
 PX4_ETC="${PX4_DIR}/build/px4_sitl_default/etc"
 RUNTIME_DIR="${TMPDIR:-/tmp}/px4-scenarios/02_rocket_two_axis_pod"
+PROC_ROOT="${SCENARIO02_PROC_ROOT:-/proc}"
+PX4_LOCK_DIR="${SCENARIO02_PX4_LOCK_DIR:-/tmp}"
 ASSETS_ROOT="${PX4_GAZEBO_ASSETS_ROOT:-${PX4_DIR}/../px4-gazebo-assets}"
 ASSETS_URL="${PX4_GAZEBO_ASSETS_URL:-https://github.com/desneo/px4-gazebo-assets.git}"
 BRIDGE_PYTHON="${GIMBAL_PYTHON:-python3}"
@@ -259,20 +261,172 @@ if [[ $SIMULINK_MODE == true ]]; then
 	exec python3 -B "$PX4_DIR/Tools/simulation/simulink_cj/runtime/launcher.py" "${SIMULINK_ARGV[@]}"
 fi
 
-if pgrep -f '[/]build/px4_sitl[^/]*/bin/px4' >/dev/null \
-	|| pgrep -f '(^|[ /])gz sim([ ]|$)' >/dev/null \
-	|| pgrep -f '[g]imbal_bridge[.]py' >/dev/null \
-	|| pgrep -f '[t]wo_axis_pod/controller/service/rtsp_relay[.]py' >/dev/null \
-	|| pgrep -f '[z]hongke-d80/controller/service/rtsp_relay[.]py' >/dev/null \
-	|| pgrep -f '[a]isheng-d75/gateway/(main|video_worker|rtsp_server)[.]py' >/dev/null \
-	|| pgrep -f '[a]isheng-d65/gateway/(main|video_worker|rtsp_server)[.]py' >/dev/null \
-	|| pgrep -f '[j]ielian-A2416A/(gateway/main|video/rtsp_server)[.]py' >/dev/null \
-	|| pgrep -f '[c]ollision_manager[.]py.*--aircraft-count' >/dev/null \
-	|| pgrep -f '[t]arget_manager[.]py.*--world geo_32_217857_119_105878' >/dev/null \
-	|| pgrep -f '[r]adar_manager[.]py.*--world geo_32_217857_119_105878' >/dev/null; then
-	echo "ERROR: 当前已有 PX4 SITL、Gazebo 或本场景吊仓网关在运行。" >&2
+proc_is_zombie() {
+	local pid=$1
+	local stat_line=""
+	[[ -r "$PROC_ROOT/$pid/stat" ]] || return 1
+	IFS= read -r stat_line < "$PROC_ROOT/$pid/stat" 2>/dev/null || return 1
+	stat_line=${stat_line##*') '}
+	[[ ${stat_line:0:1} == Z ]]
+}
+
+is_scenario02_process() {
+	local cmdline=$1
+	[[ $cmdline =~ (^|[[:space:]])[^[:space:]]*/build/px4_sitl[^/]*/bin/px4([[:space:]]|$) ]] \
+		|| [[ $cmdline =~ (^|[[:space:]/])gz[[:space:]]+sim([[:space:]]|$) ]] \
+		|| [[ $cmdline == *"gimbal_bridge.py"* ]] \
+		|| [[ $cmdline == *"two_axis_pod/controller/service/rtsp_relay.py"* ]] \
+		|| [[ $cmdline == *"zhongke-d80/controller/service/rtsp_relay.py"* ]] \
+		|| [[ $cmdline =~ aisheng-d(75|65)/gateway/(main|video_worker|rtsp_server)[.]py ]] \
+		|| [[ $cmdline == *"gateway.video_worker"* ]] \
+		|| [[ $cmdline =~ jielian-A2416A/(gateway/main|video/rtsp_server)[.]py ]] \
+		|| [[ $cmdline =~ collision_manager[.]py.*--aircraft-count ]] \
+		|| [[ $cmdline =~ target_manager[.]py.*--world[[:space:]]+geo_32_217857_119_105878 ]] \
+		|| [[ $cmdline =~ radar_manager[.]py.*--world[[:space:]]+geo_32_217857_119_105878 ]]
+}
+
+px4_instance_from_argv() {
+	local idx=2
+	local value=""
+	while ((idx <= $#)); do
+		local arg=${!idx}
+		if [[ $arg == "-i" || $arg == "--instance" ]]; then
+			if ((idx < $#)); then
+				local next_idx=$((idx + 1))
+				value=${!next_idx}
+			fi
+			break
+		elif [[ $arg == -i[0-9]* ]]; then
+			value=${arg#-i}
+			break
+		elif [[ $arg == --instance=[0-9]* ]]; then
+			value=${arg#--instance=}
+			break
+		fi
+		idx=$((idx + 1))
+	done
+	if [[ -z $value ]]; then
+		printf '0'
+		return 0
+	fi
+	if [[ $value =~ ^[0-9]+$ ]]; then
+		printf '%s' "$value"
+		return 0
+	fi
+	return 1
+}
+
+read_proc_env_fields() {
+	local pid=$1
+	PROC_ENV_PARTITION=""
+	PROC_ENV_GIMBAL_RUNDIR=""
+	[[ -r "$PROC_ROOT/$pid/environ" ]] || return 1
+	local -a env_entries=()
+	local entry=""
+	mapfile -d '' -t env_entries < "$PROC_ROOT/$pid/environ" 2>/dev/null || return 1
+	for entry in "${env_entries[@]}"; do
+		case "$entry" in
+			GZ_PARTITION=*)
+				PROC_ENV_PARTITION=${entry#GZ_PARTITION=}
+				;;
+			GIMBAL_RUNDIR=*)
+				PROC_ENV_GIMBAL_RUNDIR=${entry#GIMBAL_RUNDIR=}
+				;;
+		esac
+	done
+	return 0
+}
+
+own_conflict_pids=()
+declare -A own_conflict_seen=()
+add_own_conflict_pid() {
+	local pid=$1
+	[[ $pid =~ ^[0-9]+$ ]] || return 0
+	[[ -n ${own_conflict_seen[$pid]:-} ]] && return 0
+	own_conflict_seen[$pid]=1
+	own_conflict_pids+=("$pid")
+}
+
+if [[ -d $RUNTIME_DIR/pids ]]; then
+	while IFS= read -r pid_file; do
+		pid=$(<"$pid_file")
+		[[ $pid =~ ^[0-9]+$ ]] || continue
+		kill -0 "$pid" 2>/dev/null || continue
+		proc_is_zombie "$pid" && continue
+		if [[ -r "$PROC_ROOT/$pid/cmdline" ]]; then
+			proc_argv=()
+			mapfile -d '' -t proc_argv < "$PROC_ROOT/$pid/cmdline" 2>/dev/null || continue
+			((${#proc_argv[@]} > 0)) || continue
+			proc_cmdline="${proc_argv[*]}"
+			read_proc_env_fields "$pid" || true
+			if [[ $proc_cmdline == *"$RUNTIME_DIR"* \
+				|| $PROC_ENV_PARTITION == "$PARTITION" \
+				|| $PROC_ENV_GIMBAL_RUNDIR == "${RUNTIME_DIR}/"* ]]; then
+				add_own_conflict_pid "$pid"
+			fi
+		fi
+	done < <(find "$RUNTIME_DIR/pids" -type f -name '*.pid' -print)
+fi
+
+foreign_px4_conflict=""
+for proc_dir in "$PROC_ROOT"/[0-9]*; do
+	[[ -d $proc_dir ]] || continue
+	pid=${proc_dir##*/}
+	[[ $pid =~ ^[0-9]+$ ]] || continue
+	((pid == $$ || pid == BASHPID)) && continue
+	proc_is_zombie "$pid" && continue
+	[[ -r "$proc_dir/cmdline" ]] || continue
+	proc_argv=()
+	mapfile -d '' -t proc_argv < "$proc_dir/cmdline" 2>/dev/null || continue
+	((${#proc_argv[@]} > 0)) || continue
+	proc_cmdline="${proc_argv[*]}"
+	is_px4_proc=0
+	if [[ ${proc_argv[0]} =~ /build/px4_sitl[^/]*/bin/px4$ ]] \
+		|| [[ $proc_cmdline =~ (^|[[:space:]])[^[:space:]]*/build/px4_sitl[^/]*/bin/px4([[:space:]]|$) ]]; then
+		is_px4_proc=1
+	fi
+	if ((! is_px4_proc)) && ! is_scenario02_process "$proc_cmdline" && [[ $proc_cmdline != *"$RUNTIME_DIR"* ]]; then
+		continue
+	fi
+	read_proc_env_fields "$pid" || true
+	if [[ $PROC_ENV_PARTITION == "$PARTITION" \
+		|| $PROC_ENV_GIMBAL_RUNDIR == "${RUNTIME_DIR}/"* \
+		|| $proc_cmdline == *"$RUNTIME_DIR"* ]]; then
+		if ((is_px4_proc)) || is_scenario02_process "$proc_cmdline"; then
+			add_own_conflict_pid "$pid"
+			continue
+		fi
+	fi
+	if ((is_px4_proc)); then
+		if proc_inst=$(px4_instance_from_argv "${proc_argv[@]}"); then
+			if ((proc_inst >= 0 && proc_inst < COUNT)); then
+				foreign_px4_conflict="PID ${pid}（instance=${proc_inst}，端口段 $((14580 + proc_inst)) / $((14280 + proc_inst))，GZ_PARTITION=${PROC_ENV_PARTITION:-未设置}）"
+			fi
+		fi
+	fi
+done
+
+if ((${#own_conflict_pids[@]} > 0)); then
+	echo "ERROR: 当前场景（GZ_PARTITION=${PARTITION}）已有 PX4 SITL、Gazebo 或本场景吊仓网关在运行（PID: ${own_conflict_pids[*]}）。" >&2
 	echo "请先执行 ${SCRIPT_DIR}/stop.sh。" >&2
 	exit 1
+fi
+if [[ -n $foreign_px4_conflict ]]; then
+	echo "ERROR: PX4 实例段 0～$((COUNT - 1)) 已被外部进程占用：${foreign_px4_conflict}。" >&2
+	echo "请先在对应槽位/控制台停止该实例，切勿直接执行全局清理影响其他槽位。" >&2
+	exit 1
+fi
+if command -v flock >/dev/null 2>&1; then
+	for ((i = 0; i < COUNT; i++)); do
+		px4_lock_file="${PX4_LOCK_DIR}/px4_lock-${i}"
+		if [[ -e $px4_lock_file ]]; then
+			if ! flock -n "$px4_lock_file" true 2>/dev/null; then
+				echo "ERROR: PX4 实例锁 ${px4_lock_file} 已被占用（instance=${i}，端口段 $((14580 + i)) / $((14280 + i))）。" >&2
+				echo "请先停止占用该实例的槽位或进程，切勿强杀无关槽位。" >&2
+				exit 1
+			fi
+		fi
+	done
 fi
 
 ASSETS_ROOT=$(realpath -m -- "$ASSETS_ROOT")
@@ -518,23 +672,42 @@ if [[ -z $ADVERTISE_HOST ]]; then
 	[[ -n $ADVERTISE_HOST ]] || ADVERTISE_HOST=127.0.0.1
 fi
 
-python3 - "$COUNT" "$BRIDGE_KIND" "$RTSP_PORT" <<'PY_PORTS'
+python3 - "$COUNT" "$BRIDGE_KIND" "$RTSP_PORT" "$PX4_LOCK_DIR" <<'PY_PORTS'
+import fcntl
+from pathlib import Path
 import socket
 import sys
 
 count = int(sys.argv[1])
 kind = sys.argv[2]
 rtsp_port = int(sys.argv[3])
-ranges = [(9000, count)]
+px4_lock_dir = Path(sys.argv[4])
+
+for offset in range(count):
+    lock_path = px4_lock_dir / f"px4_lock-{offset}"
+    if lock_path.exists():
+        with lock_path.open("r+") as handle:
+            try:
+                fcntl.lockf(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as error:
+                raise SystemExit(
+                    f"ERROR: PX4 实例锁 {lock_path} 已被占用（instance={offset}）：{error}"
+                )
+            finally:
+                fcntl.lockf(handle, fcntl.LOCK_UN)
+
+# 全部机型均探测 PX4 MAVLink/SITL 端口，避免放松全局进程检测后与槽位 A 端口重叠。
+ranges = [
+    (9000, count),
+    (14280, count),
+    (18570, count),
+    (14580, count),
+    (13030, count),
+]
 if kind not in ("aisheng", "aisheng_d65", "jielian"):
     ranges.insert(0, (dict(two_axis=8770, zhongke=8880)[kind], count))
-if kind in ("aisheng", "aisheng_d65"):
+if kind in ("aisheng", "aisheng_d65", "jielian"):
     ranges += [(7001, count)]
-if kind == "jielian":
-    ranges += [(7001, count), (14280, count),
-               (18570, count), (14580, count), (13030, count)]
-if kind == "zhongke":
-    ranges += [(14280, count), (18570, count), (14580, count), (13030, count)]
 probes = [(socket.SOCK_DGRAM, base + offset) for base, length in ranges for offset in range(length)]
 if kind in ("aisheng", "aisheng_d65", "jielian"):
     probes += [(socket.SOCK_STREAM, 8001 + offset) for offset in range(count)]
@@ -551,7 +724,7 @@ try:
             sock.bind(("0.0.0.0", port))
         except OSError as error:
             protocol = "UDP" if sock_kind == socket.SOCK_DGRAM else "TCP"
-            raise SystemExit(f"ERROR: 吊仓 {protocol} 端口 {port} 已被使用：{error}")
+            raise SystemExit(f"ERROR: 场景/吊仓 {protocol} 端口 {port} 已被使用：{error}")
 finally:
     for sock in sockets:
         sock.close()
@@ -561,6 +734,7 @@ rm -rf -- "$RUNTIME_DIR"
 mkdir -p -- "$RUNTIME_DIR/models" "$RUNTIME_DIR/logs" "$RUNTIME_DIR/pids" \
 	"$RUNTIME_DIR/target" "$RUNTIME_DIR/ground_station"
 printf '%s\n' "$COUNT" > "$RUNTIME_DIR/count"
+printf '%s\n' "$PARTITION" > "$RUNTIME_DIR/partition"
 printf '%s\n' "$ASSETS_ROOT" > "$RUNTIME_DIR/assets_root"
 printf '%s\n' "$ASSETS_REV" > "$RUNTIME_DIR/assets_revision"
 

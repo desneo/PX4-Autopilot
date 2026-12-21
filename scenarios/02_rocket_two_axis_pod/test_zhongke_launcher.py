@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import xml.etree.ElementTree as ET
 
@@ -23,11 +24,12 @@ PASSTHROUGH_TOOLS = ('dirname', 'realpath', 'find', 'rm', 'mkdir', 'cat', 'sort'
 LEGACY_BASELINE = '883925eba2'
 
 # 所有外部进程、端口检测及 kill 均被截获；shell 分支、参数和清理流程保持真实。
-TOOL = r'''import json, os, pathlib, sys, time, types
+TOOL = r'''import json, os, pathlib, shutil, sys, time, types
 name = pathlib.Path(sys.argv[0]).name
 args = sys.argv[1:]
 root = pathlib.Path(os.environ['FIXTURE_ROOT'])
 log = root / 'calls.jsonl'
+proc_root = pathlib.Path(os.environ.get('SCENARIO02_PROC_ROOT', str(root / 'proc')))
 def record(tool, argv):
     row = {'tool':tool, 'argv':argv,
            'partition':os.environ.get('GZ_PARTITION'),
@@ -68,15 +70,27 @@ elif name == 'pgrep':
     sys.exit(1)
 elif name == 'kill':
     alive = root/'alive'
+    target_pid = args[-1].lstrip('-') if args else ''
+    per_pid_alive = root / f'alive_{target_pid}' if target_pid.isdigit() else None
     if args[0] == '-0':
-        # 等待就绪时模拟进程存在；停止时使用独立模拟存活状态。
+        # 启动等待阶段（非 stopping）允许后台 setsid 尚未写完 alive_<pid>；停止阶段按各 PID 独立存活标记判断。
         failed = root/'failed_pid'
-        if failed.exists() and args[-1] == failed.read_text(): sys.exit(1)
+        if failed.exists() and target_pid == failed.read_text().strip(): sys.exit(1)
         stopping = os.environ.get('FIXTURE_STOP') or (root/'stopping').exists()
-        sys.exit(0 if alive.exists() or not stopping else 1)
+        if not stopping:
+            sys.exit(0)
+        if per_pid_alive is not None and per_pid_alive.exists(): sys.exit(0)
+        if any(root.glob('alive_*')): sys.exit(1)
+        sys.exit(0 if alive.exists() else 1)
     if args[0] in ('-TERM','-KILL'):
+        (root/'stopping').touch()
         if args[0] == '-KILL' or not os.environ.get('FIXTURE_STUBBORN'):
-            alive.unlink(missing_ok=True)
+            if per_pid_alive is not None:
+                per_pid_alive.unlink(missing_ok=True)
+            if target_pid.isdigit():
+                shutil.rmtree(proc_root / target_pid, ignore_errors=True)
+            if not any(root.glob('alive_*')):
+                alive.unlink(missing_ok=True)
 elif name in ('pkill','killall','pidof','ps'):
     # 即使待测脚本误进入额外进程管理路径，也只能操作替身。
     sys.exit(0)
@@ -84,11 +98,39 @@ elif name == 'sleep':
     time.sleep(0.01)
 elif name == 'setsid':
     (root/'started').touch()
+    pid_str = str(os.getpid())
     fail = os.environ.get('FIXTURE_FAIL_GATEWAY')
     if fail and any('zhongke-d80/controller/service/gimbal_bridge.py' in part for part in args):
-        (root/'failed_pid').write_text(str(os.getpid()))
+        (root/'failed_pid').write_text(pid_str)
         print('中科网关启动\n中科RTSP已启动\n测试网关启动失败', flush=True)
     else:
+        cmd_tokens = list(args)
+        proc_env = {}
+        for key in ('GZ_PARTITION', 'GIMBAL_RUNDIR'):
+            if os.environ.get(key):
+                proc_env[key] = os.environ[key]
+        if cmd_tokens and cmd_tokens[0] == 'env':
+            idx = 1
+            while idx < len(cmd_tokens):
+                tok = cmd_tokens[idx]
+                if tok == '-u':
+                    idx += 2
+                    continue
+                if '=' in tok and not tok.startswith('-'):
+                    k, v = tok.split('=', 1)
+                    if k in ('GZ_PARTITION', 'GIMBAL_RUNDIR'):
+                        proc_env[k] = v
+                    idx += 1
+                    continue
+                break
+            cmd_tokens = cmd_tokens[idx:]
+        pdir = proc_root / pid_str
+        pdir.mkdir(parents=True, exist_ok=True)
+        (pdir / 'cmdline').write_bytes(b'\0'.join(t.encode() for t in cmd_tokens) + b'\0')
+        env_bytes = b'\0'.join(f'{k}={v}'.encode() for k, v in proc_env.items())
+        (pdir / 'environ').write_bytes(env_bytes + (b'\0' if env_bytes else b''))
+        (pdir / 'stat').write_text(f'{pid_str} (fake) S 1 {pid_str} {pid_str} 0 -1 0 0 0 0 0 0 0 0 20 0 1 0 100\n')
+        (root / f'alive_{pid_str}').touch()
         print('Startup script returned successfully\n遥测/指令服务\n网关启动\nRTSP 视频：\n中科网关启动\n中科RTSP已启动\nRTSP 服务已启动\nA2416A网关：\nA2416A H.264视频：\nA2416A RTSP服务：\n靶机管理服务已就绪\n雷达管理服务已就绪\n碰撞致损服务已就绪', flush=True)
 elif name.startswith('px4-'):
     runtime = pathlib.Path(os.environ['TMPDIR'])/'px4-scenarios/02_rocket_two_axis_pod'
@@ -171,6 +213,10 @@ class UnifiedLauncherTests(unittest.TestCase):
         shutil.copy2(RUNTIME_ENTRIES.parent/'check_workspace.py', self.cj_runtime.parent/'check_workspace.py')
         self.runtime = self.root/'tmp/px4-scenarios/02_rocket_two_axis_pod'
         self.runtime.parent.mkdir(parents=True)
+        self.proc = self.root/'proc'
+        self.proc.mkdir()
+        self.locks = self.root/'locks'
+        self.locks.mkdir()
         for name in ('python3','component-python','git','pgrep','kill','pkill','killall',
                      'pidof','ps','sleep','setsid','gz','cmake','make',*PASSTHROUGH_TOOLS):
             self.executable(self.bin/name, '#!'+sys.executable+'\n'+TOOL)
@@ -204,6 +250,8 @@ class UnifiedLauncherTests(unittest.TestCase):
         bash_env.write_text('kill() { "$FIXTURE_BIN/kill" "$@"; }\n')
         self.env = dict(os.environ, FIXTURE_ROOT=str(self.root), FIXTURE_BIN=str(self.bin),
                         BASH_ENV=str(bash_env), TMPDIR=str(self.root/'tmp'),
+                        SCENARIO02_PROC_ROOT=str(self.proc),
+                        SCENARIO02_PX4_LOCK_DIR=str(self.locks),
                         PX4_GAZEBO_ASSETS_ROOT=str(self.assets),
                         GIMBAL_PYTHON=str(self.bin/'component-python'),
                         FIXTURE_REAL_PYTHON=sys.executable,
@@ -246,9 +294,40 @@ class UnifiedLauncherTests(unittest.TestCase):
     def option(argv, flag):
         return argv[argv.index(flag)+1]
 
+    def add_fake_proc(self, pid, argv, env=None, state='S'):
+        pdir = self.proc / str(pid)
+        pdir.mkdir(parents=True, exist_ok=True)
+        (pdir / 'cmdline').write_bytes(b'\0'.join(item.encode() for item in argv) + b'\0')
+        env_bytes = b'\0'.join(f'{k}={v}'.encode() for k, v in (env or {}).items())
+        (pdir / 'environ').write_bytes(env_bytes + (b'\0' if env_bytes else b''))
+        (pdir / 'stat').write_text(f'{pid} (fake) {state} 1 {pid} {pid} 0 -1 0 0 0 0 0 0 0 0 20 0 1 0 100\n')
+        if state != 'Z':
+            (self.root / f'alive_{pid}').touch()
+
+    def seed_foreign_slot_b(self):
+        slot_b_env = {'GZ_PARTITION': 'px4_slot_b_8b4d',
+                      'GIMBAL_RUNDIR': '/tmp/px4-sim-manager/run_20261109T153000Z_b_8b4d/gimbal_1'}
+        slot_b_pids = (880010, 880011, 880012, 880013, 880014, 880015)
+        self.add_fake_proc(880010, ['/home/aeroarx/lyh/px4-sim-41/PX4-Autopilot/build/px4_sitl_default/bin/px4',
+                                    '-d', '/tmp/px4-sim-manager/run_20261109T153000Z_b_8b4d/etc', '-i', '10',
+                                    '-w', '/tmp/px4-sim-manager/run_20261109T153000Z_b_8b4d/rootfs_1'], slot_b_env)
+        self.add_fake_proc(880011, ['gz', 'sim', '-r', '-s', '--headless-rendering',
+                                    '/tmp/px4-sim-manager/run_20261109T153000Z_b_8b4d/world.sdf'], slot_b_env)
+        self.add_fake_proc(880012, ['python3', '/home/aeroarx/lyh/px4-sim-41/px4-gazebo-assets/models/gimbals/two_axis_pod/controller/service/gimbal_bridge.py'], slot_b_env)
+        self.add_fake_proc(880013, ['python3', '/home/aeroarx/lyh/px4-sim-41/px4-gazebo-assets/models/gimbals/two_axis_pod/controller/service/rtsp_relay.py', '--port', '9555'], slot_b_env)
+        self.add_fake_proc(880014, ['python3', '/home/aeroarx/lyh/px4-sim-41/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/target_manager.py', '--world', WORLD], slot_b_env)
+        self.add_fake_proc(880015, ['python3', '/home/aeroarx/lyh/px4-sim-41/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/collision_manager.py', '--aircraft-count', '1'], slot_b_env)
+        return set(slot_b_pids)
+
     def reset_invocation(self):
         for name in ('started', 'stopping', 'alive', 'failed_pid', 'calls.jsonl'):
             (self.root/name).unlink(missing_ok=True)
+        for marker in self.root.glob('alive_*'):
+            marker.unlink(missing_ok=True)
+        shutil.rmtree(self.proc, ignore_errors=True)
+        self.proc.mkdir(exist_ok=True)
+        shutil.rmtree(self.locks, ignore_errors=True)
+        self.locks.mkdir(exist_ok=True)
         shutil.rmtree(self.runtime, ignore_errors=True)
 
     def public_snapshot(self, result):
@@ -395,60 +474,34 @@ class UnifiedLauncherTests(unittest.TestCase):
                 self.assertTrue((self.runtime/'pids/protected.pid').exists())
                 self.assertTrue((self.runtime/'保留.txt').exists())
 
-    def test_default_stop_matches_legacy_with_and_without_processes(self):
-        baseline = self.baseline_script('stop.sh')
-        path = self.scene/'stop.sh'
-        current = path.read_text()
+    def test_scoped_stop_only_targets_own_partition_and_never_kills_foreign_slots(self):
         shutil.rmtree(self.cj_runtime)
-        for running in (False, True):
-            expected = None
-            variants = [('baseline', ()), ('default', ())]
-            for variant, argv in variants:
-                with self.subTest(running=running, variant=variant):
-                    self.reset_invocation()
-                    self.seed_protected_runtime()
-                    if running:
-                        (self.root/'started').touch()
-                        (self.root/'alive').touch()
-                    else:
-                        shutil.rmtree(self.runtime/'pids')
-                    path.write_text(baseline if variant == 'baseline' else current)
-                    try:
-                        result = self.run_script('stop.sh', argv,
-                            env=dict(self.env, FIXTURE_STOP='1', FIXTURE_STUBBORN='1'))
-                    finally:
-                        path.write_text(current)
-                    self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
-                    calls = self.calls()
-                    if variant == 'baseline':
-                        # 同步加入 two_axis_pod 共享 RTSP 中继与 aisheng-d65 全局进程搜索项；其余停止行为与基线一致。
-                        zk_index = next(
-                            idx for idx, row in enumerate(calls)
-                            if row['tool'] == 'pgrep'
-                            and '[z]hongke-d80/controller/service/rtsp_relay[.]py' in row['argv']
-                        )
-                        calls.insert(zk_index, {
-                            'tool': 'pgrep',
-                            'argv': ['-f', '[t]wo_axis_pod/controller/service/rtsp_relay[.]py'],
-                            'partition': None, 'server_config': None, 'system_plugin_path': None,
-                        })
-                        d75_index = next(
-                            idx for idx, row in enumerate(calls)
-                            if row['tool'] == 'pgrep'
-                            and '[a]isheng-d75/gateway/(main|video_worker|rtsp_server)[.]py' in row['argv']
-                        )
-                        calls.insert(d75_index + 1, {
-                            'tool': 'pgrep',
-                            'argv': ['-f', '[a]isheng-d65/gateway/(main|video_worker|rtsp_server)[.]py'],
-                            'partition': None, 'server_config': None, 'system_plugin_path': None,
-                        })
-                    snapshot = (result.stdout, result.stderr, calls, self.runtime.exists(),
-                                (self.root/'alive').exists())
-                    if expected is None:
-                        expected = snapshot
-                    else:
-                        self.assertEqual(snapshot, expected)
-                    self.assertFalse(self.runtime.exists())
+        own_env = {'GZ_PARTITION': 'px4_scenario_02_rocket_two_axis_pod'}
+        slot_b_pids = self.seed_foreign_slot_b()
+        self.seed_protected_runtime()
+        # 既有 pid 文件中混入一个 PID 复用后的无关进程，不应被误杀。
+        (self.runtime/'pids/reused.pid').write_text('990099\n')
+        self.add_fake_proc(990099, ['python3', '/usr/bin/unrelated_service.py'], {'GZ_PARTITION': 'unrelated'})
+        # 本场景主进程与脱离父进程组的子服务（video_worker / rtsp_relay）。
+        self.add_fake_proc(990001, [str(self.px4/'build/px4_sitl_default/bin/px4'), '-d', str(self.runtime/'etc'), '-i', '0'], own_env)
+        self.add_fake_proc(990002, ['gz', 'sim', '-r', '-s', str(self.runtime/'world.sdf')], own_env)
+        self.add_fake_proc(990003, ['python3', '-m', 'gateway.video_worker'], own_env)
+        self.add_fake_proc(990004, ['python3', str(self.assets/'models/gimbals/two_axis_pod/controller/service/rtsp_relay.py'), '--port', '8554'], own_env)
+
+        result = self.run_script('stop.sh', env=dict(self.env, FIXTURE_STOP='1', FIXTURE_STUBBORN='1'))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertFalse(self.calls('pgrep'))
+        self.assertFalse(self.runtime.exists())
+
+        signaled_term = {int(row['argv'][-1].lstrip('-')) for row in self.calls('kill') if row['argv'][0] == '-TERM'}
+        signaled_kill = {int(row['argv'][-1].lstrip('-')) for row in self.calls('kill') if row['argv'][0] == '-KILL'}
+        self.assertEqual(signaled_term, {990001, 990002, 990003, 990004})
+        self.assertEqual(signaled_kill, {990001, 990002, 990003, 990004})
+        self.assertTrue(signaled_term.isdisjoint(slot_b_pids | {990099}))
+        self.assertTrue(signaled_kill.isdisjoint(slot_b_pids | {990099}))
+        for foreign_pid in slot_b_pids | {990099}:
+            self.assertTrue((self.proc / str(foreign_pid)).exists())
+            self.assertTrue((self.root / f'alive_{foreign_pid}').exists())
 
     def test_online_fetch_failure_stops_before_build_or_launch(self):
         result = self.run_script(env=dict(self.env, FIXTURE_FETCH_FAIL='1'))
@@ -501,9 +554,7 @@ class UnifiedLauncherTests(unittest.TestCase):
     def test_allows_assets_outside_main_without_origin_main_check(self):
         for extra in ((), ('--offline',)):
             with self.subTest(extra=extra):
-                (self.root/'started').unlink(missing_ok=True)
-                (self.root/'stopping').unlink(missing_ok=True)
-                (self.root/'calls.jsonl').unlink(missing_ok=True)
+                self.reset_invocation()
                 result = self.run_script(
                     argv=['--aircraft-model', MODELS[2], '--advertise-host', '192.0.2.56', *extra],
                     env=dict(self.env, FIXTURE_ASSETS_BRANCH='feature/local',
@@ -538,9 +589,7 @@ class UnifiedLauncherTests(unittest.TestCase):
     def test_wind_arguments_are_forwarded_for_every_aircraft_model(self):
         for model in MODELS:
             with self.subTest(model=model):
-                (self.root/'started').unlink(missing_ok=True)
-                (self.root/'stopping').unlink(missing_ok=True)
-                (self.root/'calls.jsonl').unlink(missing_ok=True)
+                self.reset_invocation()
                 result = self.start(
                     model,
                     extra=('--wind-speed', '12.5', '--wind-direction', '90.25'),
@@ -643,8 +692,7 @@ class UnifiedLauncherTests(unittest.TestCase):
         ports = (8770,8001,8880,8001,8001)
         for model, bridge, port in zip(MODELS, bridges, ports):
             with self.subTest(model=model):
-                (self.root/'started').unlink(missing_ok=True)
-                (self.root/'calls.jsonl').unlink(missing_ok=True)
+                self.reset_invocation()
                 extra = ('--tracking-backend','csrt') if model in ('rocket_two_axis_pod','rocket_aisheng_d75','rocket_aisheng_d65') else ()
                 self.start(model,extra)
                 generators = self.commands('generate_dynamic_model.py')
@@ -866,12 +914,66 @@ class UnifiedLauncherTests(unittest.TestCase):
                 self.assertFalse(self.calls())
 
     def test_existing_process_rejects_without_killing_it(self):
-        env = dict(self.env, FIXTURE_EXISTING='1')
-        result = self.run_script(argv=['--aircraft-model',MODELS[2]],env=env)
-        self.assertEqual(result.returncode,1)
-        self.assertTrue(self.calls('pgrep'))
+        self.add_fake_proc(990001, ['gz', 'sim', '-r', '-s', str(self.runtime/'world.sdf')],
+                           {'GZ_PARTITION': 'px4_scenario_02_rocket_two_axis_pod'})
+        result = self.run_script(argv=['--aircraft-model', MODELS[2]])
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('px4_scenario_02_rocket_two_axis_pod', result.stderr)
+        self.assertIn('stop.sh', result.stderr)
+        self.assertFalse(self.calls('pgrep'))
         self.assertFalse(self.calls('kill'))
         self.assertFalse(self.calls('setsid'))
+
+    def test_foreign_slot_b_does_not_block_start_and_all_models_probe_px4_ports(self):
+        for model in MODELS:
+            with self.subTest(model=model):
+                self.reset_invocation()
+                slot_b_pids = self.seed_foreign_slot_b()
+                result = self.start(model, extra=('--offline', '-n', '2'))
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(self.runtime.joinpath('partition').read_text().strip(),
+                                 'px4_scenario_02_rocket_two_axis_pod')
+                checked_ports = {row['argv'][1] for row in self.calls('port_bind')}
+                self.assertTrue({14280, 14281, 18570, 18571, 14580, 14581, 13030, 13031, 9000, 9001, 8554} <= checked_ports)
+                self.assertFalse(self.calls('pgrep'))
+                for pid in slot_b_pids:
+                    self.assertTrue((self.proc / str(pid)).exists())
+
+    def test_foreign_slot_a_px4_instance_and_lock_reject_without_killing(self):
+        # 情况 1：外部槽位 A 的 PX4 占用 instance 0。
+        self.add_fake_proc(880001, ['/home/aeroarx/lyh/px4-sim-41/PX4-Autopilot/build/px4_sitl_default/bin/px4',
+                                    '-i', '0'], {'GZ_PARTITION': 'px4_slot_a_1234'})
+        result = self.run_script(argv=['--aircraft-model', MODELS[1], '--offline'])
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn('instance=0', result.stderr)
+        self.assertIn('px4_slot_a_1234', result.stderr)
+        self.assertNotIn('stop.sh', result.stderr)
+        self.assertFalse(self.calls('kill'))
+        self.assertFalse(self.calls('setsid'))
+
+        # 情况 2：/tmp/px4_lock-0 被外部进程持有 flock（即使 proc 中无条目）。
+        self.reset_invocation()
+        lock_file = self.locks / 'px4_lock-0'
+        ready_file = self.root / 'lock_ready'
+        holder = subprocess.Popen([
+            sys.executable, '-c',
+            'import fcntl, sys, time; f=open(sys.argv[1],"w+"); '
+            'fcntl.lockf(f, fcntl.LOCK_EX|fcntl.LOCK_NB); '
+            'open(sys.argv[2],"w").close(); time.sleep(30)',
+            str(lock_file), str(ready_file),
+        ])
+        try:
+            deadline = time.monotonic() + 5
+            while not ready_file.exists() and time.monotonic() < deadline:
+                time.sleep(0.02)
+            self.assertTrue(ready_file.exists())
+            result = self.run_script(argv=['--aircraft-model', MODELS[1], '--offline'])
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn('px4_lock-0', result.stderr)
+            self.assertFalse(self.calls('setsid'))
+        finally:
+            holder.terminate()
+            holder.wait(timeout=3)
 
     def test_tcp_time_wait_allows_two_aircraft_and_closes_every_probe(self):
         cases = ((MODELS[0], (8554,)),
@@ -881,8 +983,7 @@ class UnifiedLauncherTests(unittest.TestCase):
                  (MODELS[4], (8001, 8002, 8554)))
         for model, ports in cases:
             with self.subTest(model=model):
-                (self.root/'started').unlink(missing_ok=True)
-                (self.root/'calls.jsonl').unlink(missing_ok=True)
+                self.reset_invocation()
                 env = dict(self.env, FIXTURE_TIME_WAIT_PORTS=','.join(map(str, ports)))
                 result = self.run_script(argv=['--aircraft-model', model, '-n', '2'], env=env)
                 self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
@@ -895,6 +996,8 @@ class UnifiedLauncherTests(unittest.TestCase):
 
     def test_occupied_port_rejects_before_start_and_closes_every_probe(self):
         cases = ((MODELS[0], '8554', 'TCP'),
+                 (MODELS[0], '14580', 'UDP'),
+                 (MODELS[1], '14280', 'UDP'),
                  (MODELS[2], '8881', 'UDP'), (MODELS[2], '9001', 'UDP'),
                  (MODELS[1], '8001', 'TCP'), (MODELS[1], '8002', 'TCP'),
                  (MODELS[1], '8554', 'TCP'), (MODELS[2], '8554', 'TCP'),
@@ -902,7 +1005,7 @@ class UnifiedLauncherTests(unittest.TestCase):
                  (MODELS[4], '8001', 'TCP'), (MODELS[4], '8554', 'TCP'))
         for model, port, protocol in cases:
             with self.subTest(model=model, port=port, protocol=protocol):
-                (self.root/'calls.jsonl').unlink(missing_ok=True)
+                self.reset_invocation()
                 env = dict(self.env,FIXTURE_OCCUPIED_PORT=port)
                 result = self.run_script(argv=['--aircraft-model',model,'-n','2'],env=env)
                 self.assertEqual(result.returncode,1,result.stdout+result.stderr)
@@ -911,31 +1014,38 @@ class UnifiedLauncherTests(unittest.TestCase):
                 self.assertFalse(self.calls('setsid'))
                 self.assertFalse(self.calls('kill'))
 
-    def test_dead_gateway_with_ready_log_runs_global_cleanup(self):
-        # 已退出网关即使留下就绪日志也必须失败；stop.sh 的 kill 仍由函数截获。
+    def test_dead_gateway_with_ready_log_runs_scoped_cleanup_preserving_slot_b(self):
+        # 已退出网关即使留下就绪日志也必须失败；失败回滚只能停止本场景进程，绝不误杀槽位 B。
+        slot_b_pids = self.seed_foreign_slot_b()
         env = dict(self.env,FIXTURE_FAIL_GATEWAY='1')
         result = self.run_script(argv=['--aircraft-model',MODELS[2]],env=env)
         self.assertEqual(result.returncode,1,result.stdout+result.stderr)
         self.assertIn('清理已启动的进程',result.stderr)
         self.assertFalse(self.runtime.exists())
-        self.assertTrue(any(row['argv'][0] == '-TERM' for row in self.calls('kill')))
+        term_targets = {int(row['argv'][-1].lstrip('-')) for row in self.calls('kill') if row['argv'][0] == '-TERM'}
+        self.assertTrue(term_targets)
+        self.assertTrue(term_targets.isdisjoint(slot_b_pids))
+        for pid in slot_b_pids:
+            self.assertTrue((self.proc / str(pid)).exists())
 
-    def test_stop_discovers_zhongke_and_rtsp_globally_and_escalates(self):
-        (self.root/'started').touch()
-        (self.root/'alive').touch()
+    def test_stop_discovers_own_zhongke_and_rtsp_by_partition_and_escalates(self):
+        own_env = {'GZ_PARTITION': 'px4_scenario_02_rocket_two_axis_pod'}
+        slot_b_pids = self.seed_foreign_slot_b()
         (self.runtime/'pids').mkdir(parents=True)
         (self.runtime/'pids/gateway.pid').write_text('990001\n')
+        self.add_fake_proc(990001, ['python3', str(self.assets/'models/gimbals/zhongke-d80/controller/service/gimbal_bridge.py')], own_env)
+        self.add_fake_proc(990002, ['python3', str(self.assets/'models/gimbals/zhongke-d80/controller/service/rtsp_relay.py'), '--port', '8554'], own_env)
         env = dict(self.env,FIXTURE_STOP='1',FIXTURE_STUBBORN='1')
         result = self.run_script('stop.sh',env=env)
         self.assertEqual(result.returncode,0,result.stdout+result.stderr)
-        patterns = '\n'.join(' '.join(row['argv']) for row in self.calls('pgrep'))
-        self.assertIn('two_axis_pod/controller/service/rtsp_relay[.]py', patterns.replace('[t]', 't'))
-        self.assertIn('zhongke',patterns.replace('[z]','z'))
-        self.assertIn('rtsp',patterns)
-        signals = [row['argv'][0] for row in self.calls('kill')]
-        self.assertEqual(signals.count('-TERM'),1,'重复的全局搜索结果应去重')
-        self.assertEqual(signals.count('-KILL'),1)
-        self.assertFalse((self.root/'alive').exists())
+        self.assertFalse(self.calls('pgrep'))
+        term_targets = [int(row['argv'][-1].lstrip('-')) for row in self.calls('kill') if row['argv'][0] == '-TERM']
+        kill_targets = [int(row['argv'][-1].lstrip('-')) for row in self.calls('kill') if row['argv'][0] == '-KILL']
+        self.assertEqual(sorted(term_targets), [990001, 990002], '重复的 PID 文件与分区扫描结果应去重')
+        self.assertEqual(sorted(kill_targets), [990001, 990002])
+        self.assertTrue(set(term_targets).isdisjoint(slot_b_pids))
+        for pid in slot_b_pids:
+            self.assertTrue((self.proc / str(pid)).exists())
 
 
 @unittest.skipUnless((ASSETS/'assembledmodels/rocket_zhongke_d80/tools/generate_dynamic_model.py').exists(),

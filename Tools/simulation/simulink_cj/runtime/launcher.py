@@ -11,6 +11,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import shutil
 import signal
 import socket
@@ -87,23 +88,126 @@ def load_config(path):
     return config,paths
 
 
-def existing_scene_processes():
-    """只读冲突检查；发现旧场景时拒绝启动，绝不调用其全局stop。"""
-    found=[]
-    for proc in Path('/proc').iterdir():
-        if not proc.name.isdigit() or int(proc.name)==os.getpid(): continue
+DEFAULT_SCENE_PARTITION = 'px4_scenario_02_rocket_two_axis_pod'
+
+
+def _px4_instance_from_argv(argv):
+    for idx in range(1, len(argv)):
+        arg = argv[idx]
+        if arg in ('-i', '--instance'):
+            if idx + 1 < len(argv) and argv[idx + 1].isdigit():
+                return int(argv[idx + 1])
+            return None
+        if arg.startswith('-i') and arg[2:].isdigit():
+            return int(arg[2:])
+        if arg.startswith('--instance=') and arg[11:].isdigit():
+            return int(arg[11:])
+    return 0
+
+
+def _proc_is_zombie(proc):
+    try:
+        fields = (proc / 'stat').read_text(encoding='utf-8', errors='replace').rsplit(')', 1)[1].split()
+        return bool(fields) and fields[0] == 'Z'
+    except (OSError, IndexError):
+        return False
+
+
+def _proc_env_fields(proc):
+    fields = {'GZ_PARTITION': '', 'CJ_RUN_TOKEN': '', 'GIMBAL_RUNDIR': ''}
+    try:
+        raw = (proc / 'environ').read_bytes().split(b'\0')
+    except OSError:
+        return fields
+    for item in raw:
+        if b'=' not in item:
+            continue
+        key, value = item.split(b'=', 1)
+        name = key.decode('utf-8', errors='replace')
+        if name in fields:
+            fields[name] = value.decode('utf-8', errors='replace')
+    return fields
+
+
+def existing_scene_processes(count=1, proc_root=None):
+    """只读冲突检查；放行不同槽位的独立分区实例，发现本场景/同实例段冲突时拒绝启动且绝不停止对方。"""
+    root = Path(os.environ.get('SCENARIO02_PROC_ROOT', '/proc')) if proc_root is None else Path(proc_root)
+    if not root.is_dir():
+        return []
+    default_dirs = {'/tmp/px4-scenarios/02_rocket_two_axis_pod'}
+    tmpdir = os.environ.get('TMPDIR')
+    if tmpdir:
+        default_dirs.add(str(Path(tmpdir) / 'px4-scenarios/02_rocket_two_axis_pod'))
+    services = {'gimbal_bridge.py', 'target_manager.py', 'radar_manager.py', 'collision_manager.py'}
+    payload_markers = (
+        'two_axis_pod/controller/service/rtsp_relay.py',
+        'zhongke-d80/controller/service/rtsp_relay.py',
+        'aisheng-d75/gateway/',
+        'aisheng-d65/gateway/',
+        'jielian-A2416A/',
+        'gateway.video_worker',
+    )
+    found = []
+    for proc in root.iterdir():
+        if not proc.name.isdigit() or int(proc.name) == os.getpid():
+            continue
+        if _proc_is_zombie(proc):
+            continue
         try:
-            argv=[item.decode(errors='replace') for item in (proc/'cmdline').read_bytes().split(b'\0') if item]
-        except OSError: continue
-        if not argv: continue
-        executable=Path(argv[0]).name
-        services={'gimbal_bridge.py','target_manager.py','radar_manager.py','collision_manager.py'}
-        if (('/build/px4_sitl' in argv[0] and '/bin/px4' in argv[0]) or
-            any(Path(item).name=='gz' and argv[i+1]=='sim' for i,item in enumerate(argv[:-1])) or
+            argv = [item.decode(errors='replace') for item in (proc / 'cmdline').read_bytes().split(b'\0') if item]
+        except OSError:
+            continue
+        if not argv:
+            continue
+        executable = Path(argv[0]).name
+        joined = ' '.join(argv)
+        is_px4 = any('/build/px4_sitl' in item and '/bin/px4' in item for item in argv[:2])
+        is_gz_sim = (
+            any(Path(item).name == 'gz' and argv[i + 1] == 'sim' for i, item in enumerate(argv[:-1])) or
+            bool(re.search(r'(^|[ /])gz\s+sim(\s|$)', joined))
+        )
+        is_service = (
             ((executable.startswith('python') or executable in services) and
-             any(Path(item).name in services for item in argv[:4]))):
-            found.append({'pid':int(proc.name),'command':argv})
+             any(Path(item).name in services for item in argv[:4])) or
+            any(marker in joined for marker in payload_markers)
+        )
+        if not (is_px4 or is_gz_sim or is_service):
+            continue
+        env = _proc_env_fields(proc)
+        partition = env['GZ_PARTITION']
+        cj_token = env['CJ_RUN_TOKEN']
+        gimbal_rundir = env['GIMBAL_RUNDIR']
+        in_default_dir = any(path in joined or gimbal_rundir.startswith(path + '/') for path in default_dirs)
+        reasons = []
+        if partition == DEFAULT_SCENE_PARTITION or in_default_dir:
+            reasons.append('default_scene')
+        if partition.startswith('cj_runtime_') or cj_token:
+            reasons.append('cj_runtime')
+        if is_px4:
+            instance = _px4_instance_from_argv(argv)
+            if instance is not None and 0 <= instance < count:
+                reasons.append(f'px4_instance_{instance}')
+        if not partition and not cj_token:
+            reasons.append('unisolated_partition')
+        if reasons:
+            found.append({'pid': int(proc.name), 'command': argv, 'partition': partition, 'reasons': reasons})
     return found
+
+
+def check_px4_instance_locks(count, lock_dir=None):
+    root = Path(os.environ.get('SCENARIO02_PX4_LOCK_DIR', '/tmp')) if lock_dir is None else Path(lock_dir)
+    for instance in range(count):
+        lock = root / f'px4_lock-{instance}'
+        if lock.exists():
+            with lock.open('r+') as handle:
+                try:
+                    fcntl.lockf(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError as error:
+                    raise RuntimeError(
+                        f'PX4 实例锁 {lock} 已被占用（instance={instance}），拒绝冲突启动；未停止任何进程'
+                    ) from error
+                finally:
+                    fcntl.lockf(handle, fcntl.LOCK_UN)
 
 
 def port_plan(config,args):
@@ -189,8 +293,9 @@ def preflight(args):
     if (not math.isfinite(args.wind_speed) or not 0<=args.wind_speed<=100 or
         not math.isfinite(args.wind_direction) or not 0<=args.wind_direction<360): raise ValueError('风速/方向无效')
     if not args.count<args.target_sysid<=251: raise ValueError('靶机SYSID范围无效或冲突')
-    conflicts=existing_scene_processes()
-    if conflicts: raise RuntimeError('已有PX4/Gazebo或场景业务服务运行，拒绝冲突启动；未停止任何进程：'+json.dumps(conflicts,ensure_ascii=False))
+    conflicts=existing_scene_processes(count=args.count)
+    if conflicts: raise RuntimeError('已有冲突的PX4/Gazebo或本场景业务服务运行，拒绝冲突启动；未停止任何进程：'+json.dumps(conflicts,ensure_ascii=False))
+    check_px4_instance_locks(args.count)
     if not paths['px4_bin'].is_file() or not paths['px4_etc'].is_dir():
         raise ValueError('请先独立构建PX4 SITL；CJ入口不修改共享构建或ROMFS')
     bridge=paths['px4_bin'].parent/('px4-'+MODELS[args.aircraft_model][3])

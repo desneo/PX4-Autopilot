@@ -4,7 +4,7 @@
 
 两轴吊仓、艾晟D75 与艾晟D65 组合模型总长均为 `590 mm`、质量 `5.00 kg`。每次启动从资产仓原生模型生成运行副本，继承质量、惯量、动力配置，以及装配生成器派生的重心参考、控制分配和 IMU/GPS 位置参数。
 
-五个机型共用启动流程、运行目录 `${TMPDIR:-/tmp}/px4-scenarios/02_rocket_two_axis_pod` 和 Gazebo 分区 `px4_scenario_02_rocket_two_axis_pod`。使用无参数 `stop.sh` 按 PID 文件和全局进程搜索停止当前场景。A2416A和中科的接口说明分别见[A2416A捷联导引头](#a2416a捷联导引头)和[中科D80](#中科d80)。
+五个机型共用启动流程、运行目录 `${TMPDIR:-/tmp}/px4-scenarios/02_rocket_two_axis_pod` 和 Gazebo 分区 `px4_scenario_02_rocket_two_axis_pod`。启动前按本场景分区、运行目录、PX4 实例段（`0～n-1`）及端口预检冲突，不拦截宿主机上运行于独立分区与其他实例段的多槽位仿真（如 PX4 Ops 槽位 B，instance 10+）。使用无参数 `stop.sh` 按 PID 文件和本场景分区/运行目录定向停止当前场景，绝不误杀其他槽位进程。A2416A和中科的接口说明分别见[A2416A捷联导引头](#a2416a捷联导引头)和[中科D80](#中科d80)。
 
 ## 启动和停止
 
@@ -97,7 +97,7 @@ CJ 模式使用独立运行目录、逐机 CJ 进程和 UDP/HIL；Gazebo 供给�
 
 CJ 协调器常驻前台监督子进程；显示“CJ独立协调进程运行中”后，终端保持占用。各服务的标准输出和错误输出写入本次 `run/logs/<服务名>.log`；终端显示接口信息与协调状态。
 
-**无参数 `stop.sh` 执行原有全局停止**：按 PID 文件和全局进程搜索停止 PX4 SITL、Gazebo 及吊舱场景进程，不能作为 CJ 定向停止命令。独立运动学验证的进程管理仍由其自身入口负责；正式入口的当前边界见 [runtime/README.txt](../../Tools/simulation/simulink_cj/runtime/README.txt)。
+**无参数 `stop.sh` 执行本场景分区定向停止**：只停止归属 `${TMPDIR:-/tmp}/px4-scenarios/02_rocket_two_axis_pod` 或 `GZ_PARTITION=px4_scenario_02_rocket_two_axis_pod` 的 PX4 SITL、Gazebo 及吊舱场景进程，既不误杀其他独立槽位（如 PX4 Ops 槽位 B），也不替代 `stop.sh --simulink` 的 CJ 登记式定向停止。独立运动学验证的进程管理仍由其自身入口负责；正式入口的当前边界见 [runtime/README.txt](../../Tools/simulation/simulink_cj/runtime/README.txt)。
 
 吊仓/导引头单目标跟踪默认使用 `sim_truth`，用于优先验证后续导引算法；两轴吊仓或艾晟只有显式指定 `--tracking-backend csrt` 才使用 CSRT 图像跟踪；中科和A2416A仅支持 `sim_truth`，指定 `csrt` 会在启动前报错。`sim_truth` 的自动锁定从视野中选择最靠近画面中心的飞机，手动框选只在选框内的飞机中选择；锁定后绑定该 Gazebo 实体，不因多目标交叉而自动换锁。可锁定候选包含本场景全部所选机型的 `<aircraft-model>_<id>` 普通飞机，以及运行时动态出现的 `xiaomotuo` 和 `xiaobianfu`，不将地形或标志物当作候选。
 

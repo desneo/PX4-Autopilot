@@ -349,5 +349,86 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual(stop.main(['--simulink']),1)
             terminate.assert_not_called()
 
+    def test_existing_scene_processes_allows_foreign_slot_b_and_blocks_conflicts(self):
+        def seed(proc_root, pid, argv, env=None, state='S'):
+            pdir = proc_root / str(pid)
+            pdir.mkdir(parents=True, exist_ok=True)
+            (pdir / 'cmdline').write_bytes(b'\0'.join(item.encode() for item in argv) + b'\0')
+            env_bytes = b'\0'.join(f'{k}={v}'.encode() for k, v in (env or {}).items())
+            (pdir / 'environ').write_bytes(env_bytes + (b'\0' if env_bytes else b''))
+            (pdir / 'stat').write_text(f'{pid} (fake) {state} 1 {pid} {pid} 0 -1 0 0 0 0 0 0 0 0 20 0 1 0 100\n')
+
+        with tempfile.TemporaryDirectory() as directory:
+            proc_root = Path(directory) / 'proc'
+            proc_root.mkdir()
+            slot_b_env = {'GZ_PARTITION': 'px4_slot_b_8b4d'}
+            seed(proc_root, 1001, ['/home/aeroarx/lyh/px4-sim-41/PX4-Autopilot/build/px4_sitl_default/bin/px4',
+                                   '-d', '/tmp/px4-sim-manager/run_b/etc', '-i', '10', '-w', '/tmp/px4-sim-manager/run_b/rootfs_1'], slot_b_env)
+            seed(proc_root, 1002, ['gz', 'sim', '-r', '-s', '/tmp/px4-sim-manager/run_b/world.sdf'], slot_b_env)
+            seed(proc_root, 1003, ['python3', '/home/aeroarx/lyh/px4-sim-41/px4-gazebo-assets/models/gimbals/two_axis_pod/controller/service/gimbal_bridge.py'], slot_b_env)
+            seed(proc_root, 1004, ['python3', '/home/aeroarx/lyh/px4-sim-41/px4-gazebo-assets/models/gimbals/two_axis_pod/controller/service/rtsp_relay.py', '--port', '9555'], slot_b_env)
+            seed(proc_root, 1005, ['python3', '/home/aeroarx/lyh/px4-sim-41/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/target_manager.py'], slot_b_env)
+            seed(proc_root, 1006, ['python3', '/home/aeroarx/lyh/px4-sim-41/PX4-Autopilot/scenarios/02_rocket_two_axis_pod/collision_manager.py'], slot_b_env)
+            # 槽位 B 完整实例（instance=10，独立 partition）不应阻塞 CJ 启动。
+            self.assertEqual(launcher.existing_scene_processes(count=2, proc_root=proc_root), [])
+
+            # 僵尸进程也不应误报冲突。
+            seed(proc_root, 1007, ['/tmp/build/px4_sitl_default/bin/px4', '-i', '0'],
+                 {'GZ_PARTITION': launcher.DEFAULT_SCENE_PARTITION}, state='Z')
+            self.assertEqual(launcher.existing_scene_processes(count=2, proc_root=proc_root), [])
+
+            # 冲突 1：默认场景 02 分区（覆盖 Gazebo Harmonic 改写为单字符串 argv[0] 的真实格式）。
+            seed(proc_root, 2001, ['gz sim -r -s --headless-rendering /tmp/px4-scenarios/02_rocket_two_axis_pod/world.sdf'],
+                 {'GZ_PARTITION': launcher.DEFAULT_SCENE_PARTITION})
+            found = launcher.existing_scene_processes(count=2, proc_root=proc_root)
+            self.assertEqual([item['pid'] for item in found], [2001])
+            self.assertIn('default_scene', found[0]['reasons'])
+
+            # 冲突 2：活跃 CJ 运行。
+            seed(proc_root, 2002, ['gz', 'sim', '-r', '-s', '/tmp/cj/world.sdf'],
+                 {'GZ_PARTITION': 'cj_runtime_deadbeef', 'CJ_RUN_TOKEN': 'deadbeef'})
+            found = launcher.existing_scene_processes(count=2, proc_root=proc_root)
+            self.assertIn('cj_runtime', next(i['reasons'] for i in found if i['pid'] == 2002))
+
+            # 冲突 3：外部槽位 A PX4 占用 instance 0。
+            seed(proc_root, 2003, ['/home/aeroarx/lyh/px4-sim-41/PX4-Autopilot/build/px4_sitl_default/bin/px4', '-i', '0'],
+                 {'GZ_PARTITION': 'px4_slot_a_1234'})
+            found = launcher.existing_scene_processes(count=2, proc_root=proc_root)
+            self.assertIn('px4_instance_0', next(i['reasons'] for i in found if i['pid'] == 2003))
+
+            # 冲突 4：未隔离分区的裸 gz sim。
+            seed(proc_root, 2004, ['gz', 'sim', '-r', '-s', '/tmp/other/world.sdf'], {})
+            found = launcher.existing_scene_processes(count=2, proc_root=proc_root)
+            self.assertIn('unisolated_partition', next(i['reasons'] for i in found if i['pid'] == 2004))
+
+    def test_check_px4_instance_locks_rejects_only_overlapping_instances(self):
+        with tempfile.TemporaryDirectory() as directory:
+            lock_dir = Path(directory)
+            holder_code = (
+                'import fcntl, sys, time\n'
+                'f = open(sys.argv[1], "w+")\n'
+                'fcntl.lockf(f, fcntl.LOCK_EX | fcntl.LOCK_NB)\n'
+                'open(sys.argv[2], "w").close()\n'
+                'time.sleep(30)\n'
+            )
+            # 仅锁住槽位 B 的 instance 10，instance 0..1 应放行。
+            ready_b = lock_dir / 'ready_b'
+            proc_b = subprocess.Popen([sys.executable, '-c', holder_code, str(lock_dir / 'px4_lock-10'), str(ready_b)])
+            try:
+                wait_until(ready_b.exists)
+                launcher.check_px4_instance_locks(2, lock_dir=lock_dir)
+                # 锁住 instance 1，count=1 放行、count=2 拒绝。
+                ready_1 = lock_dir / 'ready_1'
+                proc_1 = subprocess.Popen([sys.executable, '-c', holder_code, str(lock_dir / 'px4_lock-1'), str(ready_1)])
+                try:
+                    wait_until(ready_1.exists)
+                    launcher.check_px4_instance_locks(1, lock_dir=lock_dir)
+                    with self.assertRaisesRegex(RuntimeError, 'px4_lock-1'):
+                        launcher.check_px4_instance_locks(2, lock_dir=lock_dir)
+                finally:
+                    proc_1.terminate(); proc_1.wait(timeout=3)
+            finally:
+                proc_b.terminate(); proc_b.wait(timeout=3)
+
 
 if __name__=='__main__': unittest.main()
