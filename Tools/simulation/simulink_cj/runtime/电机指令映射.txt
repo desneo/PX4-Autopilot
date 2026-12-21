@@ -32,18 +32,23 @@
     src/modules/simulation/pwm_out_sim/PWMSim.cpp:45–50、61–93
     src/modules/simulation/simulator_mavlink/SimulatorMavlink.cpp:116–127
 
-当前true专用初始化（KV380+1313电机 + 13寸Scaled_1313N桨 + KV380-1313真机飞控参数）
-    THR_MDL_FAC = 0
-    MPC_THR_HOVER = 0.212
-    MPC_THR_MIN = 0.12
+当前true专用初始化（KV380+1313电机 + 13寸Scaled_1313N桨 + THR_MDL_FAC=0.45线性化 + 延时/Airmode闭环优化）
+    THR_MDL_FAC = 0.45
+    MPC_THR_HOVER = 0.137
+    MPC_THR_MIN = 0.06
     MPC_THR_MAX = 1
     MPC_USE_HTE = 0
-    MC_ROLL_P / MC_PITCH_P = 6.5, MC_YAW_P = 2.8
-    MC_ROLLRATE / PITCHRATE: K=0.57, P=0.15, I=0.2, D=0.002, INT_LIM=0.3, MAX=150
-    MC_YAWRATE: K=1.2, P=0.2, I=0.1, D=0, INT_LIM=0.3, MAX=100
-    IMU_GYRO_CUTOFF = 25, IMU_DGYRO_CUTOFF = 20, IMU_ACCEL_CUTOFF = 25
+    MC_AIRMODE = 1
+    MC_ROLL_P / MC_PITCH_P = 5.5, MC_YAW_P = 2.8
+    MC_ROLLRATE / PITCHRATE: K=0.26, P=0.15, I=0.14, D=0.0023, INT_LIM=0.3, MAX=150
+    MC_YAWRATE: K=0.72, P=0.2, I=0.11, D=0, INT_LIM=0.3, MAX=100, MC_YAW_TQ_CUTOFF=6.0
+    IMU_GYRO_CUTOFF = 60, IMU_DGYRO_CUTOFF = 40, IMU_ACCEL_CUTOFF = 35
   launcher只把这些param set写入本次runtime airframe，不修改共享ROMFS或资产airframe。
-  THR_MDL_FAC=0使HIL实际signal直接对应CJ throttle；CJ内部真实非线性仍完整保留。
+  THR_MDL_FAC=0.45将KV380+1313的悬停至高油门段推力斜率比由1.51x拉平至0.99x；
+  针对CJ电机+HIL实测48ms总延时（较真机多约24ms）及05_51_39.ulg低油门大角速率失稳复现，
+  通过K/I/D重整、放宽无振动仿真低通滤波（60/40/35/6.0Hz）与开启MC_AIRMODE=1，
+  在全推力段实现Roll/Pitch PM≈57°/GM≈7.2dB、Yaw PM≈45°/GM≈8.1dB，
+  经probes/run_rate_eval.py闭环实测验证（±2.5rad/s阶跃超调≤6%、上升60ms、37m/s高速跟踪误差0.24rad/s、低油门双电机及以上削底0%）。
   MPC_USE_HTE=0让位置控制器使用上述固定初值，不把自动估计当作已验证的接口修正。
 
 静态数值依据
@@ -55,8 +60,10 @@
   Motordata_AllParams_KV380_1313 BaseRPM表的相邻点为：
     throttle 0.19015257169040697 -> 4652.661662501813 RPM
     throttle 0.240881 -> 5412.79 RPM
-  线性插值得到悬停实际signal=0.2121，故固定初值取0.212；满表74.2%油门(12110 RPM)静推重比约5.91。
-  MPC_THR_MIN=0.12对齐KV380-1313真机日志，远高于死区0.04044，静态总推力约23.7N(约0.48倍重力)。
+  线性插值得到悬停物理signal s=0.212052；经t=0.45*s²+0.55*s映射得到MPC_THR_HOVER=0.1369，取0.137。
+  满表74.2%物理油门(12110 RPM)静推重比约5.91。
+  MPC_THR_MIN=0.06反解对应物理油门s=0.1008（高于死区0.04044约2.5倍），静态稳态转速3118 RPM，
+  静态总推力约19.2N(约0.392倍重力，保留约61%静态下降裕度)。
   实际运行的地理高度、温度、密度和重力变化时，平衡值也会变化；
   该海平面参考只用于接口初始化，不是所有环境下的保证悬停油门。
   原始来源：

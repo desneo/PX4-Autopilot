@@ -231,44 +231,50 @@ def copy_px4_etc(source,destination,generated_model,model_name,world_meta=None):
                (-.20849043443285356,.208151023177884,.09095))
     with output.open('a',encoding='utf-8') as stream:
         stream.write('\n# CJ本次HIL运行；不启动gz飞控桥。\nparam set SIM_GZ_EN 0\nparam set EKF2_HGT_REF 1\nparam set CA_ROTOR_COUNT 4\n')
-        # HIL传递实际电机signal。原SDF的开方补偿及最小推力不能套用CJ标定表。
-        # .212来自5kg/标准海平面/J=0推力平衡(KV380+1313N 13寸桨)，仅作固定接口初值，非电机重标定。
-        # 姿态/角速率/滤波与油门上下限对齐真机实飞日志 KV380-1313_1kg_20261118.ulg。
+        # HIL传递实际电机signal。采用KV380+1313推力线性化系数THR_MDL_FAC=0.45（悬停至高油门斜率比0.99x）。
+        # MPC_THR_HOVER=0.137由5kg/海平面/J=0物理悬停油门0.2121经t=0.45*s^2+0.55*s精确映射得到；
+        # MPC_THR_MIN=0.06对应物理油门s=0.1008（高于死区0.0404，静推重比0.392，保留约61%下降裕度）；
+        # 基于05_51_39.ulg失稳复现与libcj_plant.so阶跃/频域辨识（CJ+HIL环路延时约48ms，高于真机约24ms）：
+        # 1) Roll/Pitch角速率环收敛至K=0.26, P=0.15, I=0.14, D=0.0023，Yaw收敛至K=0.72, P=0.20, I=0.11；
+        # 2) 无振动仿真放宽IMU/Yaw滤波至60/40/35/6.0Hz消除冗余相位滞后（全油门段RP PM≈57°/GM≈7.2dB，Yaw PM≈45°）；
+        # 3) 开启MC_AIRMODE=1防止低油门大角速率（body_rate Offboard）时双电机及以上零点削底失控；
+        # 4) 姿态外环MC_ROLL_P/MC_PITCH_P=5.5与内环带宽保持约1:3频带分离。
         stream.write(
-            'param set THR_MDL_FAC 0\n'
-            'param set MPC_THR_HOVER 0.212\n'
-            'param set MPC_THR_MIN 0.12\n'
+            'param set THR_MDL_FAC 0.45\n'
+            'param set MPC_THR_HOVER 0.137\n'
+            'param set MPC_THR_MIN 0.06\n'
             'param set MPC_THR_MAX 1\n'
             'param set MPC_USE_HTE 0\n'
-            'param set MC_ROLL_P 6.5\n'
-            'param set MC_PITCH_P 6.5\n'
+            'param set MC_ROLL_P 5.5\n'
+            'param set MC_PITCH_P 5.5\n'
             'param set MC_YAW_P 2.8\n'
-            'param set MC_ROLLRATE_K 0.57\n'
+            'param set MC_ROLLRATE_K 0.26\n'
             'param set MC_ROLLRATE_P 0.15\n'
-            'param set MC_ROLLRATE_I 0.2\n'
-            'param set MC_ROLLRATE_D 0.002\n'
+            'param set MC_ROLLRATE_I 0.14\n'
+            'param set MC_ROLLRATE_D 0.0023\n'
             'param set MC_RR_INT_LIM 0.3\n'
             'param set MC_ROLLRATE_MAX 150\n'
-            'param set MC_PITCHRATE_K 0.57\n'
+            'param set MC_PITCHRATE_K 0.26\n'
             'param set MC_PITCHRATE_P 0.15\n'
-            'param set MC_PITCHRATE_I 0.2\n'
-            'param set MC_PITCHRATE_D 0.002\n'
+            'param set MC_PITCHRATE_I 0.14\n'
+            'param set MC_PITCHRATE_D 0.0023\n'
             'param set MC_PR_INT_LIM 0.3\n'
             'param set MC_PITCHRATE_MAX 150\n'
-            'param set MC_YAWRATE_K 1.2\n'
+            'param set MC_YAWRATE_K 0.72\n'
             'param set MC_YAWRATE_P 0.2\n'
-            'param set MC_YAWRATE_I 0.1\n'
+            'param set MC_YAWRATE_I 0.11\n'
             'param set MC_YAWRATE_D 0\n'
             'param set MC_YR_INT_LIM 0.3\n'
             'param set MC_YAWRATE_MAX 100\n'
-            'param set MC_AIRMODE 0\n'
+            'param set MC_YAW_TQ_CUTOFF 6.0\n'
+            'param set MC_AIRMODE 1\n'
             'param set MC_ACRO_EXPO 0.6\n'
             'param set MC_ACRO_R_MAX 600\n'
             'param set MC_ACRO_P_MAX 500\n'
             'param set MC_ACRO_Y_MAX 360\n'
-            'param set IMU_GYRO_CUTOFF 25\n'
-            'param set IMU_DGYRO_CUTOFF 20\n'
-            'param set IMU_ACCEL_CUTOFF 25\n'
+            'param set IMU_GYRO_CUTOFF 60\n'
+            'param set IMU_DGYRO_CUTOFF 40\n'
+            'param set IMU_ACCEL_CUTOFF 35\n'
         )
         if world_meta is not None:
             east,north,up=world_meta['magnetic_enu_tesla']

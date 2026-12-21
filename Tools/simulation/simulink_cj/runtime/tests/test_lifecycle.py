@@ -276,12 +276,18 @@ class LauncherTests(unittest.TestCase):
             self.assertIn('param set PWM_MAIN_FUNC1 101',text)
             self.assertIn('param set CA_ROTOR1_PX -0.20849043443285356',text)
             self.assertIn('param set SIM_GZ_EN 0',text)
-            self.assertIn('param set THR_MDL_FAC 0',text)
-            self.assertIn('param set MPC_THR_HOVER 0.212',text)
-            self.assertIn('param set MPC_THR_MIN 0.12',text)
-            self.assertIn('param set MC_ROLLRATE_K 0.57',text)
-            self.assertIn('param set MC_ROLLRATE_D 0.002',text)
-            self.assertIn('param set IMU_GYRO_CUTOFF 25',text)
+            self.assertIn('param set THR_MDL_FAC 0.45',text)
+            self.assertIn('param set MPC_THR_HOVER 0.137',text)
+            self.assertIn('param set MPC_THR_MIN 0.06',text)
+            self.assertIn('param set MC_AIRMODE 1',text)
+            self.assertIn('param set MC_ROLL_P 5.5',text)
+            self.assertIn('param set MC_ROLLRATE_K 0.26',text)
+            self.assertIn('param set MC_ROLLRATE_I 0.14',text)
+            self.assertIn('param set MC_ROLLRATE_D 0.0023',text)
+            self.assertIn('param set MC_YAWRATE_K 0.72',text)
+            self.assertIn('param set MC_YAW_TQ_CUTOFF 6.0',text)
+            self.assertIn('param set IMU_GYRO_CUTOFF 60',text)
+            self.assertIn('param set IMU_DGYRO_CUTOFF 40',text)
             self.assertIn('param set EKF2_DECL_TYPE 0',text)
             self.assertIn('param set EKF2_MAG_DECL 45',text)
             # 从实际airframe构造效能矩阵，覆盖PX4在伪逆前清除弱控制轴的规则。
@@ -316,7 +322,7 @@ class LauncherTests(unittest.TestCase):
             mix[:, 5] /= np.mean(np.abs(mix[:, 5]))
             commands = []
             for yaw in (.01, -.01):
-                control = np.array([0., 0., yaw, 0., 0., -.212])
+                control = np.array([0., 0., yaw, 0., 0., -.137])
                 motors = mix @ control
                 self.assertTrue(np.all((motors > 0.) & (motors < 1.)))
                 allocated_yaw = (matrix @ motors)[2] * yaw_scale
