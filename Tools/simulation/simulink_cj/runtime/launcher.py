@@ -56,6 +56,7 @@ def argument_parser():
     p.add_argument('--encoder',choices=['nvenc'],default='nvenc')
     p.add_argument('--tracking-backend',choices=['sim_truth','csrt'],default='sim_truth')
     p.add_argument('--aircraft-model',choices=MODELS,default='rocket_two_axis_pod')
+    p.add_argument('--mount-pitch-deg',type=float,default=None)
     p.add_argument('--flight-vibration',choices=['off','afly5'],default='off')
     p.add_argument('--wind-speed',type=float,default=0.)
     p.add_argument('--wind-direction',type=float,default=0.)
@@ -290,6 +291,9 @@ def preflight(args):
     if args.flight_vibration!='off': raise ValueError('CJ模式尚未适配afly5，请使用off')
     if args.aircraft_model in ('rocket_zhongke_d80','rocket_jielian_a2416a') and args.tracking_backend!='sim_truth':
         raise ValueError('该组合只支持sim_truth')
+    if args.mount_pitch_deg is not None:
+        if args.aircraft_model!='rocket_jielian_a2416a': raise ValueError('--mount-pitch-deg仅支持rocket_jielian_a2416a')
+        if not math.isfinite(args.mount_pitch_deg) or not 0<=args.mount_pitch_deg<=90: raise ValueError('--mount-pitch-deg必须位于[0,90]')
     if (not math.isfinite(args.wind_speed) or not 0<=args.wind_speed<=100 or
         not math.isfinite(args.wind_direction) or not 0<=args.wind_direction<360): raise ValueError('风速/方向无效')
     if not args.count<args.target_sysid<=251: raise ValueError('靶机SYSID范围无效或冲突')
@@ -484,6 +488,8 @@ def prepare_run(args,config,paths,registry):
               '--udp-bind','0.0.0.0','--udp-port',str(8880+index),'--rtsp-bind','0.0.0.0',
               '--rtsp-port','8554','--rtsp-mount',f'/zhongke_d80_{ident}'])
             for name in target_names: command.extend(['--target-name',name])
+        elif args.aircraft_model=='rocket_jielian_a2416a' and args.mount_pitch_deg is not None:
+            command.extend(['--mount-pitch-deg',str(args.mount_pitch_deg)])
         registry.run(f'generate_{ident}',command);generated.append(directory)
         endpoint=LOCAL/'sockets'/f'{registry.token[:10]}_{ident}.sock'
         if len(str(endpoint).encode())>107 or endpoint.exists(): raise ValueError('CJ socket路径过长或已存在：'+str(endpoint))
@@ -504,6 +510,10 @@ def prepare_run(args,config,paths,registry):
       step_s=config.getfloat('simulation','step_s'),metadata_path=run/'world_metadata.json',assets_root=assets,
       parallel_requests=config.getboolean('simulation','parallel_requests',fallback=True))
     airframe=copy_px4_etc(paths['px4_etc'],run/'etc',generated[0],args.aircraft_model,metadata['world_meta'])
+    (run/'aircraft_model').write_text(f'{args.aircraft_model}\n',encoding='utf-8')
+    if args.aircraft_model=='rocket_jielian_a2416a':
+        eff_pitch=args.mount_pitch_deg if args.mount_pitch_deg is not None else 90.0
+        (run/'mount_pitch_deg').write_text(f'{eff_pitch}\n',encoding='utf-8')
     for index in range(args.count): write_instance_config(run/f'instance_{index+1}.ini',config,paths,metadata,index,endpoints,run)
     return metadata,endpoints,airframe,gimbal_build,scenario_build
 

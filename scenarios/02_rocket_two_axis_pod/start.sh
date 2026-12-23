@@ -14,6 +14,7 @@ TARGET_MAVLINK_SYSID=200
 TRACKING_BACKEND=sim_truth
 ENABLE_COLLISION=0
 AIRCRAFT_MODEL=rocket_two_axis_pod
+MOUNT_PITCH_DEG=""
 FLIGHT_VIBRATION=off
 WIND_SPEED=0
 WIND_DIRECTION=0
@@ -22,7 +23,7 @@ SIMULINK_ARGV=("$@")
 
 usage() {
 	cat <<'EOF'
-用法：start.sh [-n 架数] [--gui] [--offline] [--simulink] [--enable-collision] [--advertise-host 地址] [--encoder nvenc] [--tracking-backend sim_truth|csrt] [--aircraft-model 模型] [--flight-vibration off|afly5] [--wind-speed m/s] [--wind-direction 度]
+用法：start.sh [-n 架数] [--gui] [--offline] [--simulink] [--enable-collision] [--advertise-host 地址] [--encoder nvenc] [--tracking-backend sim_truth|csrt] [--aircraft-model 模型] [--mount-pitch-deg 度] [--flight-vibration off|afly5] [--wind-speed m/s] [--wind-direction 度]
 
 在 geo_32_217857_119_105878 world 中启动火箭穿越机与顶部吊仓/导引头组合模型。
 默认启动 1 架、不开启 GUI，启动后等待 MAVSDK 和吊仓地面站控制。
@@ -41,6 +42,9 @@ usage() {
       --aircraft-model NAME
                            组合飞机模型：rocket_two_axis_pod（默认）、rocket_aisheng_d75、
                            rocket_aisheng_d65、rocket_zhongke_d80 或 rocket_jielian_a2416a
+      --mount-pitch-deg DEG
+                           捷联导引头安装俯仰角（仅 rocket_jielian_a2416a，范围 [0,90]）；
+                           0°水平朝前(+X)，90°竖直朝上(+Z)，默认读取模型 parameters.ini（90°）
       --flight-vibration PROFILE
                            悬停抖动配置：off（默认）或 afly5（实飞日志拟合）
       --wind-speed MPS   均匀风速，单位 m/s，范围 0～100（默认：0）
@@ -153,6 +157,11 @@ while (($# > 0)); do
 			AIRCRAFT_MODEL=$2
 			shift 2
 			;;
+		--mount-pitch-deg)
+			require_value "$@"
+			MOUNT_PITCH_DEG=$2
+			shift 2
+			;;
 		--flight-vibration)
 			require_value "$@"
 			FLIGHT_VIBRATION=$2
@@ -212,6 +221,16 @@ if [[ ($AIRCRAFT_MODEL == rocket_zhongke_d80 || $AIRCRAFT_MODEL == rocket_jielia
 	&& $TRACKING_BACKEND != sim_truth ]]; then
 	echo "ERROR: 中科D80和A2416A的 --tracking-backend 仅支持 sim_truth" >&2
 	exit 2
+fi
+if [[ -n $MOUNT_PITCH_DEG ]]; then
+	if [[ $AIRCRAFT_MODEL != rocket_jielian_a2416a ]]; then
+		echo "ERROR: --mount-pitch-deg 仅支持 --aircraft-model rocket_jielian_a2416a" >&2
+		exit 2
+	fi
+	if ! decimal_within_upper_bound "$MOUNT_PITCH_DEG" 90 1; then
+		echo "ERROR: --mount-pitch-deg 必须是 [0,90] 的十进制数（0°水平朝前/+X，90°竖直朝上/+Z）" >&2
+		exit 2
+	fi
 fi
 if [[ $FLIGHT_VIBRATION != off && $FLIGHT_VIBRATION != afly5 ]]; then
 	echo "ERROR: --flight-vibration 只接受 off 或 afly5" >&2
@@ -737,6 +756,28 @@ printf '%s\n' "$COUNT" > "$RUNTIME_DIR/count"
 printf '%s\n' "$PARTITION" > "$RUNTIME_DIR/partition"
 printf '%s\n' "$ASSETS_ROOT" > "$RUNTIME_DIR/assets_root"
 printf '%s\n' "$ASSETS_REV" > "$RUNTIME_DIR/assets_revision"
+printf '%s\n' "$AIRCRAFT_MODEL" > "$RUNTIME_DIR/aircraft_model"
+EFFECTIVE_MOUNT_PITCH_DEG=""
+if [[ $BRIDGE_KIND == jielian ]]; then
+	if [[ -n $MOUNT_PITCH_DEG ]]; then
+		EFFECTIVE_MOUNT_PITCH_DEG=$MOUNT_PITCH_DEG
+	else
+		EFFECTIVE_MOUNT_PITCH_DEG=$(python3 - "$ASSETS_ROOT/$MODEL_DIR/parameters.ini" <<'PY_MOUNT_PITCH'
+import configparser, sys
+from pathlib import Path
+path = Path(sys.argv[1])
+if path.is_file():
+    parser = configparser.ConfigParser(interpolation=None)
+    parser.read(path, encoding="utf-8")
+    if parser.has_option("assembly", "mount_pitch_deg"):
+        print(parser.get("assembly", "mount_pitch_deg").strip())
+        raise SystemExit(0)
+print("90.0")
+PY_MOUNT_PITCH
+		)
+	fi
+	printf '%s\n' "$EFFECTIVE_MOUNT_PITCH_DEG" > "$RUNTIME_DIR/mount_pitch_deg"
+fi
 
 # 同一组运行字段分别传给生成器和网关，确保中科有效配置及hash一致。
 zhongke_targets=()
@@ -767,6 +808,8 @@ for ((i = 0; i < COUNT; i++)); do
 		zhongke_runtime_args "$aircraft_id"
 		generator_command=("$BRIDGE_PYTHON" "$GENERATOR" --output-dir "$generated"
 			--topic-prefix "/uav_${aircraft_id}/pod" "${zhongke_args[@]}")
+	elif [[ $BRIDGE_KIND == jielian && -n $MOUNT_PITCH_DEG ]]; then
+		generator_command+=(--mount-pitch-deg "$MOUNT_PITCH_DEG")
 	fi
 	"${generator_command[@]}"
 	model_args+=(--model "$aircraft_id" "$generated/model.sdf")
@@ -1258,6 +1301,9 @@ if decimal_is_zero "$WIND_SPEED"; then
 	echo "风场：          已关闭（0 m/s）。"
 else
 	echo "风场：          ${WIND_SPEED} m/s，ENU 去向角 ${WIND_DIRECTION}°（0°向东/+X，90°向北/+Y）。"
+fi
+if [[ $BRIDGE_KIND == jielian ]]; then
+	echo "捷联安装俯仰角：${EFFECTIVE_MOUNT_PITCH_DEG}°（0°水平朝前/+X，90°竖直朝上/+Z）。"
 fi
 if [[ $BRIDGE_KIND == two_axis ]]; then
 	echo "吊仓单目标跟踪：${TRACKING_BACKEND}。"

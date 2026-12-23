@@ -23,6 +23,8 @@ bash scenarios/02_rocket_two_axis_pod/start.sh --aircraft-model rocket_zhongke_d
 
 # A2416A捷联导引头，打开Gazebo GUI和靶机/雷达控制
 bash scenarios/02_rocket_two_axis_pod/start.sh --aircraft-model rocket_jielian_a2416a --gui
+# 可通过 --mount-pitch-deg（范围 [0,90]，0°水平朝前/+X，90°竖直朝上/+Z，默认 90°）指定捷联倾斜安装俯仰角：
+bash scenarios/02_rocket_two_axis_pod/start.sh --aircraft-model rocket_jielian_a2416a --mount-pitch-deg 45
 
 # 两轴吊仓或艾晟显式切换为 CSRT 图像跟踪
 bash scenarios/02_rocket_two_axis_pod/start.sh --tracking-backend csrt

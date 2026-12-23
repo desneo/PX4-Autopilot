@@ -1028,6 +1028,30 @@ class UnifiedLauncherTests(unittest.TestCase):
         for pid in slot_b_pids:
             self.assertTrue((self.proc / str(pid)).exists())
 
+    def test_jielian_mount_pitch_deg_validation_and_forwarding(self):
+        self.reset_invocation()
+        bad_model = self.run_script('start.sh', ('--aircraft-model', 'rocket_aisheng_d65', '--offline', '--mount-pitch-deg', '45'))
+        self.assertEqual(bad_model.returncode, 2)
+        self.assertIn('--mount-pitch-deg 仅支持', bad_model.stderr)
+
+        for bad in ('-1', '90.1', 'abc'):
+            with self.subTest(bad=bad):
+                self.reset_invocation()
+                result = self.run_script('start.sh', ('--aircraft-model', 'rocket_jielian_a2416a', '--offline', '--mount-pitch-deg', bad))
+                self.assertEqual(result.returncode, 2)
+
+        self.reset_invocation()
+        ok = self.start('rocket_jielian_a2416a', extra=('--offline', '--mount-pitch-deg', '45'))
+        self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+        self.assertEqual((self.runtime / 'aircraft_model').read_text(encoding='utf-8').strip(), 'rocket_jielian_a2416a')
+        self.assertEqual((self.runtime / 'mount_pitch_deg').read_text(encoding='utf-8').strip(), '45')
+        self.assertIn('捷联安装俯仰角：45°', ok.stdout)
+        gen_calls = [row['argv'] for row in self.calls('python3') if any('generate_dynamic_model.py' in arg for arg in row['argv'])]
+        self.assertTrue(gen_calls, '应调用动态模型生成器')
+        self.assertIn('--mount-pitch-deg', gen_calls[0])
+        idx = gen_calls[0].index('--mount-pitch-deg')
+        self.assertEqual(gen_calls[0][idx + 1], '45')
+
     def test_stop_discovers_own_zhongke_and_rtsp_by_partition_and_escalates(self):
         own_env = {'GZ_PARTITION': 'px4_scenario_02_rocket_two_axis_pod'}
         slot_b_pids = self.seed_foreign_slot_b()
