@@ -1052,6 +1052,84 @@ class UnifiedLauncherTests(unittest.TestCase):
         idx = gen_calls[0].index('--mount-pitch-deg')
         self.assertEqual(gen_calls[0][idx + 1], '45')
 
+    def test_aircraft_ids_single_and_subset_isolation_and_validation(self):
+        for bad_args in (
+            ('-n', '2', '--aircraft-ids', '2'),
+            ('--aircraft-ids', '0'),
+            ('--aircraft-ids', '11'),
+            ('--aircraft-ids', '2,2'),
+            ('--aircraft-ids', ',2'),
+            ('--aircraft-ids', '2,'),
+            ('--aircraft-ids', '2,,4'),
+            ('--aircraft-ids', '2', '--target-sysid', '1'),
+            ('--aircraft-ids', '2', '--target-sysid', '2'),
+        ):
+            with self.subTest(bad_args=bad_args):
+                self.reset_invocation()
+                bad = self.run_script('start.sh', ('--aircraft-model', 'rocket_jielian_a2416a', '--offline', *bad_args))
+                self.assertEqual(bad.returncode, 2)
+                self.assertFalse(self.calls('setsid'))
+
+        # 外部槽位占用 instance=0 与 px4_lock-0 不应阻塞单独启动 2 号机（instance=1）
+        self.reset_invocation()
+        foreign_env = {'GZ_PARTITION': 'foreign_slot_partition'}
+        self.add_fake_proc(770001, ['/other/build/px4_sitl_default/bin/px4', '-i', '0'], foreign_env)
+        lock0 = self.locks / 'px4_lock-0'
+        ready_file = self.root / 'lock0_ready'
+        holder = subprocess.Popen([
+            sys.executable, '-c',
+            'import fcntl, sys, time; f=open(sys.argv[1],"w+"); '
+            'fcntl.lockf(f, fcntl.LOCK_EX|fcntl.LOCK_NB); '
+            'open(sys.argv[2],"w").close(); time.sleep(30)',
+            str(lock0), str(ready_file),
+        ])
+        try:
+            deadline = time.monotonic() + 5
+            while not ready_file.exists() and time.monotonic() < deadline:
+                time.sleep(0.02)
+            self.assertTrue(ready_file.exists())
+            ok = self.run_script('start.sh', (
+                '--aircraft-model', 'rocket_jielian_a2416a', '--offline',
+                '--aircraft-ids', '2', '--mount-pitch-deg', '45',
+            ))
+        finally:
+            holder.terminate()
+            holder.wait(timeout=3)
+        self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+        self.assertEqual((self.runtime / 'count').read_text().strip(), '1')
+        self.assertEqual((self.runtime / 'aircraft_ids').read_text().strip(), '2')
+        self.assertIn('编号：2', ok.stdout)
+        rows = (self.runtime / 'interfaces.tsv').read_text().splitlines()
+        self.assertEqual(len(rows), 2)
+        self.assertIn('2\trocket_jielian_a2416a_2\t14581\t8002\t9001\t9101\t', rows[1])
+        checked = {row['argv'][1] for row in self.calls('port_bind')}
+        self.assertTrue({14581, 14281, 18571, 13031, 9001, 8002, 7002, 8554} <= checked)
+        self.assertTrue({14580, 14280, 18570, 13030, 9000, 8001, 7001}.isdisjoint(checked))
+        px4_calls = [row['argv'] for row in self.calls('setsid') if any(arg.endswith('/bin/px4') for arg in row['argv']) and not any('collision_manager.py' in arg for arg in row['argv'])]
+        self.assertEqual(len(px4_calls), 1)
+        self.assertEqual(px4_calls[0][px4_calls[0].index('-i') + 1], '1')
+        cm_calls = [row['argv'] for row in self.calls('setsid') if any('collision_manager.py' in arg for arg in row['argv'])]
+        self.assertEqual(len(cm_calls), 1)
+        self.assertIn('--aircraft-ids', cm_calls[0])
+        self.assertEqual(cm_calls[0][cm_calls[0].index('--aircraft-ids') + 1], '2')
+        rtsp_calls = [row['argv'] for row in self.calls('setsid') if any('rtsp_server.py' in arg for arg in row['argv'])]
+        self.assertEqual(len(rtsp_calls), 1)
+        self.assertIn('/jielian_a2416a_2:7002', rtsp_calls[0])
+        self.assertNotIn('/jielian_a2416a_1:7001', rtsp_calls[0])
+
+        # 非连续多机子集 4,2 规范化为 2,4
+        self.reset_invocation()
+        subset = self.run_script('start.sh', (
+            '--aircraft-model', 'rocket_jielian_a2416a', '--offline', '--aircraft-ids', '4,2',
+        ))
+        self.assertEqual(subset.returncode, 0, subset.stdout + subset.stderr)
+        self.assertEqual((self.runtime / 'count').read_text().strip(), '2')
+        self.assertEqual((self.runtime / 'aircraft_ids').read_text().strip(), '2,4')
+        rows = (self.runtime / 'interfaces.tsv').read_text().splitlines()
+        self.assertEqual(len(rows), 3)
+        self.assertTrue(rows[1].startswith('2\trocket_jielian_a2416a_2\t14581\t8002\t9001\t'))
+        self.assertTrue(rows[2].startswith('4\trocket_jielian_a2416a_4\t14583\t8004\t9003\t'))
+
     def test_stop_discovers_own_zhongke_and_rtsp_by_partition_and_escalates(self):
         own_env = {'GZ_PARTITION': 'px4_scenario_02_rocket_two_axis_pod'}
         slot_b_pids = self.seed_foreign_slot_b()

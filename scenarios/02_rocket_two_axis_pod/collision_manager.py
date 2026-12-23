@@ -54,7 +54,40 @@ def parse_current_setpoint(output: str) -> dict | None:
     return {"valid": valid[1].lower() == "true", "type": int(kind[1])}
 
 
-def validate_event(payload: object, aircraft_count: int) -> dict:
+def parse_aircraft_ids(raw: str) -> tuple[int, ...]:
+    if not raw or raw.startswith(",") or raw.endswith(",") or ",," in raw or any(ch.isspace() for ch in raw):
+        raise ValueError(f"--aircraft-ids 格式无效：{raw}")
+    seen: set[int] = set()
+    ids: list[int] = []
+    for token in raw.split(","):
+        if not token.isdigit():
+            raise ValueError(f"--aircraft-ids 必须为正整数：{token}")
+        value = int(token)
+        if value < 1:
+            raise ValueError(f"--aircraft-ids 必须从 1 开始：{value}")
+        if value in seen:
+            raise ValueError(f"--aircraft-ids 包含重复编号：{value}")
+        seen.add(value)
+        ids.append(value)
+    return tuple(sorted(ids))
+
+
+def _normalize_valid_aircraft_ids(aircraft_spec: int | set[int] | frozenset[int] | list[int] | tuple[int, ...]) -> frozenset[int]:
+    if isinstance(aircraft_spec, int) and not isinstance(aircraft_spec, bool):
+        if aircraft_spec < 1:
+            raise ValueError("飞机数量必须是正整数")
+        return frozenset(range(1, aircraft_spec + 1))
+    values = frozenset(int(item) for item in aircraft_spec)
+    if not values or any(value < 1 for value in values):
+        raise ValueError("有效飞机编号集合不能为空且必须为正整数")
+    return values
+
+
+def validate_event(
+    payload: object,
+    aircraft_spec: int | set[int] | frozenset[int] | list[int] | tuple[int, ...],
+) -> dict:
+    valid_aircraft_ids = _normalize_valid_aircraft_ids(aircraft_spec)
     if not isinstance(payload, dict):
         raise ValueError("碰撞事件必须是 JSON 对象")
     collision_type = payload.get("collision_type")
@@ -66,7 +99,7 @@ def validate_event(payload: object, aircraft_count: int) -> dict:
     if any(
         isinstance(value, bool)
         or not isinstance(value, int)
-        or not 1 <= value <= aircraft_count
+        or value not in valid_aircraft_ids
         for value in ids
     ):
         raise ValueError("碰撞事件中的飞机 ID 超出场景范围")
@@ -153,7 +186,7 @@ class Px4FailureController:
 class CollisionProcessor:
     def __init__(
         self,
-        aircraft_count: int,
+        aircraft_spec: int | set[int] | frozenset[int] | list[int] | tuple[int, ...],
         controller: Px4FailureController,
         event_log: Path,
         center_latitude: float,
@@ -161,7 +194,8 @@ class CollisionProcessor:
         origin_elevation: float,
         enable_aircraft_collision: bool = False,
     ):
-        self.aircraft_count = aircraft_count
+        self.valid_aircraft_ids = _normalize_valid_aircraft_ids(aircraft_spec)
+        self.aircraft_count = len(self.valid_aircraft_ids)
         self.controller = controller
         self.event_log = event_log
         self.center_latitude = center_latitude
@@ -199,7 +233,7 @@ class CollisionProcessor:
             )
 
     def process(self, payload: object) -> dict:
-        event = validate_event(payload, self.aircraft_count)
+        event = validate_event(payload, self.valid_aircraft_ids)
         event["processed_timestamp_ms"] = int(time.time() * 1000)
         self._add_global_position(event)
         collision_type = event["collision_type"]
@@ -270,7 +304,7 @@ class CollisionManager:
         metadata = json.loads(args.metadata.read_text())
         center = metadata["center_wgs84"]
         self.processor = CollisionProcessor(
-            args.aircraft_count,
+            args.valid_aircraft_ids,
             Px4FailureController(args.px4_bin),
             args.event_log,
             float(center["latitude_deg"]),
@@ -309,7 +343,9 @@ class CollisionManager:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--aircraft-count", type=int, required=True)
+    selection = parser.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--aircraft-count", type=int)
+    selection.add_argument("--aircraft-ids", type=str)
     parser.add_argument("--px4-bin", type=Path, required=True)
     parser.add_argument("--metadata", type=Path, required=True)
     parser.add_argument("--event-log", type=Path, required=True)
@@ -319,8 +355,15 @@ def main() -> int:
         help="启用飞机之间的互相致损；默认忽略 px4_px4 事件",
     )
     args = parser.parse_args()
-    if args.aircraft_count < 1:
-        parser.error("--aircraft-count 必须是正整数")
+    if args.aircraft_ids is not None:
+        try:
+            args.valid_aircraft_ids = parse_aircraft_ids(args.aircraft_ids)
+        except ValueError as error:
+            parser.error(str(error))
+    else:
+        if args.aircraft_count < 1:
+            parser.error("--aircraft-count 必须是正整数")
+        args.valid_aircraft_ids = tuple(range(1, args.aircraft_count + 1))
     manager = CollisionManager(args)
 
     def request_shutdown(_signum, _frame):
@@ -330,7 +373,8 @@ def main() -> int:
     signal.signal(signal.SIGTERM, request_shutdown)
     print(
         f"碰撞致损服务已就绪：topic={COLLISION_TOPIC} "
-        f"aircraft={args.aircraft_count} "
+        f"aircraft={len(args.valid_aircraft_ids)} "
+        f"aircraft_ids={','.join(str(item) for item in args.valid_aircraft_ids)} "
         f"aircraft_collision={'enabled' if args.enable_collision else 'disabled'} "
         "surface_target_policy=damage-on-contact",
         flush=True,

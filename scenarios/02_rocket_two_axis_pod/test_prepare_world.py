@@ -612,6 +612,23 @@ class PrepareWorldTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "不支持碰撞体形状"):
             MODULE.load_model(1, model)
 
+    def test_non_contiguous_aircraft_ids_write_gui_ids_and_entities(self):
+        model2 = self.make_model(2)
+        model4 = self.make_model(4)
+        output = MODULE.prepare(
+            self.root / "world" / "world.sdf",
+            self.root / "run" / "world_subset.sdf",
+            [(2, model2), (4, model4)],
+            target_control=True,
+        )
+        world = ET.parse(output).getroot().find("world")
+        model_names = [m.get("name") for m in world.findall("model") if m.get("name", "").startswith("rocket_two_axis_pod_")]
+        self.assertEqual(model_names, ["rocket_two_axis_pod_2", "rocket_two_axis_pod_4"])
+        panel = world.find("./gui/plugin[@filename='TargetControl']")
+        self.assertIsNotNone(panel)
+        self.assertEqual(panel.findtext("aircraft_count"), "2")
+        self.assertEqual(panel.findtext("aircraft_ids"), "2,4")
+
 
 if __name__ == "__main__":
     unittest.main()

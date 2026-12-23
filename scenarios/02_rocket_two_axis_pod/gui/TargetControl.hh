@@ -2,6 +2,7 @@
 
 #include <QString>
 #include <QStringList>
+#include <QVariantList>
 #include <QTimer>
 #include <gz/gui/Plugin.hh>
 #include <gz/math/Pose3.hh>
@@ -33,6 +34,7 @@ class TargetControl final : public gz::gui::Plugin
       NOTIFY StationAddressChanged)
   Q_PROPERTY(QString aircraftPrefix READ AircraftPrefix NOTIFY CameraStateChanged)
   Q_PROPERTY(int aircraftCount READ AircraftCount NOTIFY CameraStateChanged)
+  Q_PROPERTY(QVariantList aircraftIds READ AircraftIds NOTIFY CameraStateChanged)
   Q_PROPERTY(QString targetModel READ TargetModel NOTIFY StateChanged)
   Q_PROPERTY(QStringList targetModels READ TargetModels NOTIFY StateChanged)
   Q_PROPERTY(bool cameraBusy READ CameraBusy NOTIFY CameraStateChanged)
@@ -88,6 +90,7 @@ class TargetControl final : public gz::gui::Plugin
   public: QString StationAddress() const { return this->stationAddress; }
   public: QString AircraftPrefix() const { return this->aircraftPrefix; }
   public: int AircraftCount() const { return this->aircraftCount; }
+  public: QVariantList AircraftIds() const { return this->aircraftIds; }
   public: QString TargetModel() const { return this->targetModel; }
   public: QStringList TargetModels() const { return this->targetModels; }
   public: bool CameraBusy() const { return this->cameraBusy; }
@@ -143,6 +146,7 @@ class TargetControl final : public gz::gui::Plugin
   private: QTimer radarResponseTimer;
   private: QString aircraftPrefix{QStringLiteral("rocket_two_axis_pod_")};
   private: int aircraftCount{1};
+  private: QVariantList aircraftIds{1};
   private: QString targetModel;
   private: QStringList targetModels;
   private: bool cameraBusy{false};

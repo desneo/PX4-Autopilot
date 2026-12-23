@@ -196,6 +196,22 @@ class CollisionManagerTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "2 个"):
             MODULE.validate_event(self.event("px4_px4", [1]), 4)
 
+    def test_explicit_aircraft_ids_subset_allows_only_selected_ids(self):
+        self.assertEqual(MODULE.parse_aircraft_ids("2"), (2,))
+        self.assertEqual(MODULE.parse_aircraft_ids("4,2"), (2, 4))
+        for bad in ("", ",2", "2,", "2,,4", "0", "2,2", "a"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                MODULE.parse_aircraft_ids(bad)
+        controller = FakeController()
+        processor = MODULE.CollisionProcessor(
+            (2, 4), controller, self.log, 32.217857, 119.105878, 4.2, enable_aircraft_collision=True
+        )
+        result = processor.process(self.event("px4_target", [2], 12))
+        self.assertTrue(result["damage_triggered"])
+        self.assertEqual(controller.stopped, [2])
+        with self.assertRaisesRegex(ValueError, "飞机 ID"):
+            processor.process(self.event("px4_target", [1], 12))
+
 
 if __name__ == "__main__":
     unittest.main()

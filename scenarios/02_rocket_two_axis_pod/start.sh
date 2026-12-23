@@ -2,6 +2,10 @@
 set -euo pipefail
 
 COUNT=1
+COUNT_SET=0
+AIRCRAFT_IDS_RAW=""
+AIRCRAFT_IDS=()
+AIRCRAFT_IDS_CSV=""
 GUI=0
 OFFLINE=0
 ENCODER=nvenc
@@ -23,14 +27,15 @@ SIMULINK_ARGV=("$@")
 
 usage() {
 	cat <<'EOF'
-用法：start.sh [-n 架数] [--gui] [--offline] [--simulink] [--enable-collision] [--advertise-host 地址] [--encoder nvenc] [--tracking-backend sim_truth|csrt] [--aircraft-model 模型] [--mount-pitch-deg 度] [--flight-vibration off|afly5] [--wind-speed m/s] [--wind-direction 度]
+用法：start.sh [-n 架数 | --aircraft-ids 编号列表] [--gui] [--offline] [--simulink] [--enable-collision] [--advertise-host 地址] [--encoder nvenc] [--tracking-backend sim_truth|csrt] [--aircraft-model 模型] [--mount-pitch-deg 度] [--flight-vibration off|afly5] [--wind-speed m/s] [--wind-direction 度]
 
 在 geo_32_217857_119_105878 world 中启动火箭穿越机与顶部吊仓/导引头组合模型。
 默认启动 1 架、不开启 GUI，启动后等待 MAVSDK 和吊仓地面站控制。
 靶机 command 服务默认启用，不自动生成靶机。
 
 选项：
-  -n, --count COUNT       飞机数量，1～10（默认：1）
+  -n, --count COUNT       飞机数量，1～10（默认：1，与 --aircraft-ids 互斥）
+      --aircraft-ids IDS  指定启动的飞机编号列表（逗号分隔，范围 1～10，如 2 或 2,4；与 -n/--count 互斥）
       --gui               启动 Gazebo GUI
       --offline           使用已有本地资产，跳过远程版本检查
       --simulink          启用 CJ/Simulink 动力学，无需指定值；省略时沿用原 SDF 仿真
@@ -123,6 +128,12 @@ while (($# > 0)); do
 		-n|--count)
 			require_value "$@"
 			COUNT=$2
+			COUNT_SET=1
+			shift 2
+			;;
+		--aircraft-ids)
+			require_value "$@"
+			AIRCRAFT_IDS_RAW=$2
 			shift 2
 			;;
 		--gui)
@@ -199,10 +210,51 @@ while (($# > 0)); do
 	esac
 done
 
-if [[ ! $COUNT =~ ^[0-9]+$ ]] || ((COUNT < 1 || COUNT > 10)); then
-	echo "ERROR: 架数必须是 1～10 的整数" >&2
+if ((COUNT_SET)) && [[ -n $AIRCRAFT_IDS_RAW ]]; then
+	echo "ERROR: -n/--count 与 --aircraft-ids 不能同时指定" >&2
 	exit 2
 fi
+declare -A SELECTED_INSTANCES=()
+SELECTED_INSTANCES_CSV=""
+if [[ -n $AIRCRAFT_IDS_RAW ]]; then
+	if [[ $AIRCRAFT_IDS_RAW == ,* || $AIRCRAFT_IDS_RAW == *, || $AIRCRAFT_IDS_RAW == *,,* || $AIRCRAFT_IDS_RAW == *[[:space:]]* ]]; then
+		echo "ERROR: --aircraft-ids 格式无效：${AIRCRAFT_IDS_RAW}（示例：2 或 2,4）" >&2
+		exit 2
+	fi
+	IFS=, read -r -a raw_aircraft_ids <<< "$AIRCRAFT_IDS_RAW"
+	selected_id_mask=()
+	for raw_id in "${raw_aircraft_ids[@]}"; do
+		if [[ ! $raw_id =~ ^(10|[1-9])$ ]]; then
+			echo "ERROR: --aircraft-ids 中的飞机编号必须是 1～10 的整数：${raw_id}" >&2
+			exit 2
+		fi
+		if [[ -n ${selected_id_mask[$raw_id]:-} ]]; then
+			echo "ERROR: --aircraft-ids 包含重复的飞机编号：${raw_id}" >&2
+			exit 2
+		fi
+		selected_id_mask[$raw_id]=1
+	done
+	for candidate_id in {1..10}; do
+		if [[ -n ${selected_id_mask[$candidate_id]:-} ]]; then
+			AIRCRAFT_IDS+=("$candidate_id")
+		fi
+	done
+	COUNT=${#AIRCRAFT_IDS[@]}
+else
+	if [[ ! $COUNT =~ ^[0-9]+$ ]] || ((COUNT < 1 || COUNT > 10)); then
+		echo "ERROR: 架数必须是 1～10 的整数" >&2
+		exit 2
+	fi
+	for ((candidate_id = 1; candidate_id <= COUNT; candidate_id++)); do
+		AIRCRAFT_IDS+=("$candidate_id")
+	done
+fi
+for aircraft_id in "${AIRCRAFT_IDS[@]}"; do
+	inst=$((aircraft_id - 1))
+	SELECTED_INSTANCES[$inst]=1
+	AIRCRAFT_IDS_CSV="${AIRCRAFT_IDS_CSV:+${AIRCRAFT_IDS_CSV},}${aircraft_id}"
+	SELECTED_INSTANCES_CSV="${SELECTED_INSTANCES_CSV:+${SELECTED_INSTANCES_CSV},}${inst}"
+done
 if [[ $ENCODER != nvenc ]]; then
 	echo "ERROR: 最新资产仓的 --encoder 只接受 nvenc" >&2
 	exit 2
@@ -257,10 +309,12 @@ if [[ ! $TARGET_MAVLINK_SYSID =~ ^[0-9]+$ ]] \
 	echo "ERROR: --target-sysid 必须是 1～251 的整数，以便为4架靶机保留连续SYSID" >&2
 	exit 2
 fi
-if ((TARGET_MAVLINK_SYSID <= COUNT)); then
-	echo "ERROR: 靶机 SYSID ${TARGET_MAVLINK_SYSID} 与普通飞机 SYSID 1～${COUNT} 冲突" >&2
-	exit 2
-fi
+for aircraft_id in "${AIRCRAFT_IDS[@]}"; do
+	if ((aircraft_id >= TARGET_MAVLINK_SYSID && aircraft_id <= TARGET_MAVLINK_SYSID + 3)); then
+		echo "ERROR: 靶机 SYSID ${TARGET_MAVLINK_SYSID}～$((TARGET_MAVLINK_SYSID + 3)) 与普通飞机 SYSID ${aircraft_id}（已选编号 ${AIRCRAFT_IDS_CSV}）冲突" >&2
+		exit 2
+	fi
+done
 
 # 路径解析放在纯Bash校验之后，非法参数不先调用dirname等外部工具。
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -299,7 +353,7 @@ is_scenario02_process() {
 		|| [[ $cmdline =~ aisheng-d(75|65)/gateway/(main|video_worker|rtsp_server)[.]py ]] \
 		|| [[ $cmdline == *"gateway.video_worker"* ]] \
 		|| [[ $cmdline =~ jielian-A2416A/(gateway/main|video/rtsp_server)[.]py ]] \
-		|| [[ $cmdline =~ collision_manager[.]py.*--aircraft-count ]] \
+		|| [[ $cmdline =~ collision_manager[.]py.*--aircraft-(count|ids) ]] \
 		|| [[ $cmdline =~ target_manager[.]py.*--world[[:space:]]+geo_32_217857_119_105878 ]] \
 		|| [[ $cmdline =~ radar_manager[.]py.*--world[[:space:]]+geo_32_217857_119_105878 ]]
 }
@@ -417,7 +471,7 @@ for proc_dir in "$PROC_ROOT"/[0-9]*; do
 	fi
 	if ((is_px4_proc)); then
 		if proc_inst=$(px4_instance_from_argv "${proc_argv[@]}"); then
-			if ((proc_inst >= 0 && proc_inst < COUNT)); then
+			if [[ -n ${SELECTED_INSTANCES[$proc_inst]:-} ]]; then
 				foreign_px4_conflict="PID ${pid}（instance=${proc_inst}，端口段 $((14580 + proc_inst)) / $((14280 + proc_inst))，GZ_PARTITION=${PROC_ENV_PARTITION:-未设置}）"
 			fi
 		fi
@@ -430,12 +484,13 @@ if ((${#own_conflict_pids[@]} > 0)); then
 	exit 1
 fi
 if [[ -n $foreign_px4_conflict ]]; then
-	echo "ERROR: PX4 实例段 0～$((COUNT - 1)) 已被外部进程占用：${foreign_px4_conflict}。" >&2
+	echo "ERROR: PX4 目标实例集合（编号 ${AIRCRAFT_IDS_CSV}，instance ${SELECTED_INSTANCES_CSV}）已被外部进程占用：${foreign_px4_conflict}。" >&2
 	echo "请先在对应槽位/控制台停止该实例，切勿直接执行全局清理影响其他槽位。" >&2
 	exit 1
 fi
 if command -v flock >/dev/null 2>&1; then
-	for ((i = 0; i < COUNT; i++)); do
+	for aircraft_id in "${AIRCRAFT_IDS[@]}"; do
+		i=$((aircraft_id - 1))
 		px4_lock_file="${PX4_LOCK_DIR}/px4_lock-${i}"
 		if [[ -e $px4_lock_file ]]; then
 			if ! flock -n "$px4_lock_file" true 2>/dev/null; then
@@ -690,18 +745,18 @@ if [[ -z $ADVERTISE_HOST ]]; then
 	[[ -n $ADVERTISE_HOST ]] || ADVERTISE_HOST=127.0.0.1
 fi
 
-python3 - "$COUNT" "$BRIDGE_KIND" "$RTSP_PORT" "$PX4_LOCK_DIR" <<'PY_PORTS'
+python3 - "$SELECTED_INSTANCES_CSV" "$BRIDGE_KIND" "$RTSP_PORT" "$PX4_LOCK_DIR" <<'PY_PORTS'
 import fcntl
 from pathlib import Path
 import socket
 import sys
 
-count = int(sys.argv[1])
+instances = [int(item) for item in sys.argv[1].split(",") if item]
 kind = sys.argv[2]
 rtsp_port = int(sys.argv[3])
 px4_lock_dir = Path(sys.argv[4])
 
-for offset in range(count):
+for offset in instances:
     lock_path = px4_lock_dir / f"px4_lock-{offset}"
     if lock_path.exists():
         with lock_path.open("r+") as handle:
@@ -714,21 +769,15 @@ for offset in range(count):
             finally:
                 fcntl.lockf(handle, fcntl.LOCK_UN)
 
-# 全部机型均探测 PX4 MAVLink/SITL 端口，避免放松全局进程检测后与槽位 A 端口重叠。
-ranges = [
-    (9000, count),
-    (14280, count),
-    (18570, count),
-    (14580, count),
-    (13030, count),
-]
+# 全部机型均探测所选实例的 PX4 MAVLink/SITL 端口，避免与其他槽位端口重叠。
+udp_bases = [9000, 14280, 18570, 14580, 13030]
 if kind not in ("aisheng", "aisheng_d65", "jielian"):
-    ranges.insert(0, (dict(two_axis=8770, zhongke=8880)[kind], count))
+    udp_bases.insert(0, dict(two_axis=8770, zhongke=8880)[kind])
 if kind in ("aisheng", "aisheng_d65", "jielian"):
-    ranges += [(7001, count)]
-probes = [(socket.SOCK_DGRAM, base + offset) for base, length in ranges for offset in range(length)]
+    udp_bases.append(7001)
+probes = [(socket.SOCK_DGRAM, base + offset) for base in udp_bases for offset in instances]
 if kind in ("aisheng", "aisheng_d65", "jielian"):
-    probes += [(socket.SOCK_STREAM, 8001 + offset) for offset in range(count)]
+    probes += [(socket.SOCK_STREAM, 8001 + offset) for offset in instances]
 probes.append((socket.SOCK_STREAM, rtsp_port))
 sockets = []
 try:
@@ -752,6 +801,7 @@ rm -rf -- "$RUNTIME_DIR"
 mkdir -p -- "$RUNTIME_DIR/models" "$RUNTIME_DIR/logs" "$RUNTIME_DIR/pids" \
 	"$RUNTIME_DIR/target" "$RUNTIME_DIR/ground_station"
 printf '%s\n' "$COUNT" > "$RUNTIME_DIR/count"
+printf '%s\n' "$AIRCRAFT_IDS_CSV" > "$RUNTIME_DIR/aircraft_ids"
 printf '%s\n' "$PARTITION" > "$RUNTIME_DIR/partition"
 printf '%s\n' "$ASSETS_ROOT" > "$RUNTIME_DIR/assets_root"
 printf '%s\n' "$ASSETS_REV" > "$RUNTIME_DIR/assets_revision"
@@ -780,7 +830,7 @@ fi
 
 # 同一组运行字段分别传给生成器和网关，确保中科有效配置及hash一致。
 zhongke_targets=()
-for ((aircraft_id = 1; aircraft_id <= COUNT; aircraft_id++)); do
+for aircraft_id in "${AIRCRAFT_IDS[@]}"; do
 	zhongke_targets+=(--target-name "${AIRCRAFT_MODEL}_${aircraft_id}")
 done
 for target_name in \
@@ -799,8 +849,8 @@ zhongke_runtime_args() {
 }
 
 model_args=()
-for ((i = 0; i < COUNT; i++)); do
-	aircraft_id=$((i + 1))
+for aircraft_id in "${AIRCRAFT_IDS[@]}"; do
+	i=$((aircraft_id - 1))
 	generated="${RUNTIME_DIR}/generated/aircraft_${aircraft_id}/${AIRCRAFT_MODEL}"
 	generator_command=(python3 "$GENERATOR" --output-dir "$generated" --topic-prefix "/uav_${aircraft_id}/pod")
 	if [[ $BRIDGE_KIND == zhongke ]]; then
@@ -833,7 +883,7 @@ gz sdf -k "$WORLD_FILE"
 cp -R "$PX4_ETC" "$RUNTIME_DIR/etc"
 rm -f "$RUNTIME_DIR/etc/init.d-posix/airframes/"*_gz_"$AIRCRAFT_MODEL"
 mapfile -t generated_airframes < <(find \
-	"$RUNTIME_DIR/generated/aircraft_1/${AIRCRAFT_MODEL}/px4" -maxdepth 1 -type f \
+	"$RUNTIME_DIR/generated/aircraft_${AIRCRAFT_IDS[0]}/${AIRCRAFT_MODEL}/px4" -maxdepth 1 -type f \
 	-name "*_gz_${AIRCRAFT_MODEL}" -print)
 if ((${#generated_airframes[@]} != 1)); then
 	echo "ERROR: 最新资产仓应生成一个 ${AIRCRAFT_MODEL} PX4 机体文件，实际为 ${#generated_airframes[@]} 个。" >&2
@@ -953,8 +1003,8 @@ printf '%q ' "${gazebo_command[@]}"
 printf '\n'
 start_process gazebo "${gazebo_command[@]}"
 
-for ((i = 0; i < COUNT; i++)); do
-	aircraft_id=$((i + 1))
+for aircraft_id in "${AIRCRAFT_IDS[@]}"; do
+	i=$((aircraft_id - 1))
 	entity="${AIRCRAFT_MODEL}_${aircraft_id}"
 	imu_topic="/world/${WORLD}/model/${entity}/link/base_link/sensor/imu_sensor/imu"
 	if ! wait_for_gz_message "imu_${aircraft_id}" "$imu_topic" 120; then
@@ -1003,8 +1053,8 @@ fi
 
 if [[ $BRIDGE_KIND == aisheng || $BRIDGE_KIND == aisheng_d65 || $BRIDGE_KIND == jielian ]]; then
 	rtsp_streams=()
-	for ((i = 0; i < COUNT; i++)); do
-		aircraft_id=$((i + 1))
+	for aircraft_id in "${AIRCRAFT_IDS[@]}"; do
+		i=$((aircraft_id - 1))
 		video_port=$((7001 + i))
 		if [[ $BRIDGE_KIND == aisheng ]]; then
 			rtsp_streams+=(--stream "/aisheng_d75_${aircraft_id}:${video_port}")
@@ -1037,8 +1087,8 @@ if [[ $BRIDGE_KIND == aisheng || $BRIDGE_KIND == aisheng_d65 || $BRIDGE_KIND == 
 	wait_for_log rtsp "$shared_rtsp_ready" 30 || exit 1
 fi
 
-for ((i = 0; i < COUNT; i++)); do
-	aircraft_id=$((i + 1))
+for aircraft_id in "${AIRCRAFT_IDS[@]}"; do
+	i=$((aircraft_id - 1))
 	entity="${AIRCRAFT_MODEL}_${aircraft_id}"
 	topic_prefix="/uav_${aircraft_id}/pod"
 	mavsdk_port=$((14580 + i))
@@ -1274,7 +1324,7 @@ for ((i = 0; i < COUNT; i++)); do
 done
 
 collision_manager_command=(python3 -u "$SCRIPT_DIR/collision_manager.py"
-	--aircraft-count "$COUNT" --px4-bin "$PX4_BIN"
+	--aircraft-ids "$AIRCRAFT_IDS_CSV" --px4-bin "$PX4_BIN"
 	--metadata "$ASSETS_ROOT/worlds/$WORLD/metadata.json"
 	--event-log "$RUNTIME_DIR/logs/collision-events.jsonl")
 ((ENABLE_COLLISION)) && collision_manager_command+=(--enable-collision)
@@ -1288,9 +1338,9 @@ FAILED=0
 trap - EXIT
 echo
 if [[ $BRIDGE_KIND == two_axis ]]; then
-	echo "场景已就绪：${COUNT} 架飞机，world=${WORLD}，资产版本=${ASSETS_REV}。"
+	echo "场景已就绪：${COUNT} 架飞机（编号：${AIRCRAFT_IDS_CSV}），world=${WORLD}，资产版本=${ASSETS_REV}。"
 else
-	echo "场景已就绪：${COUNT} 架飞机，model=${AIRCRAFT_MODEL}，world=${WORLD}，资产版本=${ASSETS_REV}。"
+	echo "场景已就绪：${COUNT} 架飞机（编号：${AIRCRAFT_IDS_CSV}），model=${AIRCRAFT_MODEL}，world=${WORLD}，资产版本=${ASSETS_REV}。"
 fi
 echo "飞机保持待命，不自动解锁或飞行。"
 if [[ $FLIGHT_VIBRATION != off ]]; then

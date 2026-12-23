@@ -19,7 +19,8 @@
   配置路径相对PX4仓库根目录，生效配置写入每次run/effective.ini。
   协调器常驻前台，显示运行中后保持监督；各服务stdout/stderr写入run/logs/<服务名>.log。
   终端显示接口信息和协调状态；查看PX4、Gazebo或视频输出可另开终端读取对应日志。
-  CJ模式不与本场景默认实例（px4_scenario_02_rocket_two_axis_pod）或占用 instance 0..n-1 / 重叠端口的槽位并行；但放行宿主机上运行于独立分区与非重叠实例段的其他槽位（如 PX4 Ops 槽位 B，instance 10+）。发现冲突时拒绝启动，绝不自动停止对方。
+  支持 --aircraft-ids <编号列表>（逗号分隔 1～10，与 -n/--count 互斥）按编号单独或子集启动对应实例。
+  CJ模式不与本场景默认实例（px4_scenario_02_rocket_two_axis_pod）或占用目标实例集合 / 重叠端口的槽位并行；但放行宿主机上运行于独立分区与非重叠实例段的其他槽位（如 PX4 Ops 槽位 B，instance 10+）。发现冲突时拒绝启动，绝不自动停止对方。
   afly5尚未对接CJ，CJ模式明确拒绝；省略开关时沿用原规则。
 
 构建

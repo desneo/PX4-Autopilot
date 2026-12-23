@@ -485,7 +485,12 @@ def add_collision_systems(
     return plugin
 
 
-def add_target_control(world: ET.Element, aircraft_count: int, aircraft_prefix: str | None = None) -> ET.Element:
+def add_target_control(
+    world: ET.Element,
+    aircraft_count: int,
+    aircraft_prefix: str | None = None,
+    aircraft_ids: list[int] | None = None,
+) -> ET.Element:
     """加入右侧安全区控制面板，并接管地图中心与相机跟随。"""
     gui = world.find("gui")
     if gui is None:
@@ -549,6 +554,8 @@ def add_target_control(world: ET.Element, aircraft_count: int, aircraft_prefix: 
     set_text(plugin, "move_to_pose_service", "/gui/move_to/pose")
     set_text(plugin, "center_pose", center_pose)
     set_text(plugin, "aircraft_count", aircraft_count)
+    if aircraft_ids:
+        set_text(plugin, "aircraft_ids", ",".join(str(item) for item in aircraft_ids))
     if aircraft_prefix is not None:
         set_text(plugin, "aircraft_prefix", aircraft_prefix)
     set_text(plugin, "default_altitude_m", f"{default_altitude_m:.6f}")
@@ -849,7 +856,10 @@ def prepare(
 
     if target_control:
         add_target_control(
-            world, len(models), aircraft_prefix=f"{model_basename}_"
+            world,
+            len(models),
+            aircraft_prefix=f"{model_basename}_",
+            aircraft_ids=[aircraft_id for aircraft_id, _ in models],
         )
 
     output = output.resolve()

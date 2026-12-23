@@ -50,7 +50,8 @@ def argument_parser():
     p = argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
     p.add_argument('--simulink',action='store_true',help='启用CJ动力学，无需指定值')
     p.add_argument('--config',type=Path,default=Path(os.environ.get('CJ_RUNTIME_CONFIG',ROOT/'config.ini')))
-    p.add_argument('-n','--count',type=int,choices=range(1,11),default=1)
+    p.add_argument('-n','--count',type=int,choices=range(1,11),default=None)
+    p.add_argument('--aircraft-ids',default=None,help='指定启动的飞机编号列表（逗号分隔，1～10，如 2 或 2,4；与 -n/--count 互斥）')
     for flag in ('gui','offline','enable-collision'): p.add_argument('--'+flag,action='store_true')
     p.add_argument('--advertise-host',default='')
     p.add_argument('--encoder',choices=['nvenc'],default='nvenc')
@@ -63,6 +64,40 @@ def argument_parser():
     p.add_argument('--target-qgc-address',default='127.0.0.1:14550')
     p.add_argument('--target-sysid',type=int,default=200)
     return p
+
+
+def resolve_aircraft_ids(count, raw_aircraft_ids=None):
+    if isinstance(raw_aircraft_ids, (tuple, list)):
+        ids = tuple(sorted(int(item) for item in raw_aircraft_ids))
+        if not ids or len(set(ids)) != len(ids) or any(not 1 <= item <= 10 for item in ids):
+            raise ValueError(f'--aircraft-ids 无效：{raw_aircraft_ids}')
+        return ids
+    if count is not None and raw_aircraft_ids is not None:
+        raise ValueError('-n/--count 与 --aircraft-ids 不能同时指定')
+    if raw_aircraft_ids is not None:
+        raw = str(raw_aircraft_ids)
+        if not raw or raw.startswith(',') or raw.endswith(',') or ',,' in raw or any(ch.isspace() for ch in raw):
+            raise ValueError(f'--aircraft-ids 格式无效：{raw}（示例：2 或 2,4）')
+        seen = set()
+        for token in raw.split(','):
+            if not re.fullmatch(r'(10|[1-9])', token):
+                raise ValueError(f'--aircraft-ids 中的飞机编号必须是 1～10 的整数：{token}')
+            value = int(token)
+            if value in seen:
+                raise ValueError(f'--aircraft-ids 包含重复的飞机编号：{value}')
+            seen.add(value)
+        return tuple(sorted(seen))
+    resolved_count = 1 if count is None else int(count)
+    if not 1 <= resolved_count <= 10:
+        raise ValueError('架数必须是 1～10 的整数')
+    return tuple(range(1, resolved_count + 1))
+
+
+def selected_aircraft_ids(args):
+    raw = getattr(args, 'aircraft_ids', None)
+    if isinstance(raw, (tuple, list)) and raw:
+        return tuple(raw)
+    return resolve_aircraft_ids(getattr(args, 'count', None), raw)
 
 
 def load_config(path):
@@ -130,7 +165,7 @@ def _proc_env_fields(proc):
     return fields
 
 
-def existing_scene_processes(count=1, proc_root=None):
+def existing_scene_processes(count=1, proc_root=None, *, instances=None):
     """只读冲突检查；放行不同槽位的独立分区实例，发现本场景/同实例段冲突时拒绝启动且绝不停止对方。"""
     root = Path(os.environ.get('SCENARIO02_PROC_ROOT', '/proc')) if proc_root is None else Path(proc_root)
     if not root.is_dir():
@@ -184,9 +219,10 @@ def existing_scene_processes(count=1, proc_root=None):
             reasons.append('default_scene')
         if partition.startswith('cj_runtime_') or cj_token:
             reasons.append('cj_runtime')
+        target_instances = set(range(count)) if instances is None else set(instances)
         if is_px4:
             instance = _px4_instance_from_argv(argv)
-            if instance is not None and 0 <= instance < count:
+            if instance is not None and instance in target_instances:
                 reasons.append(f'px4_instance_{instance}')
         if not partition and not cj_token:
             reasons.append('unisolated_partition')
@@ -195,9 +231,10 @@ def existing_scene_processes(count=1, proc_root=None):
     return found
 
 
-def check_px4_instance_locks(count, lock_dir=None):
+def check_px4_instance_locks(count=1, lock_dir=None, *, instances=None):
     root = Path(os.environ.get('SCENARIO02_PX4_LOCK_DIR', '/tmp')) if lock_dir is None else Path(lock_dir)
-    for instance in range(count):
+    target_instances = range(count) if instances is None else instances
+    for instance in target_instances:
         lock = root / f'px4_lock-{instance}'
         if lock.exists():
             with lock.open('r+') as handle:
@@ -212,13 +249,15 @@ def check_px4_instance_locks(count, lock_dir=None):
 
 
 def port_plan(config,args):
+    aircraft_ids=selected_aircraft_ids(args)
     base={key:config.getint('network',key+'_port_base') for key in ('px4','cj')}
     ports=[]
-    for i in range(args.count):
+    for pos,ident in enumerate(aircraft_ids):
+        i=ident-1
         ports.extend([('udp',base['px4']+i),('udp',base['cj']+i),('udp',9000+i),
                       ('udp',14580+i),('udp',18570+i),('udp',14280+i),('udp',13030+i)])
         ports.append(('tcp' if args.aircraft_model in TCP_CONTROL_MODELS else 'udp',MODELS[args.aircraft_model][4]+i))
-        if i==0: ports.append(('tcp',8554))
+        if pos==0: ports.append(('tcp',8554))
         if args.aircraft_model in TCP_CONTROL_MODELS:
             ports.append(('udp',7001+i))
     if any(not 1<=port<=65535 for _,port in ports) or len(set(ports))!=len(ports):
@@ -296,10 +335,15 @@ def preflight(args):
         if not math.isfinite(args.mount_pitch_deg) or not 0<=args.mount_pitch_deg<=90: raise ValueError('--mount-pitch-deg必须位于[0,90]')
     if (not math.isfinite(args.wind_speed) or not 0<=args.wind_speed<=100 or
         not math.isfinite(args.wind_direction) or not 0<=args.wind_direction<360): raise ValueError('风速/方向无效')
-    if not args.count<args.target_sysid<=251: raise ValueError('靶机SYSID范围无效或冲突')
-    conflicts=existing_scene_processes(count=args.count)
+    aircraft_ids=selected_aircraft_ids(args)
+    args.aircraft_ids=aircraft_ids
+    args.count=len(aircraft_ids)
+    instances=[ident-1 for ident in aircraft_ids]
+    if not 1<=args.target_sysid<=251 or any(args.target_sysid<=ident<=args.target_sysid+3 for ident in aircraft_ids):
+        raise ValueError('靶机SYSID范围无效或冲突')
+    conflicts=existing_scene_processes(instances=instances)
     if conflicts: raise RuntimeError('已有冲突的PX4/Gazebo或本场景业务服务运行，拒绝冲突启动；未停止任何进程：'+json.dumps(conflicts,ensure_ascii=False))
-    check_px4_instance_locks(args.count)
+    check_px4_instance_locks(instances=instances)
     if not paths['px4_bin'].is_file() or not paths['px4_etc'].is_dir():
         raise ValueError('请先独立构建PX4 SITL；CJ入口不修改共享构建或ROMFS')
     bridge=paths['px4_bin'].parent/('px4-'+MODELS[args.aircraft_model][3])
@@ -431,7 +475,9 @@ def advertise_host(value):
     except (OSError,ValueError,IndexError,subprocess.TimeoutExpired): return '127.0.0.1'
 
 
-def write_instance_config(path,config,paths,metadata,index,endpoints,run):
+def write_instance_config(path,config,paths,metadata,index,endpoints,run,*,aircraft_id=None):
+    ident=index+1 if aircraft_id is None else int(aircraft_id)
+    instance=ident-1
     entry=metadata['models'][index]
     # CJ Ground以CG高度比较支撑面，名义底部参考需由装配定义，不能用实际出生高度替代。
     parameters=json.loads((Path(entry['generated_model_dir'])/'parameters.json').read_text())
@@ -444,10 +490,10 @@ def write_instance_config(path,config,paths,metadata,index,endpoints,run):
                      'sensor_flu_m':','.join(map(str,entry['imu']['position_base_flu'])),
                      'ground_reference_flu_m':f'0,0,{-spawn_z:.17g}',
                      'gps_flu_m':','.join(map(str,entry['gps']['position_base_flu']))}
-    values['instance']={'index':str(index),'model_name':entry['model'],'socket':str(endpoints[index]),
-                       'log':str(run/'logs'/f'cj_{index+1}.jsonl'),'ready_file':str(run/f'worker_{index+1}.ready.json'),
-                       'px4_host':'127.0.0.1','px4_port':str(config.getint('network','px4_port_base')+index),
-                       'udp_host':config.get('network','bind_host'),'udp_port':str(config.getint('network','cj_port_base')+index),
+    values['instance']={'index':str(instance),'model_name':entry['model'],'socket':str(endpoints[index]),
+                       'log':str(run/'logs'/f'cj_{ident}.jsonl'),'ready_file':str(run/f'worker_{ident}.ready.json'),
+                       'px4_host':'127.0.0.1','px4_port':str(config.getint('network','px4_port_base')+instance),
+                       'udp_host':config.get('network','bind_host'),'udp_port':str(config.getint('network','cj_port_base')+instance),
                        'platform_metadata_path':str(run/'world_metadata.json')}
     values['environment']={'world_path':str(run/'world.sdf'),'platform_metadata_path':str(run/'world_metadata.json')}
     if config.has_section('hil'): values['hil']=dict(config['hil'])
@@ -475,17 +521,18 @@ def prepare_run(args,config,paths,registry):
     environment_plugin=paths['driver'].parent/'libcj-gazebo-environment.so'
     if not environment_plugin.is_file(): raise ValueError('缺少Gazebo环境插件：'+str(environment_plugin))
     original=load_script('cj_original_prepare',SCENE/'prepare_world.py')
-    target_names=[*(f'{args.aircraft_model}_{i+1}' for i in range(args.count)),*original.SIM_TRUTH_DYNAMIC_TARGETS]
+    aircraft_ids=selected_aircraft_ids(args)
+    target_names=[*(f'{args.aircraft_model}_{ident}' for ident in aircraft_ids),*original.SIM_TRUTH_DYNAMIC_TARGETS]
     generated,aircraft,endpoints=[],[],[]
-    for index in range(args.count):
-        ident=index+1;directory=run/'generated'/str(ident)/args.aircraft_model
+    for ident in aircraft_ids:
+        instance=ident-1;directory=run/'generated'/str(ident)/args.aircraft_model
         command=[business_python(args,assets) if args.aircraft_model=='rocket_zhongke_d80' else sys.executable,
                  '-B',assets/'assembledmodels'/args.aircraft_model/'tools/generate_dynamic_model.py',
                  '--output-dir',directory,'--topic-prefix',f'/uav_{ident}/pod']
         if args.aircraft_model=='rocket_zhongke_d80':
             command.extend(['--config',assets/'models/gimbals/zhongke-d80/parameters.ini','--model',f'{args.aircraft_model}_{ident}',
               '--aircraft-id',str(ident),'--world',WORLD,
-              '--udp-bind','0.0.0.0','--udp-port',str(8880+index),'--rtsp-bind','0.0.0.0',
+              '--udp-bind','0.0.0.0','--udp-port',str(8880+instance),'--rtsp-bind','0.0.0.0',
               '--rtsp-port','8554','--rtsp-mount',f'/zhongke_d80_{ident}'])
             for name in target_names: command.extend(['--target-name',name])
         elif args.aircraft_model=='rocket_jielian_a2416a' and args.mount_pitch_deg is not None:
@@ -498,7 +545,7 @@ def prepare_run(args,config,paths,registry):
                          'source_socket':endpoint,'log':run/f'states_{ident}.csv',
                          'observer':run/f'observer_{ident}.json','schema':run/f'schema_{ident}.json'})
     original.prepare(assets/'worlds'/WORLD/'world.sdf',run/'world_original.sdf',
-                     [(i+1,p/'model.sdf') for i,p in enumerate(generated)],target_control=args.gui,
+                     [(ident,p/'model.sdf') for ident,p in zip(aircraft_ids,generated)],target_control=args.gui,
                      tracking_backend=args.tracking_backend,enable_aircraft_collision=args.enable_collision,
                      model_basename=args.aircraft_model,wind_speed=args.wind_speed,wind_direction=args.wind_direction)
     try:
@@ -511,10 +558,11 @@ def prepare_run(args,config,paths,registry):
       parallel_requests=config.getboolean('simulation','parallel_requests',fallback=True))
     airframe=copy_px4_etc(paths['px4_etc'],run/'etc',generated[0],args.aircraft_model,metadata['world_meta'])
     (run/'aircraft_model').write_text(f'{args.aircraft_model}\n',encoding='utf-8')
+    (run/'aircraft_ids').write_text(','.join(map(str,aircraft_ids))+'\n',encoding='utf-8')
     if args.aircraft_model=='rocket_jielian_a2416a':
         eff_pitch=args.mount_pitch_deg if args.mount_pitch_deg is not None else 90.0
         (run/'mount_pitch_deg').write_text(f'{eff_pitch}\n',encoding='utf-8')
-    for index in range(args.count): write_instance_config(run/f'instance_{index+1}.ini',config,paths,metadata,index,endpoints,run)
+    for pos,ident in enumerate(aircraft_ids): write_instance_config(run/f'instance_{ident}.ini',config,paths,metadata,pos,endpoints,run,aircraft_id=ident)
     return metadata,endpoints,airframe,gimbal_build,scenario_build
 
 
@@ -529,8 +577,8 @@ def write_interfaces(args,run,assets):
         else: columns=['control_tcp','aisheng_binary_udp','json_forward_udp','rtsp_url']
         if args.aircraft_model=='rocket_jielian_a2416a': columns.append('ground_station_config')
         writer.writerow(prefix+columns)
-        for i in range(args.count):
-            ident=i+1;host=args.advertise_host
+        for ident in selected_aircraft_ids(args):
+            i=ident-1;host=args.advertise_host
             control=MODELS[args.aircraft_model][4]+i
             if args.aircraft_model=='rocket_two_axis_pod':
                 url=f'rtsp://{host}:8554/two_axis_pod_{ident}'
@@ -577,33 +625,35 @@ def write_interfaces(args,run,assets):
 
 
 def start_services(args,config,paths,registry,metadata,endpoints,airframe,gimbal_build,scenario_build):
+    aircraft_ids=selected_aircraft_ids(args)
     run,assets=registry.directory,paths['assets_root']
     env=dict(os.environ,GZ_PARTITION=registry.data['partition'],GZ_IP='127.0.0.1',
-      GZ_SIM_RESOURCE_PATH=':'.join([str(run/'generated'/str(i+1)) for i in range(args.count)]+
+      GZ_SIM_RESOURCE_PATH=':'.join([str(run/'generated'/str(ident)) for ident in aircraft_ids]+
         [str(assets/p) for p in ('assembledmodels','models/vehicles','models/gimbals')]),
       GZ_SIM_SYSTEM_PLUGIN_PATH=':'.join(map(str,[paths['driver'].parent,gimbal_build/'lib',scenario_build/'target-system-plugins'])))
     server_config=run/'server.config';server_config.write_text('<server_config><plugins/></server_config>\n')
     env['GZ_SIM_SERVER_CONFIG_PATH']=str(server_config)
     startup=config.getfloat('runtime','startup_timeout_s')
-    for i in range(args.count): registry.spawn(f'worker_{i+1}',[sys.executable,'-B',ROOT/'cj_worker.py','--instance-config',run/f'instance_{i+1}.ini'],env)
-    for i in range(args.count): registry.wait_file(run/f'worker_{i+1}.ready.json',startup)
-    for i in range(args.count):
-        rootfs=run/f'rootfs_{i+1}';rootfs.mkdir()
+    for ident in aircraft_ids: registry.spawn(f'worker_{ident}',[sys.executable,'-B',ROOT/'cj_worker.py','--instance-config',run/f'instance_{ident}.ini'],env)
+    for ident in aircraft_ids: registry.wait_file(run/f'worker_{ident}.ready.json',startup)
+    for ident in aircraft_ids:
+        i=ident-1
+        rootfs=run/f'rootfs_{ident}';rootfs.mkdir()
         px4env=dict(env,PX4_SIMULATOR='simulink',PX4_SIM_MODEL=f'gz_{args.aircraft_model}',
                    PX4_SYS_AUTOSTART=airframe.name.split('_',1)[0],
                    PX4_CJ_UDP_PORT=str(config.getint('network','px4_port_base')+i))
-        registry.spawn(f'px4_{i+1}',[paths['px4_bin'],'-d',run/'etc','-i',str(i),'-w',rootfs],px4env)
+        registry.spawn(f'px4_{ident}',[paths['px4_bin'],'-d',run/'etc','-i',str(i),'-w',rootfs],px4env)
     registry.spawn('gazebo',['gz','sim','-r','-s','--headless-rendering','-v2',run/'world.sdf'],env)
     # 首Gazebo环境请求触发bootstrap HIL，不能先等首电机包或PX4完整启动。
-    for i in range(args.count): registry.wait_file(run/f'observer_{i+1}.json',startup)
-    for i in range(args.count): registry.wait_log(f'px4_{i+1}','Startup script returned successfully',startup)
+    for ident in aircraft_ids: registry.wait_file(run/f'observer_{ident}.json',startup)
+    for ident in aircraft_ids: registry.wait_log(f'px4_{ident}','Startup script returned successfully',startup)
     component,subdir,_,udp_bridge,control_base=MODELS[args.aircraft_model]
     controller=assets/'models/gimbals'/component/subdir
     python=business_python(args,assets)
     original=load_script('cj_targets_prepare',SCENE/'prepare_world.py')
-    target_names=[*(f'{args.aircraft_model}_{i+1}' for i in range(args.count)),*original.SIM_TRUTH_DYNAMIC_TARGETS]
-    for i in range(args.count):
-        ident=i+1;prefix=f'/uav_{ident}/pod'
+    target_names=[*(f'{args.aircraft_model}_{ident}' for ident in aircraft_ids),*original.SIM_TRUTH_DYNAMIC_TARGETS]
+    for pos,ident in enumerate(aircraft_ids):
+        i=ident-1;prefix=f'/uav_{ident}/pod'
         bridge_env=dict(env)
         registry.run(f'payload_px4_{ident}',[paths['px4_bin'].parent/('px4-'+udp_bridge),'--instance',str(i),'start','-p',str(9000+i)],env=env)
         marker=('listening for Aisheng JSON on UDP 0.0.0.0:' if args.aircraft_model=='rocket_two_axis_pod' else
@@ -611,12 +661,12 @@ def start_services(args,config,paths,registry,metadata,endpoints,airframe,gimbal
                 '艾晟原始遥测接收已就绪 UDP 0.0.0.0:')+str(9000+i)
         registry.wait_log(f'px4_{ident}',marker,startup)
         registry.run(f'payload_status_{ident}',[paths['px4_bin'].parent/('px4-'+udp_bridge),'--instance',str(i),'status'],env=env)
-        if i==0 and args.aircraft_model in TCP_CONTROL_MODELS:
+        if pos==0 and args.aircraft_model in TCP_CONTROL_MODELS:
             stream_prefix={'rocket_aisheng_d75':'/aisheng_d75','rocket_aisheng_d65':'/aisheng_d65',
                            'rocket_jielian_a2416a':'/jielian_a2416a'}[args.aircraft_model]
             stream_args=[]
-            for s_idx in range(args.count):
-                stream_args.extend(['--stream',f'{stream_prefix}_{s_idx+1}:{7001+s_idx}'])
+            for s_ident in aircraft_ids:
+                stream_args.extend(['--stream',f'{stream_prefix}_{s_ident}:{7001+s_ident-1}'])
             rtsp_env=dict(bridge_env)
             if args.aircraft_model=='rocket_aisheng_d75':
                 rtsp_script=assets/'models/gimbals/aisheng-d75/gateway/rtsp_server.py'
@@ -670,7 +720,7 @@ def start_services(args,config,paths,registry,metadata,endpoints,airframe,gimbal
     registry.spawn('target_manager',[sys.executable,'-u',SCENE/'target_manager.py','--world',WORLD,'--runtime-dir',run,
                     '--assets-root',assets,'--qgc-address',args.target_qgc_address,'--mavlink-system-id',str(args.target_sysid)],env)
     registry.wait_log('target_manager','靶机管理服务已就绪',startup)
-    collision=[sys.executable,'-u',SCENE/'collision_manager.py','--aircraft-count',str(args.count),'--px4-bin',paths['px4_bin'],
+    collision=[sys.executable,'-u',SCENE/'collision_manager.py','--aircraft-ids',','.join(map(str,aircraft_ids)),'--px4-bin',paths['px4_bin'],
                '--metadata',assets/'worlds'/WORLD/'metadata.json','--event-log',run/'logs/collision-events.jsonl']
     if args.enable_collision: collision.append('--enable-collision')
     registry.spawn('collision_manager',collision,env)
@@ -744,6 +794,11 @@ def main(argv=None):
     args=parser.parse_args(arguments)
     if not args.simulink:
         parser.error('CJ独立入口需要--simulink；原模式请使用start.sh并省略该开关')
+    try:
+        args.aircraft_ids=resolve_aircraft_ids(args.count,args.aircraft_ids)
+        args.count=len(args.aircraft_ids)
+    except ValueError as error:
+        print(f'ERROR: {error}',file=sys.stderr);return 2
     try: return execute(args,*preflight(args))
     except Exception as error:
         print(f'ERROR: CJ正式链路尚未就绪或启动失败：{error}；未切换到旧动力学。',file=sys.stderr);return 1

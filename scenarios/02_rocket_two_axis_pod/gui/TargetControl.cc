@@ -97,13 +97,40 @@ void TargetControl::LoadConfig(const tinyxml2::XMLElement *_config)
     if (const auto *value = _config->FirstChildElement("aircraft_prefix");
         value && value->GetText())
       this->aircraftPrefix = QString::fromUtf8(value->GetText());
-    if (const auto *value = _config->FirstChildElement("aircraft_count");
+    bool hasExplicitAircraftIds = false;
+    if (const auto *value = _config->FirstChildElement("aircraft_ids");
         value && value->GetText())
     {
-      bool ok = false;
-      const int count = QString::fromUtf8(value->GetText()).toInt(&ok);
-      if (ok && count > 0)
-        this->aircraftCount = count;
+      QVariantList parsedIds;
+      const QStringList tokens = QString::fromUtf8(value->GetText())
+          .split(',', Qt::SkipEmptyParts);
+      for (const QString &token : tokens)
+      {
+        bool ok = false;
+        const int id = token.trimmed().toInt(&ok);
+        if (ok && id > 0 && !parsedIds.contains(id))
+          parsedIds.append(id);
+      }
+      if (!parsedIds.isEmpty())
+      {
+        this->aircraftIds = parsedIds;
+        this->aircraftCount = parsedIds.size();
+        hasExplicitAircraftIds = true;
+      }
+    }
+    if (!hasExplicitAircraftIds)
+    {
+      if (const auto *value = _config->FirstChildElement("aircraft_count");
+          value && value->GetText())
+      {
+        bool ok = false;
+        const int count = QString::fromUtf8(value->GetText()).toInt(&ok);
+        if (ok && count > 0)
+          this->aircraftCount = count;
+      }
+      this->aircraftIds.clear();
+      for (int id = 1; id <= this->aircraftCount; ++id)
+        this->aircraftIds.append(id);
     }
     if (const auto *value = _config->FirstChildElement("center_pose");
         value && value->GetText())

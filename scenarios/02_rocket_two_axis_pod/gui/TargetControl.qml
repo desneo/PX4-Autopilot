@@ -17,6 +17,7 @@ Item {
   property bool observedFollowing: TargetControl.following
   property bool observedCameraBusy: TargetControl.cameraBusy
   property int observedAircraftCount: TargetControl.aircraftCount
+  property var observedAircraftIds: TargetControl.aircraftIds
   property string observedAircraftPrefix: TargetControl.aircraftPrefix
 
   onObservedTargetRunningChanged: root.refreshAircraftModel()
@@ -25,6 +26,7 @@ Item {
   onObservedFollowingChanged: root.syncAircraftSelection()
   onObservedCameraBusyChanged: root.syncAircraftSelection()
   onObservedAircraftCountChanged: root.refreshAircraftModel()
+  onObservedAircraftIdsChanged: root.refreshAircraftModel()
   onObservedAircraftPrefixChanged: root.refreshAircraftModel()
 
   function selectedModel() {
@@ -51,10 +53,17 @@ Item {
     rebuildingAircraftModel = true
     aircraftOptions.clear()
     aircraftOptions.append({"label": "请选择飞机", "entity": ""})
-    for (var index = 1; index <= TargetControl.aircraftCount; ++index) {
+    var aircraftIds = TargetControl.aircraftIds
+    if (!aircraftIds || aircraftIds.length === 0) {
+      aircraftIds = []
+      for (var fallback = 1; fallback <= TargetControl.aircraftCount; ++fallback)
+        aircraftIds.push(fallback)
+    }
+    for (var rowIdx = 0; rowIdx < aircraftIds.length; ++rowIdx) {
+      var aircraftId = aircraftIds[rowIdx]
       aircraftOptions.append({
-        "label": "飞机 " + index + " · PX4",
-        "entity": TargetControl.aircraftPrefix + index
+        "label": "飞机 " + aircraftId + " · PX4",
+        "entity": TargetControl.aircraftPrefix + aircraftId
       })
     }
     if (TargetControl.running) {

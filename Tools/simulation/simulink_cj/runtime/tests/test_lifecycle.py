@@ -431,4 +431,71 @@ class LauncherTests(unittest.TestCase):
                 proc_b.terminate(); proc_b.wait(timeout=3)
 
 
+    def test_aircraft_ids_selection_ports_locks_and_instance_config(self):
+        self.assertEqual(launcher.resolve_aircraft_ids(None, None), (1,))
+        self.assertEqual(launcher.resolve_aircraft_ids(2, None), (1, 2))
+        self.assertEqual(launcher.resolve_aircraft_ids(None, '2'), (2,))
+        self.assertEqual(launcher.resolve_aircraft_ids(None, '4,2'), (2, 4))
+        for count, raw in ((2, '2'), (None, ''), (None, '0'), (None, '11'), (None, '2,2'), (None, '2,')):
+            with self.subTest(count=count, raw=raw), self.assertRaises(ValueError):
+                launcher.resolve_aircraft_ids(count, raw)
+
+        config = configparser.ConfigParser(interpolation=None)
+        config.read(ROOT / 'config.ini', encoding='utf-8')
+        args = launcher.argument_parser().parse_args(['--simulink', '--aircraft-model', 'rocket_jielian_a2416a', '--aircraft-ids', '2'])
+        args.aircraft_ids = launcher.resolve_aircraft_ids(args.count, args.aircraft_ids)
+        args.count = len(args.aircraft_ids)
+        ports = set(launcher.port_plan(config, args))
+        self.assertIn(('udp', 14581), ports)
+        self.assertIn(('udp', 14281), ports)
+        self.assertIn(('tcp', 8002), ports)
+        self.assertIn(('udp', 9001), ports)
+        self.assertIn(('udp', 7002), ports)
+        self.assertIn(('tcp', 8554), ports)
+        self.assertNotIn(('udp', 14580), ports)
+        self.assertNotIn(('tcp', 8001), ports)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / 'logs').mkdir()
+            gen_dir = run / 'gen2'
+            gen_dir.mkdir()
+            (gen_dir / 'parameters.json').write_text(json.dumps({'simulation': {'spawn_pose': '0 0 0.2 0 0 0'}}), encoding='utf-8')
+            metadata = {'models': [{
+                'model': 'rocket_jielian_a2416a_2',
+                'generated_model_dir': str(gen_dir),
+                'cg_model_flu_m': [0.0, 0.0, 0.0],
+                'imu': {'position_base_flu': [0.0, 0.0, 0.0]},
+                'gps': {'position_base_flu': [0.0, 0.0, 0.0]},
+            }]}
+            out_ini = run / 'instance_2.ini'
+            launcher.write_instance_config(
+                out_ini, config, {'library': run / 'lib.so'}, metadata, 0, [run / 's2.sock'], run, aircraft_id=2
+            )
+            parsed = configparser.ConfigParser(interpolation=None)
+            parsed.read(out_ini, encoding='utf-8')
+            self.assertEqual(parsed['instance']['index'], '1')
+            self.assertEqual(parsed['instance']['model_name'], 'rocket_jielian_a2416a_2')
+            self.assertEqual(parsed['instance']['px4_port'], str(config.getint('network', 'px4_port_base') + 1))
+            self.assertEqual(parsed['instance']['udp_port'], str(config.getint('network', 'cj_port_base') + 1))
+            self.assertTrue(parsed['instance']['log'].endswith('cj_2.jsonl'))
+
+            # 外部进程持有 px4_lock-0 不应阻塞仅启动 instance=1（2 号机），但会阻塞 instance=0
+            lock_dir = run / 'locks'
+            lock_dir.mkdir()
+            ready0 = lock_dir / 'ready0'
+            holder_code = (
+                'import fcntl, sys, time; f=open(sys.argv[1],"w+"); '
+                'fcntl.lockf(f, fcntl.LOCK_EX|fcntl.LOCK_NB); '
+                'open(sys.argv[2],"w").close(); time.sleep(30)'
+            )
+            proc0 = subprocess.Popen([sys.executable, '-c', holder_code, str(lock_dir / 'px4_lock-0'), str(ready0)])
+            try:
+                wait_until(ready0.exists)
+                launcher.check_px4_instance_locks(lock_dir=lock_dir, instances=(1,))
+                with self.assertRaisesRegex(RuntimeError, 'px4_lock-0'):
+                    launcher.check_px4_instance_locks(lock_dir=lock_dir, instances=(0, 1))
+            finally:
+                proc0.terminate(); proc0.wait(timeout=3)
+
 if __name__=='__main__': unittest.main()

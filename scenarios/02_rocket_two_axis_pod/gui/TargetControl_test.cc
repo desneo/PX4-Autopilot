@@ -24,6 +24,7 @@ class TargetControlTest : public QObject
 
   private slots: void FollowsConfiguredAircraft_data();
   private slots: void FollowsConfiguredAircraft();
+  private slots: void FollowsExplicitAircraftIdsSubset();
   private slots: void PublishesStartAndReceivesStatus();
 };
 
@@ -78,6 +79,51 @@ void TargetControlTest::FollowsConfiguredAircraft()
   QTRY_VERIFY_WITH_TIMEOUT(plugin.Following(), 2000);
   QCOMPARE(plugin.FollowingEntity(), expectedEntity);
   QCOMPARE(plugin.FollowingLabel(), QStringLiteral("飞机 1 · PX4"));
+}
+
+void TargetControlTest::FollowsExplicitAircraftIdsSubset()
+{
+  const auto configText = QStringLiteral(R"(
+    <plugin filename="TargetControl">
+      <follow_service>/test/gui/subset_follow</follow_service>
+      <aircraft_count>2</aircraft_count>
+      <aircraft_ids>2,4</aircraft_ids>
+      <aircraft_prefix>rocket_jielian_a2416a_</aircraft_prefix>
+    </plugin>)").toUtf8();
+  tinyxml2::XMLDocument config;
+  QVERIFY(config.Parse(configText.constData()) == tinyxml2::XML_SUCCESS);
+
+  std::string requestedEntity;
+  std::atomic<int> followRequests{0};
+  gz::transport::Node node;
+  std::function<bool(const gz::msgs::StringMsg &, gz::msgs::Boolean &)>
+      followHandler = [&followRequests, &requestedEntity](
+          const gz::msgs::StringMsg &_request, gz::msgs::Boolean &_response)
+  {
+    requestedEntity = _request.data();
+    ++followRequests;
+    _response.set_data(true);
+    return true;
+  };
+  QVERIFY(node.Advertise("/test/gui/subset_follow", followHandler));
+
+  scenario_02::TargetControl plugin;
+  plugin.Load(config.RootElement());
+  auto *aircraftCombo = plugin.PluginItem()->findChild<QQuickItem *>(
+      "aircraftFollowCombo");
+  QVERIFY(aircraftCombo);
+  QTRY_COMPARE_WITH_TIMEOUT(aircraftCombo->property("count").toInt(), 3, 1000);
+  aircraftCombo->setProperty("currentIndex", 1);
+  QTRY_COMPARE_WITH_TIMEOUT(followRequests.load(), 1, 2000);
+  QTRY_VERIFY_WITH_TIMEOUT(plugin.Following(), 2000);
+  QCOMPARE(plugin.FollowingEntity(), QStringLiteral("rocket_jielian_a2416a_2"));
+  QCOMPARE(plugin.FollowingLabel(), QStringLiteral("飞机 2 · PX4"));
+  QCOMPARE(QString::fromStdString(requestedEntity), QStringLiteral("rocket_jielian_a2416a_2"));
+
+  aircraftCombo->setProperty("currentIndex", 2);
+  QTRY_COMPARE_WITH_TIMEOUT(followRequests.load(), 2, 2000);
+  QTRY_COMPARE_WITH_TIMEOUT(plugin.FollowingEntity(), QStringLiteral("rocket_jielian_a2416a_4"), 2000);
+  QCOMPARE(plugin.FollowingLabel(), QStringLiteral("飞机 4 · PX4"));
 }
 
 void TargetControlTest::PublishesStartAndReceivesStatus()
