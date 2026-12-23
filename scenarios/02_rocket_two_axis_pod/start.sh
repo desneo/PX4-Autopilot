@@ -400,8 +400,7 @@ for proc_dir in "$PROC_ROOT"/[0-9]*; do
 	((${#proc_argv[@]} > 0)) || continue
 	proc_cmdline="${proc_argv[*]}"
 	is_px4_proc=0
-	if [[ ${proc_argv[0]} =~ /build/px4_sitl[^/]*/bin/px4$ ]] \
-		|| [[ $proc_cmdline =~ (^|[[:space:]])[^[:space:]]*/build/px4_sitl[^/]*/bin/px4([[:space:]]|$) ]]; then
+	if [[ ${proc_argv[0]} =~ /build/px4_sitl[^/]*/bin/px4$ ]]; then
 		is_px4_proc=1
 	fi
 	if ((! is_px4_proc)) && ! is_scenario02_process "$proc_cmdline" && [[ $proc_cmdline != *"$RUNTIME_DIR"* ]]; then

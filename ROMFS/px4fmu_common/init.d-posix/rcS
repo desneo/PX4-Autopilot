@@ -192,6 +192,9 @@ param set-default COM_LOW_BAT_ACT 3
 # set default IP to localhost
 param set-default UXRCE_DDS_AG_IP 2130706433  # 127.0.0.1
 
+# Enable strike_mode_tyfw RC strike switch by default in SITL
+param set-default -s STRIKE_REQUEST 1
+
 
 # Adapt timeout parameters if simulation runs faster or slower than realtime.
 if [ -n "$PX4_SIM_SPEED_FACTOR" ]; then
@@ -354,6 +357,14 @@ payload_deliverer start
 if param compare -s ICE_EN 1
 then
 	internal_combustion_engine_control start
+fi
+
+if [ "${PX4_STRIKE_MODE_AUTOSTART:-1}" != "0" ] && command -v px4-strike_mode_tyfw >/dev/null 2>&1
+then
+	if ! replay tryapplyparams
+	then
+		strike_mode_tyfw start
+	fi
 fi
 
 #user defined mavlink streams for instances can be in PATH

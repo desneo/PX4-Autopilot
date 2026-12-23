@@ -1,0 +1,6 @@
+#!/bin/sh
+#
+# board specific extras init
+#------------------------------------------------------------------------------
+
+strike_mode_tyfw start

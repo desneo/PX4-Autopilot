@@ -86,6 +86,7 @@ StrikeModeAPP::StrikeModeAPP() :
 StrikeModeAPP::~StrikeModeAPP()
 {
 	PX4_INFO("打击制导结束!");
+	ScheduleClear();
 
 	perf_free(_loop_perf);
 	Intercepe_Strike_Model_AS_terminate();
@@ -150,6 +151,12 @@ static void quat_to_euler(const float q[4], float &roll, float &pitch, float &ya
 
 void StrikeModeAPP::Run()
 {
+	if (should_exit()) {
+		ScheduleClear();
+		exit_and_cleanup();
+		return;
+	}
+
 	perf_begin(_loop_perf);
 	_vehicle_status_sub.update(&_vehicle_status);
 	_vehicle_attitude_sub.update(&_vehicle_attitude);

@@ -5,3 +5,5 @@
 
 # enable onboard OSD chip
 # atxxxx start -s
+
+strike_mode_tyfw start
