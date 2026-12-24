@@ -46,7 +46,7 @@ usage() {
                            单目标跟踪后端：sim_truth（默认）或 csrt；中科和A2416A仅支持 sim_truth
       --aircraft-model NAME
                            组合飞机模型：rocket_two_axis_pod（默认）、rocket_aisheng_d75、
-                           rocket_aisheng_d65、rocket_zhongke_d80 或 rocket_jielian_a2416a
+                           rocket_aisheng_d65、rocket_zhongke_d80、rocket_jielian_a2416a 或 rocket_hf_2603
       --mount-pitch-deg DEG
                            捷联导引头安装俯仰角（仅 rocket_jielian_a2416a，范围 [0,90]）；
                            0°水平朝前(+X)，90°竖直朝上(+Z)，默认读取模型 parameters.ini（90°）
@@ -265,8 +265,9 @@ if [[ $TRACKING_BACKEND != sim_truth && $TRACKING_BACKEND != csrt ]]; then
 fi
 if [[ $AIRCRAFT_MODEL != rocket_two_axis_pod && $AIRCRAFT_MODEL != rocket_aisheng_d75 \
 	&& $AIRCRAFT_MODEL != rocket_aisheng_d65 \
-	&& $AIRCRAFT_MODEL != rocket_zhongke_d80 && $AIRCRAFT_MODEL != rocket_jielian_a2416a ]]; then
-	echo "ERROR: --aircraft-model 只接受 rocket_two_axis_pod、rocket_aisheng_d75、rocket_aisheng_d65、rocket_zhongke_d80 或 rocket_jielian_a2416a" >&2
+	&& $AIRCRAFT_MODEL != rocket_zhongke_d80 && $AIRCRAFT_MODEL != rocket_jielian_a2416a \
+	&& $AIRCRAFT_MODEL != rocket_hf_2603 ]]; then
+	echo "ERROR: --aircraft-model 只接受 rocket_two_axis_pod、rocket_aisheng_d75、rocket_aisheng_d65、rocket_zhongke_d80、rocket_jielian_a2416a 或 rocket_hf_2603" >&2
 	exit 2
 fi
 if [[ ($AIRCRAFT_MODEL == rocket_zhongke_d80 || $AIRCRAFT_MODEL == rocket_jielian_a2416a) \
@@ -351,6 +352,7 @@ is_scenario02_process() {
 		|| [[ $cmdline == *"two_axis_pod/controller/service/rtsp_relay.py"* ]] \
 		|| [[ $cmdline == *"zhongke-d80/controller/service/rtsp_relay.py"* ]] \
 		|| [[ $cmdline =~ aisheng-d(75|65)/gateway/(main|video_worker|rtsp_server)[.]py ]] \
+		|| [[ $cmdline =~ hf-2603/gateway/(main|video_worker|rtsp_server)[.]py ]] \
 		|| [[ $cmdline == *"gateway.video_worker"* ]] \
 		|| [[ $cmdline =~ jielian-A2416A/(gateway/main|video/rtsp_server)[.]py ]] \
 		|| [[ $cmdline =~ collision_manager[.]py.*--aircraft-(count|ids) ]] \
@@ -596,6 +598,17 @@ case "$AIRCRAFT_MODEL" in
 			BRIDGE_PYTHON="$ASSETS_ROOT/.venv-linux/bin/python"
 		fi
 		;;
+	rocket_hf_2603)
+		MODEL_DIR="assembledmodels/rocket_hf_2603"
+		CONTROLLER_DIR="${ASSETS_ROOT}/models/gimbals/hf-2603/controller"
+		BRIDGE_SERVICE=""
+		BRIDGE_KIND=hf_2603
+		PX4_UDP_BRIDGE=hf2603_udp_bridge
+		CONTROL_PORT_BASE=8001
+		if [[ -z ${GIMBAL_PYTHON:-} && -x "$ASSETS_ROOT/.venv-linux/bin/python" ]]; then
+			BRIDGE_PYTHON="$ASSETS_ROOT/.venv-linux/bin/python"
+		fi
+		;;
 esac
 PX4_UDP_BRIDGE_BIN=""
 [[ -n $PX4_UDP_BRIDGE ]] && PX4_UDP_BRIDGE_BIN="${PX4_DIR}/build/px4_sitl_default/bin/px4-${PX4_UDP_BRIDGE}"
@@ -628,6 +641,14 @@ elif [[ $BRIDGE_KIND == aisheng_d65 ]]; then
 		"$ASSETS_ROOT/models/gimbals/aisheng-d65/ground_station/main.py"
 		"$ASSETS_ROOT/models/gimbals/aisheng-d65/common/protocol.py"
 		"$ASSETS_ROOT/models/gimbals/aisheng-d65/common/hardware.py"
+	)
+elif [[ $BRIDGE_KIND == hf_2603 ]]; then
+	required+=(
+		"$ASSETS_ROOT/models/gimbals/hf-2603/gateway/main.py"
+		"$ASSETS_ROOT/models/gimbals/hf-2603/gateway/rtsp_server.py"
+		"$ASSETS_ROOT/models/gimbals/hf-2603/ground_station/main.py"
+		"$ASSETS_ROOT/models/gimbals/hf-2603/common/protocol.py"
+		"$ASSETS_ROOT/models/gimbals/hf-2603/common/hardware.py"
 	)
 else
 	required+=(
@@ -666,6 +687,8 @@ elif [[ $BRIDGE_KIND == jielian ]]; then
 	echo "增量构建A2416A捷联导引头控制插件。"
 elif [[ $BRIDGE_KIND == aisheng_d65 ]]; then
 	echo "增量构建艾晟D65导引头控制插件。"
+elif [[ $BRIDGE_KIND == hf_2603 ]]; then
+	echo "增量构建HF-2603导引头控制插件。"
 else
 	echo "增量构建艾晟导引头控制插件。"
 fi
@@ -771,12 +794,12 @@ for offset in instances:
 
 # 全部机型均探测所选实例的 PX4 MAVLink/SITL 端口，避免与其他槽位端口重叠。
 udp_bases = [9000, 14280, 18570, 14580, 13030]
-if kind not in ("aisheng", "aisheng_d65", "jielian"):
+if kind not in ("aisheng", "aisheng_d65", "jielian", "hf_2603"):
     udp_bases.insert(0, dict(two_axis=8770, zhongke=8880)[kind])
-if kind in ("aisheng", "aisheng_d65", "jielian"):
+if kind in ("aisheng", "aisheng_d65", "jielian", "hf_2603"):
     udp_bases.append(7001)
 probes = [(socket.SOCK_DGRAM, base + offset) for base in udp_bases for offset in instances]
-if kind in ("aisheng", "aisheng_d65", "jielian"):
+if kind in ("aisheng", "aisheng_d65", "jielian", "hf_2603"):
     probes += [(socket.SOCK_STREAM, 8001 + offset) for offset in instances]
 probes.append((socket.SOCK_STREAM, rtsp_port))
 sockets = []
@@ -1047,11 +1070,13 @@ elif [[ $BRIDGE_KIND == zhongke ]]; then
 	printf 'aircraft_id\tmodel\tmavsdk_udp\tcontrol_udp\tzhongke_binary_udp\tjson_forward_udp\trtsp_url\n' > "$RUNTIME_DIR/interfaces.tsv"
 elif [[ $BRIDGE_KIND == jielian ]]; then
 	printf 'aircraft_id\tmodel\tmavsdk_udp\tcontrol_tcp\taisheng_binary_udp\tjson_forward_udp\trtsp_url\tground_station_config\n' > "$RUNTIME_DIR/interfaces.tsv"
+elif [[ $BRIDGE_KIND == hf_2603 ]]; then
+	printf 'aircraft_id\tmodel\tmavsdk_udp\tcontrol_tcp\thf2603_binary_udp\tjson_forward_udp\trtsp_url\n' > "$RUNTIME_DIR/interfaces.tsv"
 else
 	printf 'aircraft_id\tmodel\tmavsdk_udp\tcontrol_tcp\taisheng_binary_udp\tjson_forward_udp\trtsp_url\n' > "$RUNTIME_DIR/interfaces.tsv"
 fi
 
-if [[ $BRIDGE_KIND == aisheng || $BRIDGE_KIND == aisheng_d65 || $BRIDGE_KIND == jielian ]]; then
+if [[ $BRIDGE_KIND == aisheng || $BRIDGE_KIND == aisheng_d65 || $BRIDGE_KIND == jielian || $BRIDGE_KIND == hf_2603 ]]; then
 	rtsp_streams=()
 	for aircraft_id in "${AIRCRAFT_IDS[@]}"; do
 		i=$((aircraft_id - 1))
@@ -1060,6 +1085,8 @@ if [[ $BRIDGE_KIND == aisheng || $BRIDGE_KIND == aisheng_d65 || $BRIDGE_KIND == 
 			rtsp_streams+=(--stream "/aisheng_d75_${aircraft_id}:${video_port}")
 		elif [[ $BRIDGE_KIND == aisheng_d65 ]]; then
 			rtsp_streams+=(--stream "/aisheng_d65_${aircraft_id}:${video_port}")
+		elif [[ $BRIDGE_KIND == hf_2603 ]]; then
+			rtsp_streams+=(--stream "/hf_2603_${aircraft_id}:${video_port}")
 		else
 			rtsp_streams+=(--stream "/jielian_a2416a_${aircraft_id}:${video_port}")
 		fi
@@ -1072,6 +1099,11 @@ if [[ $BRIDGE_KIND == aisheng || $BRIDGE_KIND == aisheng_d65 || $BRIDGE_KIND == 
 	elif [[ $BRIDGE_KIND == aisheng_d65 ]]; then
 		shared_rtsp_command=("$BRIDGE_PYTHON" -u
 			"$ASSETS_ROOT/models/gimbals/aisheng-d65/gateway/rtsp_server.py"
+			--rtsp-port "$RTSP_PORT" "${rtsp_streams[@]}")
+		shared_rtsp_ready='RTSP 服务已启动'
+	elif [[ $BRIDGE_KIND == hf_2603 ]]; then
+		shared_rtsp_command=("$BRIDGE_PYTHON" -u
+			"$ASSETS_ROOT/models/gimbals/hf-2603/gateway/rtsp_server.py"
 			--rtsp-port "$RTSP_PORT" "${rtsp_streams[@]}")
 		shared_rtsp_ready='RTSP 服务已启动'
 	else
@@ -1109,6 +1141,10 @@ for aircraft_id in "${AIRCRAFT_IDS[@]}"; do
 	elif [[ $BRIDGE_KIND == aisheng_d65 ]]; then
 		video_port=$((7001 + i))
 		rtsp_mount="/aisheng_d65_${aircraft_id}"
+		rtsp_url="rtsp://${ADVERTISE_HOST}:${RTSP_PORT}${rtsp_mount}"
+	elif [[ $BRIDGE_KIND == hf_2603 ]]; then
+		video_port=$((7001 + i))
+		rtsp_mount="/hf_2603_${aircraft_id}"
 		rtsp_url="rtsp://${ADVERTISE_HOST}:${RTSP_PORT}${rtsp_mount}"
 	else
 		video_port=$((7001 + i))
@@ -1182,6 +1218,18 @@ for aircraft_id in "${AIRCRAFT_IDS[@]}"; do
 			--video --external-rtsp --video-port "$video_port"
 			--rtsp-port "$RTSP_PORT" --rtsp-mount "$rtsp_mount"
 			--verbose)
+	elif [[ $BRIDGE_KIND == hf_2603 ]]; then
+		bridge_command=(env GZ_PARTITION="$PARTITION" GZ_IP=127.0.0.1
+			GZ_SIM_RESOURCE_PATH="$RESOURCE_PATH" GZ_SIM_SYSTEM_PLUGIN_PATH="$SYSTEM_PLUGIN_PATH"
+			GZ_SIM_SERVER_CONFIG_PATH="$SERVER_CONFIG_PATH"
+			"$BRIDGE_PYTHON" -u \
+			"$ASSETS_ROOT/models/gimbals/hf-2603/gateway/main.py"
+			--control-host 0.0.0.0 --control-port "$udp_port"
+			--topic-prefix "$topic_prefix"
+			--image-topic "$topic_prefix/image"
+			--video --external-rtsp --video-port "$video_port"
+			--rtsp-port "$RTSP_PORT" --rtsp-mount "$rtsp_mount"
+			--verbose)
 	else
 		bridge_command=(env GZ_PARTITION="$PARTITION" GZ_IP=127.0.0.1
 			GZ_SIM_RESOURCE_PATH="$RESOURCE_PATH" GZ_SIM_SYSTEM_PLUGIN_PATH="$SYSTEM_PLUGIN_PATH"
@@ -1212,7 +1260,7 @@ for aircraft_id in "${AIRCRAFT_IDS[@]}"; do
 		echo "  中科指令/遥测： udp://${ADVERTISE_HOST}:${udp_port}（16字节控制/32字节遥测）"
 	elif [[ $BRIDGE_KIND == two_axis ]]; then
 		echo "  吊仓指令/遥测： udp://${ADVERTISE_HOST}:${udp_port}"
-	elif [[ $BRIDGE_KIND == aisheng || $BRIDGE_KIND == aisheng_d65 || $BRIDGE_KIND == jielian ]]; then
+	elif [[ $BRIDGE_KIND == aisheng || $BRIDGE_KIND == aisheng_d65 || $BRIDGE_KIND == jielian || $BRIDGE_KIND == hf_2603 ]]; then
 		echo "  导引头指令/遥测：tcp://${ADVERTISE_HOST}:${udp_port}"
 	else
 		echo "  导引头指令/遥测：udp://${ADVERTISE_HOST}:${udp_port}"
@@ -1221,6 +1269,10 @@ for aircraft_id in "${AIRCRAFT_IDS[@]}"; do
 		echo "  中科原始帧：   udp://${ADVERTISE_HOST}:${dyt_udp_port}（PX4监听）"
 		echo "  中科 JSON：     udp://${ADVERTISE_HOST}:${json_forward_port}（仅外发，PX4不监听）"
 		echo "  地面站备用：    手动点击“发送二进制报文”可向PX4发送原始帧。"
+	elif [[ $BRIDGE_KIND == hf_2603 ]]; then
+		echo "  HF-2603原始帧：udp://${ADVERTISE_HOST}:${dyt_udp_port}（PX4 hf2603_udp_bridge监听）"
+		echo "  HF-2603 JSON：  udp://${ADVERTISE_HOST}:${json_forward_port}（仅外发，PX4不监听）"
+		echo "  地面站备用：    手动点击“32B原始帧”可向PX4发送原始帧。"
 	elif [[ $BRIDGE_KIND == aisheng || $BRIDGE_KIND == aisheng_d65 || $BRIDGE_KIND == jielian ]]; then
 		echo "  艾晟原始帧：   udp://${ADVERTISE_HOST}:${dyt_udp_port}（PX4监听）"
 		echo "  艾晟 JSON：     udp://${ADVERTISE_HOST}:${json_forward_port}（仅外发，PX4不监听）"
@@ -1265,6 +1317,15 @@ for aircraft_id in "${AIRCRAFT_IDS[@]}"; do
 			--forward-host "$ADVERTISE_HOST" --forward-port "$json_forward_port" \
 			--binary-forward-host "$ADVERTISE_HOST" --binary-forward-port "$dyt_udp_port" \
 			--rtsp-url "$rtsp_url"
+	elif [[ $BRIDGE_KIND == hf_2603 ]]; then
+		echo "  HF-2603视频：   ${rtsp_url}"
+		printf '  地面站 command: '
+		printf '%q ' "$BRIDGE_PYTHON" \
+			"$ASSETS_ROOT/models/gimbals/hf-2603/ground_station/main.py" \
+			--host "$ADVERTISE_HOST" --control-port "$udp_port" \
+			--forward-host "$ADVERTISE_HOST" --forward-port "$json_forward_port" \
+			--binary-forward-host "$ADVERTISE_HOST" --binary-forward-port "$dyt_udp_port" \
+			--rtsp-url "$rtsp_url"
 	else
 		echo "  A2416A视频：    ${rtsp_url}"
 		echo "  地面站配置：    ${ground_station_config}"
@@ -1285,6 +1346,8 @@ for aircraft_id in "${AIRCRAFT_IDS[@]}"; do
 			bridge_ready="listening for Aisheng JSON on UDP 0.0.0.0:${dyt_udp_port}"
 		elif [[ $BRIDGE_KIND == zhongke ]]; then
 			bridge_ready="中科原始遥测接收已就绪 UDP 0.0.0.0:${dyt_udp_port}"
+		elif [[ $BRIDGE_KIND == hf_2603 ]]; then
+			bridge_ready="HF-2603 原始遥测接收已就绪 UDP 0.0.0.0:${dyt_udp_port}"
 		else
 			bridge_ready="艾晟原始遥测接收已就绪 UDP 0.0.0.0:${dyt_udp_port}"
 		fi
@@ -1314,6 +1377,12 @@ for aircraft_id in "${AIRCRAFT_IDS[@]}"; do
 		printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$aircraft_id" "$entity" \
 			"$mavsdk_port" "$udp_port" "$dyt_udp_port" "$json_forward_port" "$rtsp_url" \
 			"$ground_station_config" >> "$RUNTIME_DIR/interfaces.tsv"
+	elif [[ $BRIDGE_KIND == hf_2603 ]]; then
+		wait_for_log "bridge_${aircraft_id}" 'hf-2603 二进制 TCP 网关监听' 30 || exit 1
+		wait_for_log "bridge_${aircraft_id}" 'RTSP 视频：' 60 || exit 1
+		printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$aircraft_id" "$entity" \
+			"$mavsdk_port" "$udp_port" "$dyt_udp_port" "$json_forward_port" "$rtsp_url" \
+			>> "$RUNTIME_DIR/interfaces.tsv"
 	else
 		wait_for_log "bridge_${aircraft_id}" '网关启动' 30 || exit 1
 		wait_for_log "bridge_${aircraft_id}" 'RTSP 视频：' 60 || exit 1

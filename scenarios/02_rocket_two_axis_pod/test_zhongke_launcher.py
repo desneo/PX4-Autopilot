@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parents[1].parent / 'px4-gazebo-assets'
 WORLD = 'geo_32_217857_119_105878'
 MODELS = ('rocket_two_axis_pod', 'rocket_aisheng_d75', 'rocket_zhongke_d80',
-          'rocket_jielian_a2416a', 'rocket_aisheng_d65')
+          'rocket_jielian_a2416a', 'rocket_aisheng_d65', 'rocket_hf_2603')
 LEGACY_MODELS = MODELS[:4]
 RUNTIME_ENTRIES = HERE.parents[1] / 'Tools/simulation/simulink_cj/runtime'
 PASSTHROUGH_TOOLS = ('dirname', 'realpath', 'find', 'rm', 'mkdir', 'cat', 'sort')
@@ -131,7 +131,7 @@ elif name == 'setsid':
         (pdir / 'environ').write_bytes(env_bytes + (b'\0' if env_bytes else b''))
         (pdir / 'stat').write_text(f'{pid_str} (fake) S 1 {pid_str} {pid_str} 0 -1 0 0 0 0 0 0 0 0 20 0 1 0 100\n')
         (root / f'alive_{pid_str}').touch()
-        print('Startup script returned successfully\n遥测/指令服务\n网关启动\nRTSP 视频：\n中科网关启动\n中科RTSP已启动\nRTSP 服务已启动\nA2416A网关：\nA2416A H.264视频：\nA2416A RTSP服务：\n靶机管理服务已就绪\n雷达管理服务已就绪\n碰撞致损服务已就绪', flush=True)
+        print('Startup script returned successfully\n遥测/指令服务\n网关启动\nhf-2603 二进制 TCP 网关监听\nRTSP 视频：\n中科网关启动\n中科RTSP已启动\nRTSP 服务已启动\nA2416A网关：\nA2416A H.264视频：\nA2416A RTSP服务：\n靶机管理服务已就绪\n雷达管理服务已就绪\n碰撞致损服务已就绪', flush=True)
 elif name.startswith('px4-'):
     runtime = pathlib.Path(os.environ['TMPDIR'])/'px4-scenarios/02_rocket_two_axis_pod'
     if 'start' in args:
@@ -140,6 +140,7 @@ elif name.startswith('px4-'):
             stream.write('listening for Aisheng JSON on UDP 0.0.0.0:'+value('-p')+'\n')
             stream.write('艾晟原始遥测接收已就绪 UDP 0.0.0.0:'+value('-p')+'\n')
             stream.write('中科原始遥测接收已就绪 UDP 0.0.0.0:'+value('-p')+'\n')
+            stream.write('HF-2603 原始遥测接收已就绪 UDP 0.0.0.0:'+value('-p')+'\n')
 elif name == 'make':
     bridge = root/'PX4-Autopilot/build/px4_sitl_default/bin/px4-zhongke_udp_bridge'
     bridge.write_bytes(pathlib.Path(sys.argv[0]).read_bytes())
@@ -229,7 +230,7 @@ class UnifiedLauncherTests(unittest.TestCase):
             self.touch(self.assets/f'assembledmodels/{model}/tools/generate_dynamic_model.py')
         for model in ('xiaomotuo','xiaobianfu'):
             self.touch(self.assets/f'models/vehicles/{model}/model.sdf')
-        for component in ('two_axis_pod','aisheng-d75','aisheng-d65','zhongke-d80'):
+        for component in ('two_axis_pod','aisheng-d75','aisheng-d65','zhongke-d80','hf-2603'):
             base = self.assets/f'models/gimbals/{component}'
             for file in ('controller/CMakeLists.txt','controller/service/gimbal_bridge.py',
                          'controller/service/rtsp_relay.py',
@@ -242,7 +243,7 @@ class UnifiedLauncherTests(unittest.TestCase):
                      'video/hardware.py','ground_station/run.sh',
                      'ground_station/config.ini'):
             self.touch(base/file)
-        for name in ('px4','px4-dyt_udp_bridge','px4-aisheng_udp_bridge','px4-zhongke_udp_bridge'):
+        for name in ('px4','px4-dyt_udp_bridge','px4-aisheng_udp_bridge','px4-zhongke_udp_bridge','px4-hf2603_udp_bridge'):
             self.executable(self.px4/f'build/px4_sitl_default/bin/{name}',
                             '#!'+sys.executable+'\n'+TOOL)
         (self.px4/'build/px4_sitl_default/etc/init.d-posix/airframes').mkdir(parents=True)
@@ -382,6 +383,7 @@ class UnifiedLauncherTests(unittest.TestCase):
             'rocket_aisheng_d65': 'aisheng_d65',
             'rocket_zhongke_d80': 'zhongke_d80',
             'rocket_jielian_a2416a': 'jielian_a2416a',
+            'rocket_hf_2603': 'hf_2603',
         }
         for model in MODELS:
             with self.subTest(model=model):
@@ -688,12 +690,12 @@ class UnifiedLauncherTests(unittest.TestCase):
         self.assertFalse(self.calls('setsid'))
 
     def test_four_models_share_the_public_flow_and_select_their_bridge(self):
-        bridges = ('dyt_udp_bridge','aisheng_udp_bridge','zhongke_udp_bridge','aisheng_udp_bridge','aisheng_udp_bridge')
-        ports = (8770,8001,8880,8001,8001)
+        bridges = ('dyt_udp_bridge','aisheng_udp_bridge','zhongke_udp_bridge','aisheng_udp_bridge','aisheng_udp_bridge','hf2603_udp_bridge')
+        ports = (8770,8001,8880,8001,8001,8001)
         for model, bridge, port in zip(MODELS, bridges, ports):
             with self.subTest(model=model):
                 self.reset_invocation()
-                extra = ('--tracking-backend','csrt') if model in ('rocket_two_axis_pod','rocket_aisheng_d75','rocket_aisheng_d65') else ()
+                extra = ('--tracking-backend','csrt') if model in ('rocket_two_axis_pod','rocket_aisheng_d75','rocket_aisheng_d65','rocket_hf_2603') else ()
                 self.start(model,extra)
                 generators = self.commands('generate_dynamic_model.py')
                 self.assertEqual(len(generators), 1)
@@ -708,7 +710,7 @@ class UnifiedLauncherTests(unittest.TestCase):
                 ports = [r['argv'][1] for r in self.calls('port_bind')]
                 self.assertIn(port, ports)
                 table = self.runtime.joinpath('interfaces.tsv').read_text()
-                if model in ('rocket_aisheng_d75', 'rocket_aisheng_d65'):
+                if model in ('rocket_aisheng_d75', 'rocket_aisheng_d65', 'rocket_hf_2603'):
                     self.assertIn('\tcontrol_tcp\t', table.splitlines()[0])
                 configs = list(self.runtime.rglob('*.ini'))
                 if model == MODELS[3]:
@@ -888,6 +890,40 @@ class UnifiedLauncherTests(unittest.TestCase):
         self.assertTrue({8001, 8002, 9000, 9001, 7001, 7002, 8554} <= checked_ports)
         self.assertNotIn(8555, checked_ports)
         self.assertEqual(len(self.calls('port_bind')), len(self.calls('port_close')))
+
+    def test_two_hf2603_aircraft_isolate_paths_rtsp_and_ports(self):
+        result = self.start(MODELS[5], extra=('-n', '2', '--gui'))
+        gateways = self.commands('main.py')
+        self.assertEqual(len(gateways), 2)
+        for number, gateway in enumerate(gateways, 1):
+            index = number - 1
+            self.assertTrue(any('/hf-2603/gateway/main.py' in part for part in gateway))
+            self.assertFalse(any('aisheng' in part for part in gateway))
+            self.assertEqual(self.option(gateway, '--control-port'), str(8001 + index))
+            self.assertEqual(self.option(gateway, '--topic-prefix'), f'/uav_{number}/pod')
+            self.assertEqual(self.option(gateway, '--video-port'), str(7001 + index))
+            self.assertIn('--external-rtsp', gateway)
+            self.assertEqual(self.option(gateway, '--rtsp-port'), '8554')
+            self.assertEqual(self.option(gateway, '--rtsp-mount'), f'/hf_2603_{number}')
+        rtsp_servers = self.commands('rtsp_server.py')
+        self.assertEqual(len(rtsp_servers), 1)
+        self.assertTrue(any('/hf-2603/gateway/rtsp_server.py' in part for part in rtsp_servers[0]))
+        streams = [rtsp_servers[0][idx + 1] for idx, part in enumerate(rtsp_servers[0]) if part == '--stream']
+        self.assertEqual(streams, ['/hf_2603_1:7001', '/hf_2603_2:7002'])
+        cmake_calls = [' '.join(row['argv']) for row in self.calls('cmake')]
+        self.assertTrue(any('models/gimbals/hf-2603/controller' in item for item in cmake_calls))
+        rows = self.runtime.joinpath('interfaces.tsv').read_text().splitlines()
+        self.assertEqual(
+            rows[0].split('\t'),
+            ['aircraft_id', 'model', 'mavsdk_udp', 'control_tcp', 'hf2603_binary_udp',
+             'json_forward_udp', 'rtsp_url'],
+        )
+        bridge_calls = [row['argv'] for row in self.calls('px4-hf2603_udp_bridge')
+                        if 'start' in row['argv']]
+        self.assertEqual(
+            [(self.option(argv, '--instance'), self.option(argv, '-p')) for argv in bridge_calls],
+            [('0', '9000'), ('1', '9001')],
+        )
 
     def test_missing_zhongke_bridge_triggers_sitl_build(self):
         (self.px4/'build/px4_sitl_default/bin/px4-zhongke_udp_bridge').unlink()
@@ -1248,6 +1284,50 @@ class PreparedWorldTests(unittest.TestCase):
                 self.assertAlmostEqual(math.degrees(float(yaw_joint.findtext('upper'))), 110.0, places=3)
                 self.assertAlmostEqual(math.degrees(float(pitch_joint.findtext('lower'))), -85.0, places=3)
                 self.assertAlmostEqual(math.degrees(float(pitch_joint.findtext('upper'))), 25.0, places=3)
+
+
+    @unittest.skipUnless((ASSETS/'assembledmodels/rocket_hf_2603/tools/generate_dynamic_model.py').exists(),
+                         '需要同级资产仓的 rocket_hf_2603 动态生成器')
+    def test_real_hf2603_generator_preserves_limits_and_controller_through_world_preparation(self):
+        import math
+        targets = [
+            'rocket_hf_2603_1', 'rocket_hf_2603_2',
+            'xiaomotuo', 'xiaomotuo_2', 'xiaomotuo_3', 'xiaomotuo_4',
+            'xiaobianfu', 'xiaobianfu_2', 'xiaobianfu_3', 'xiaobianfu_4',
+        ]
+        generator = ASSETS/'assembledmodels/rocket_hf_2603/tools/generate_dynamic_model.py'
+        with tempfile.TemporaryDirectory(prefix='scenario02-world-hf2603-') as directory:
+            root = Path(directory)
+            model_args = []
+            for number in (1, 2):
+                output = root/f'generated/aircraft_{number}/rocket_hf_2603'
+                command = [sys.executable, str(generator), '--output-dir', str(output),
+                           '--topic-prefix', f'/uav_{number}/pod']
+                result = subprocess.run(command, text=True, capture_output=True, timeout=60)
+                self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
+                model_args += ['--model', str(number), str(output/'model.sdf')]
+            world_path = root/'run/world.sdf'
+            result = subprocess.run([sys.executable, str(HERE/'prepare_world.py'),
+                '--source-world', str(ASSETS/f'worlds/{WORLD}/world.sdf'),
+                '--output', str(world_path), '--model-basename', 'rocket_hf_2603',
+                '--target-control', *model_args], text=True, capture_output=True, timeout=60)
+            self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
+            world = ET.parse(world_path).getroot().find('world')
+            for number in (1, 2):
+                model = world.find(f"model[@name='rocket_hf_2603_{number}']")
+                self.assertIsNotNone(model)
+                plugin = model.find("plugin[@name='hf_2603::GimbalController']")
+                self.assertIsNotNone(plugin)
+                self.assertEqual(plugin.get('filename'), 'gz-hf-2603-controller')
+                self.assertEqual(plugin.findtext('tracking_backend'), 'sim_truth')
+                self.assertEqual(plugin.findtext('truth_max_range_m'), '500')
+                self.assertEqual([item.text for item in plugin.findall('sim_truth_target_name')], targets)
+                yaw_joint = model.find("joint[@name='yaw_joint']/axis/limit")
+                pitch_joint = model.find("joint[@name='pitch_joint']/axis/limit")
+                self.assertAlmostEqual(math.degrees(float(yaw_joint.findtext('lower'))), -13.0, places=3)
+                self.assertAlmostEqual(math.degrees(float(yaw_joint.findtext('upper'))), 13.0, places=3)
+                self.assertAlmostEqual(math.degrees(float(pitch_joint.findtext('lower'))), -13.0, places=3)
+                self.assertAlmostEqual(math.degrees(float(pitch_joint.findtext('upper'))), 13.0, places=3)
 
 
 if __name__ == '__main__':

@@ -1,6 +1,6 @@
-# 场景 02：火箭穿越机与两轴吊仓/艾晟D75/艾晟D65/中科D80/A2416A
+# 场景 02：火箭穿越机与两轴吊仓/艾晟D75/艾晟D65/HF-2603/中科D80/A2416A
 
-在资产仓的 `geo_32_217857_119_105878` world 中启动火箭穿越机与顶部组合模型。`--aircraft-model` 选择 `rocket_two_axis_pod`（默认，两轴吊仓）、`rocket_aisheng_d75`（艾晟D75导引头）、`rocket_aisheng_d65`（艾晟D65导引头）、`rocket_zhongke_d80`（中科D80）或 `rocket_jielian_a2416a`（A2416A捷联导引头）。所有飞机使用同一个 world，默认启动一架、不开启 Gazebo GUI，启动后保持待命，不自动解锁或飞行。
+在资产仓的 `geo_32_217857_119_105878` world 中启动火箭穿越机与顶部组合模型。`--aircraft-model` 选择 `rocket_two_axis_pod`（默认，两轴吊仓）、`rocket_aisheng_d75`（艾晟D75导引头）、`rocket_aisheng_d65`（艾晟D65导引头）、`rocket_hf_2603`（HF-2603单可见光两轴导引头）、`rocket_zhongke_d80`（中科D80）或 `rocket_jielian_a2416a`（A2416A捷联导引头）。所有飞机使用同一个 world，默认启动一架、不开启 Gazebo GUI，启动后保持待命，不自动解锁或飞行。
 
 两轴吊仓、艾晟D75 与艾晟D65 组合模型总长均为 `590 mm`、质量 `5.00 kg`。每次启动从资产仓原生模型生成运行副本，继承质量、惯量、动力配置，以及装配生成器派生的重心参考、控制分配和 IMU/GPS 位置参数。
 
@@ -17,6 +17,9 @@ bash scenarios/02_rocket_two_axis_pod/start.sh --aircraft-model rocket_aisheng_d
 
 # 切换为火箭机 + 艾晟D65导引头组合模型（框架角偏航 ±110°、俯仰 -85°～+25°）
 bash scenarios/02_rocket_two_axis_pod/start.sh --aircraft-model rocket_aisheng_d65
+
+# 切换为火箭机 + HF-2603 单可见光两轴导引头（头朝上竖直安装，框架角 ±13°，500 m 真值跟踪）
+bash scenarios/02_rocket_two_axis_pod/start.sh --aircraft-model rocket_hf_2603
 
 # 两架中科D80，打开 Gazebo GUI
 bash scenarios/02_rocket_two_axis_pod/start.sh --aircraft-model rocket_zhongke_d80 --gui -n 2
@@ -370,6 +373,7 @@ PX4 与靶机碰撞后，PX4 关闭全部电机，靶机冻结在碰撞位置，
 - `rocket_two_axis_pod`：指令/遥测 UDP `8770 + i - 1`，共享 RTSP 端口 `8554`，视频路径 `/two_axis_pod_i`；
 - `rocket_aisheng_d75`：指令/遥测共用 TCP `8001 + i - 1`（网关作为服务端监听，客户端主动建连即推送遥测，与真实导引头一致），共享 RTSP 端口 `8554`，视频地址 `rtsp://主机:8554/aisheng_d75_i`（广角/长焦共用）；
 - `rocket_aisheng_d65`：与 `rocket_aisheng_d75` 模型、插件、网关及地面站完全解耦（独立 `aisheng_d65::GimbalController`、框架角偏航 `±110°` / 俯仰 `-85°～+25°`），指令/遥测共用 TCP `8001 + i - 1`，共享 RTSP 端口 `8554`，视频地址 `rtsp://主机:8554/aisheng_d65_i`（广角/长焦共用）；
+- `rocket_hf_2603`：完全解耦的头朝上竖直安装单可见光两轴导引头（`hf_2603::GimbalController`、框架角 `±13°`、500 m 作用距离门限），指令/遥测共用 TCP `8001 + i - 1`（32 字节帧头 `0x55 0xAA 0x55`，50 Hz 推流），PX4 侧由独立模块 `hf2603_udp_bridge` 监听 UDP `9000 + i - 1` 并发布 `dyt_hf2603_telemetry`，地面站另支持原生 JSON 外发 `9100 + i - 1`，共享 RTSP 端口 `8554`，视频地址 `rtsp://主机:8554/hf_2603_i`；
 - `rocket_zhongke_d80`：指令/遥测共用 UDP `8880 + i - 1`，共享 RTSP 端口 `8554`，视频地址 `rtsp://主机:8554/zhongke_d80_i`；
 - `rocket_jielian_a2416a`：指令/遥测共用 TCP `8001 + i - 1`（导引头侧监听，客户端主动连接），104字节原始遥测帧发送到飞控 UDP `9000 + i - 1`，共享 RTSP 端口 `8554`，H.264 RTSP `rtsp://主机:8554/jielian_a2416a_i`；
 - Gazebo 话题：`/uav_i/pod/*`。

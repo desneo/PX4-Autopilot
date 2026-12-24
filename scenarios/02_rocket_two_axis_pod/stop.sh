@@ -58,6 +58,7 @@ is_scenario02_process() {
 		|| [[ $cmdline == *"two_axis_pod/controller/service/rtsp_relay.py"* ]] \
 		|| [[ $cmdline == *"zhongke-d80/controller/service/rtsp_relay.py"* ]] \
 		|| [[ $cmdline =~ aisheng-d(75|65)/gateway/(main|video_worker|rtsp_server)[.]py ]] \
+		|| [[ $cmdline =~ hf-2603/gateway/(main|video_worker|rtsp_server)[.]py ]] \
 		|| [[ $cmdline == *"gateway.video_worker"* ]] \
 		|| [[ $cmdline =~ jielian-A2416A/(gateway/main|video/rtsp_server)[.]py ]] \
 		|| [[ $cmdline =~ collision_manager[.]py.*--aircraft-(count|ids) ]] \

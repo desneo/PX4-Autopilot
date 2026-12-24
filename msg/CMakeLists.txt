@@ -68,6 +68,7 @@ set(msg_files
 	DistanceSensorModeChangeRequest.msg
 	DronecanNodeStatus.msg
 	DytAishengTelemetry.msg
+	DytHf2603Telemetry.msg
 	DytZhongkeTelemetry.msg
 	TerminalGuidanceCommand.msg
 	TerminalGuidanceStatus.msg

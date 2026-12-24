@@ -15,6 +15,7 @@ from check_workspace import assert_workspace
 MOTOR = 'gz::sim::systems::MulticopterMotorModel'
 AERO = 'gz::sim::systems::AdvancedLiftDrag'
 CONTROLLERS = {'two_axis::GimbalController', 'aisheng_d65::GimbalController',
+               'hf_2603::GimbalController',
                'zhongke_d80::GimbalController', 'jielian_a2416a::StrapdownController'}
 
 

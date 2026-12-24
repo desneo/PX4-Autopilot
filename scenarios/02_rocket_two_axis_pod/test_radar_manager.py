@@ -18,7 +18,7 @@ FRIENDLY_MODELS = tuple(
     f"{base}_{index}"
     for base in (
         "rocket_two_axis_pod", "rocket_aisheng_d75", "rocket_aisheng_d65",
-        "rocket_zhongke_d80", "rocket_jielian_a2416a",
+        "rocket_zhongke_d80", "rocket_jielian_a2416a", "rocket_hf_2603",
     )
     for index in range(1, 11)
 )

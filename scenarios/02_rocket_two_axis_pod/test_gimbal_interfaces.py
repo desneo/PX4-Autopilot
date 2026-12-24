@@ -23,7 +23,7 @@ AISHENG_FIELDS = {'track_status', 'pitch_angle', 'yaw_angle', 'pitch_misalignmen
 LIMITS = {"yaw": (-60., 60.), "pitch": (-80., 30.)}
 BALL_CENTER = (.015, 0., .056)
 SENSOR_OFFSET = .0237
-AIRCRAFT_MODELS = ('rocket_two_axis_pod', 'rocket_aisheng_d75', 'rocket_aisheng_d65')
+AIRCRAFT_MODELS = ('rocket_two_axis_pod', 'rocket_aisheng_d75', 'rocket_aisheng_d65', 'rocket_hf_2603')
 
 
 def detect_aircraft_model(world_file, count):
@@ -331,6 +331,69 @@ def run_aisheng_interfaces(args, control_ports=None, aircraft_model='rocket_aish
     return 0 if report['passed'] else 1
 
 
+def run_hf2603_interfaces(args, control_ports=None):
+    """验证 HF-2603 32B 二进制 TCP 遥测及地面站原生 JSON/32B 原始帧双路转发。"""
+    model_root = args.assets_root.resolve() / 'models/gimbals/hf-2603'
+    sys.path.insert(0, str(model_root))
+    spec = importlib.util.spec_from_file_location('hf2603_gcs_validation', model_root / 'ground_station/main.py')
+    gcs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gcs)
+    from common import protocol as proto
+    report = dict(passed=False, aircraft_model='rocket_hf_2603', aircraft=[])
+    clients = []
+    try:
+        for index in range(args.n):
+            control_port = control_ports[index] if control_ports is not None else 8001 + index
+            json_fwd = gcs.TelemetryForwarder(binary=False)
+            bin_fwd = gcs.TelemetryForwarder(binary=True)
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as rx_json, \
+                 socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as rx_bin:
+                rx_json.bind(('127.0.0.1', 0))
+                rx_json.settimeout(3.0)
+                rx_bin.bind(('127.0.0.1', 0))
+                rx_bin.settimeout(3.0)
+                json_fwd.start('127.0.0.1', rx_json.getsockname()[1])
+                bin_fwd.start('127.0.0.1', rx_bin.getsockname()[1])
+
+                def on_tele(parsed, raw, seq, mono):
+                    sample = gcs.TelemetrySample(seq, mono, raw, proto.telemetry_to_json_dict(parsed))
+                    json_fwd.offer(sample)
+                    bin_fwd.offer(sample)
+
+                client = gcs.TelemetryClient(args.host, control_port, on_telemetry=on_tele)
+                clients.append(client)
+                try:
+                    wait_for(lambda: client.snapshot()['rx_count'] >= 3, f'飞机{index+1} HF-2603 TCP 遥测')
+                    packet_json = json.loads(rx_json.recvfrom(4096)[0].decode('utf-8'))
+                    packet_raw = rx_bin.recvfrom(4096)[0]
+                    decoded = proto.decode_telemetry(packet_raw)
+                    if not decoded.recognition_enabled:
+                        raise ValueError('HF-2603 上电默认识别应为开启(Bit2=1)')
+                    if 'pitch_angle_deg' not in packet_json or 'yaw_los_rate_dps' not in packet_json:
+                        raise ValueError('HF-2603 JSON 外发缺少原生字段')
+                finally:
+                    json_fwd.close()
+                    bin_fwd.close()
+            snap = client.snapshot()
+            report['aircraft'].append(dict(
+                aircraft_id=index + 1, control_tcp=control_port,
+                hf2603_binary_udp=9000 + index, telemetry_received=snap['rx_count'],
+                forwarded_fields=len(packet_json), packet=packet_json, passed=True,
+            ))
+            print(f'PASS: 飞机{index+1} HF-2603 TCP 32B 遥测与原生 JSON/32B 双路转发', flush=True)
+        report['passed'] = True
+    except Exception as error:
+        report['error'] = str(error)
+    finally:
+        for client in clients:
+            client.close()
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0 if report['passed'] else 1
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('-n', type=int, default=1)
@@ -345,6 +408,8 @@ def main():
     aircraft_model = detect_aircraft_model(args.runtime_dir/'world.sdf', args.n)
     if aircraft_model in ('rocket_aisheng_d75', 'rocket_aisheng_d65'):
         return run_aisheng_interfaces(args, aircraft_model=aircraft_model)
+    if aircraft_model == 'rocket_hf_2603':
+        return run_hf2603_interfaces(args)
     runtime_model_check(args.runtime_dir/'world.sdf', args.n)
     sys.path.insert(0, str(args.assets_root.resolve()/'models/gimbals/two_axis_pod/ground_station'))
     from ground_station import UdpClient

@@ -17,7 +17,7 @@ WORLD = "scenario02_radar_test"
 PARTITION = f"scenario02_radar_test_{os.getpid()}"
 FRIENDLY_MODELS = (
     "rocket_two_axis_pod_1", "rocket_aisheng_d75_2", "rocket_aisheng_d65_5",
-    "rocket_zhongke_d80_3", "rocket_jielian_a2416a_10",
+    "rocket_zhongke_d80_3", "rocket_jielian_a2416a_10", "rocket_hf_2603_6",
 )
 FRIENDLY_SDF = "".join(f"""
     <model name='{name}'>

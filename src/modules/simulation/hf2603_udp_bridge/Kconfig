@@ -1,0 +1,6 @@
+menuconfig MODULES_SIMULATION_HF2603_UDP_BRIDGE
+	bool "hf2603_udp_bridge"
+	default n
+	---help---
+		启用 HF-2603 导引头 SITL 32 字节原始二进制 UDP 遥测桥接模块，
+		校验后将物理量发布到独立 uORB 主题 dyt_hf2603_telemetry。

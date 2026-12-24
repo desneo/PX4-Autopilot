@@ -154,5 +154,18 @@ class PrepareTests(unittest.TestCase):
         self.assertIsNotNone(controlled.find("plugin[@name='aisheng_d65::GimbalController']"))
 
 
+    def test_hf2603_controller_is_protected(self):
+        tree = ET.parse(self.source)
+        model = tree.find(".//model[@name='aircraft_1']")
+        plugin = model.find("plugin[@name='two_axis::GimbalController']")
+        plugin.set('name', 'hf_2603::GimbalController')
+        plugin.set('filename', 'gz-hf-2603-controller')
+        tree.write(self.source)
+        self.prepare()
+        world = ET.parse(self.output).getroot().find('world')
+        controlled = world.find("model[@name='aircraft_1']")
+        self.assertIsNotNone(controlled.find("plugin[@name='hf_2603::GimbalController']"))
+
+
 if __name__ == '__main__':
     unittest.main()
