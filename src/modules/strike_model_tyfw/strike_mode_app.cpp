@@ -446,7 +446,7 @@ void StrikeModeAPP::Run()
 		terminal_guidance_status.ready = 0;
 	}
 
-	if(Intercepe_Strike_Model_AS_B.guided_state == 5)
+	if((Intercepe_Strike_Model_AS_B.guided_state == 5) || (Intercepe_Strike_Model_AS_B.guided_state == 6))
 	{
 		terminal_guidance_status.state = 1;
 	}
