@@ -404,8 +404,13 @@ void StrikeModeAPP::Run()
 	}
 
 	if (cur_guided_state == 1 && _prev_guided_state == 6)
-	 {
-		vehicle_command_s cmd{};
+	{
+		const bool companion_triggered = (_terminal_guidance_command.timestamp != 0);
+		// 复位已消费的 Start 请求，避免回到 IN_Ready 后自动二次起击。
+		_terminal_guidance_command.desired_state = 0;
+		if (!companion_triggered)
+		{
+			vehicle_command_s cmd{};
 		cmd.timestamp = hrt_absolute_time();
 		cmd.command   = vehicle_command_s::VEHICLE_CMD_DO_SET_MODE;
 		cmd.param1    = 1;
@@ -426,9 +431,10 @@ void StrikeModeAPP::Run()
 
 		_vehicle_command_pub.publish(cmd);
 
-		if (_vehicle_status.nav_state == vehicle_status_s::NAVIGATION_STATE_ALTCTL)
-		{
-			PX4_INFO("ALTCTL 定高模式已确认进入");
+			if (_vehicle_status.nav_state == vehicle_status_s::NAVIGATION_STATE_ALTCTL)
+			{
+				PX4_INFO("ALTCTL 定高模式已确认进入");
+			}
 		}
 	}
 
