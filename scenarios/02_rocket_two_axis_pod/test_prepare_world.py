@@ -393,7 +393,7 @@ class PrepareWorldTest(unittest.TestCase):
 
     def test_actual_world_dual_spawn_aligns_normal_and_inherits_five_mm_tail_gap(self):
         assets = HERE.parents[2] / "px4-gazebo-assets"
-        source = assets / "worlds/geo_32_217857_119_105878/world.sdf"
+        source = assets / "worlds/geo_31_992094_118_672531/world.sdf"
         if not source.is_file():
             self.skipTest("实际资产world未配置")
         output = self.root / "run" / "world.sdf"
@@ -405,7 +405,7 @@ class PrepareWorldTest(unittest.TestCase):
         vehicle = ET.parse(assets / "models/vehicles/rocket_racing_quad/model.sdf").getroot().find("model")
         body = vehicle.find("link[@name='base_link']/collision[@name='body_collision']")
         tail_z = float(body.findtext("pose").split()[2])-float(body.findtext("geometry/cylinder/length"))/2
-        for number, ground in ((1, -.251526112), (2, -.483718752)):
+        for number, ground in ((1, 0.299195176088), (2, 0.511744691448)):
             pose = [float(v) for v in world.findtext(f"model[@name='rocket_two_axis_pod_{number}']/pose").split()]
             self.assertAlmostEqual(pose[2], ground+.215, places=10)
             _, normal = MODULE.terrain_surfaces(world, [(pose[0], pose[1])])[0]
@@ -457,7 +457,7 @@ class PrepareWorldTest(unittest.TestCase):
             target_control=True,
         )
         world = ET.parse(output).getroot().find("world")
-        self.assertEqual(world.get("name"), "geo_32_217857_119_105878")
+        self.assertEqual(world.get("name"), "geo_31_992094_118_672531")
         first = world.find("model[@name='rocket_two_axis_pod_1']")
         second = world.find("model[@name='rocket_two_axis_pod_2']")
         self.assertEqual(first.findtext("pose"), "5.25 5 0.24 0 0 0")

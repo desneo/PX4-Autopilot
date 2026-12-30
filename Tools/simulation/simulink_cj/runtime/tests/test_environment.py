@@ -159,7 +159,7 @@ class EnvironmentTest(unittest.TestCase):
             env.decode_environment_frame(payload[:-1])
 
     def test_real_mesh_cache_matches_scene_query_without_reparse(self):
-        base = PX4.parent/'px4-gazebo-assets/worlds/geo_32_217857_119_105878/world.sdf'
+        base = PX4.parent/'px4-gazebo-assets/worlds/geo_31_992094_118_672531/world.sdf'
         root = ET.parse(base).getroot()
         source_world = root.find('world')
         selected = None

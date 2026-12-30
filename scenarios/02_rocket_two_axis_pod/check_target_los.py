@@ -428,7 +428,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--assets-root',type=Path,default=DEFAULT_ASSETS_ROOT,help='资产仓目录；默认PX4仓同级px4-gazebo-assets')
     p.add_argument('--world-file',type=Path,default=Path('/tmp/px4-scenarios/02_rocket_two_axis_pod/world.sdf'))
-    p.add_argument('--world',default='geo_32_217857_119_105878')
+    p.add_argument('--world',default='geo_31_992094_118_672531')
     p.add_argument('--partition',default='px4_scenario_02_rocket_two_axis_pod')
     p.add_argument('--model',default='rocket_two_axis_pod_1');p.add_argument('--prefix',default='/uav_1/pod')
     p.add_argument('--udp-host',default='127.0.0.1');p.add_argument('--udp-port',type=int,default=8770);p.add_argument('--aircraft-id',type=int,default=1)

@@ -54,7 +54,7 @@ PX4 / CJ / Gazebo 代码范围与分支基线
   中科使用自身controller/vendor/gimbal_core。
   Jielian生成器跨用Aisheng动态生成器；不能只复制当前选中机型的文件。
   靶机：models/vehicles/xiaomotuo/、models/vehicles/xiaobianfu/。
-  环境：worlds/geo_32_217857_119_105878/，含world、GUI、地形网格和影像。
+  环境：worlds/geo_31_992094_118_672531/（02场景当前默认南京世界，含world、GUI、地形网格和影像；原 worlds/geo_32_217857_119_105878/ 保留供资产仓其他场景使用）。
   网关、视频编码/RTSP、地面站、协议和验证也逐文件纳入依赖清单。
   Gazebo_assets_依赖分组与本机构建物.json列出1189个tracked及6586个现存ignored文件。
   ignored缓存/虚拟环境/插件产物不受Git分支切换保护，不作为可复用版本依据。

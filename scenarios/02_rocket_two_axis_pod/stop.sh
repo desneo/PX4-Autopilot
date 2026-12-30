@@ -62,8 +62,8 @@ is_scenario02_process() {
 		|| [[ $cmdline == *"gateway.video_worker"* ]] \
 		|| [[ $cmdline =~ jielian-A2416A/(gateway/main|video/rtsp_server)[.]py ]] \
 		|| [[ $cmdline =~ collision_manager[.]py.*--aircraft-(count|ids) ]] \
-		|| [[ $cmdline =~ target_manager[.]py.*--world[[:space:]]+geo_32_217857_119_105878 ]] \
-		|| [[ $cmdline =~ radar_manager[.]py.*--world[[:space:]]+geo_32_217857_119_105878 ]]
+		|| [[ $cmdline =~ target_manager[.]py.*--world[[:space:]]+geo_31_992094_118_672531 ]] \
+		|| [[ $cmdline =~ radar_manager[.]py.*--world[[:space:]]+geo_31_992094_118_672531 ]]
 }
 
 proc_owned_by_run() {

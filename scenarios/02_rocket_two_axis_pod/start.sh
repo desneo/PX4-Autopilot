@@ -10,7 +10,7 @@ GUI=0
 OFFLINE=0
 ENCODER=nvenc
 ADVERTISE_HOST=""
-WORLD=geo_32_217857_119_105878
+WORLD=geo_31_992094_118_672531
 PARTITION=px4_scenario_02_rocket_two_axis_pod
 RTSP_PORT=8554
 TARGET_QGC_ADDRESS=127.0.0.1:14550
@@ -29,7 +29,7 @@ usage() {
 	cat <<'EOF'
 用法：start.sh [-n 架数 | --aircraft-ids 编号列表] [--gui] [--offline] [--simulink] [--enable-collision] [--advertise-host 地址] [--encoder nvenc] [--tracking-backend sim_truth|csrt] [--aircraft-model 模型] [--mount-pitch-deg 度] [--flight-vibration off|afly5] [--wind-speed m/s] [--wind-direction 度]
 
-在 geo_32_217857_119_105878 world 中启动火箭穿越机与顶部吊仓/导引头组合模型。
+在 geo_31_992094_118_672531 world 中启动火箭穿越机与顶部吊仓/导引头组合模型。
 默认启动 1 架、不开启 GUI，启动后等待 MAVSDK 和吊仓地面站控制。
 靶机 command 服务默认启用，不自动生成靶机。
 
@@ -356,8 +356,8 @@ is_scenario02_process() {
 		|| [[ $cmdline == *"gateway.video_worker"* ]] \
 		|| [[ $cmdline =~ jielian-A2416A/(gateway/main|video/rtsp_server)[.]py ]] \
 		|| [[ $cmdline =~ collision_manager[.]py.*--aircraft-(count|ids) ]] \
-		|| [[ $cmdline =~ target_manager[.]py.*--world[[:space:]]+geo_32_217857_119_105878 ]] \
-		|| [[ $cmdline =~ radar_manager[.]py.*--world[[:space:]]+geo_32_217857_119_105878 ]]
+		|| [[ $cmdline =~ target_manager[.]py.*--world[[:space:]]+geo_31_992094_118_672531 ]] \
+		|| [[ $cmdline =~ radar_manager[.]py.*--world[[:space:]]+geo_31_992094_118_672531 ]]
 }
 
 px4_instance_from_argv() {
@@ -918,7 +918,7 @@ if ! grep -q '^param set-default EKF2_HGT_REF ' "$runtime_airframe"; then
 	echo "ERROR: 最新资产仓生成的机体文件缺少 EKF2_HGT_REF 配置。" >&2
 	exit 1
 fi
-# 本 world 的 GPS 海拔约为 4.2 m，而气压高度原点约为 0 m。使用 GPS
+# 本 world 的 GPS 海拔约为 2.3 m，而气压高度原点约为 0 m。使用 GPS
 # 高度参考，确保全局高度有效，Mission 航线模式可以通过解锁检查。
 sed -i 's/^param set-default EKF2_HGT_REF .*/param set-default EKF2_HGT_REF 1/' "$runtime_airframe"
 if [[ $FLIGHT_VIBRATION != off ]]; then

@@ -13,7 +13,7 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 
-WORLD_NAME = "geo_32_217857_119_105878"
+WORLD_NAME = "geo_31_992094_118_672531"
 MODEL_BASENAME = "rocket_two_axis_pod"
 TRACKING_BACKENDS = {"sim_truth", "csrt"}
 FLIGHT_VIBRATION_PROFILES = {"off", "afly5"}

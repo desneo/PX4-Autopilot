@@ -400,7 +400,7 @@ def main():
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--assets-root', type=Path, default=Path(__file__).resolve().parents[3]/'px4-gazebo-assets')
     parser.add_argument('--runtime-dir', type=Path, default=Path('/tmp/px4-scenarios/02_rocket_two_axis_pod'))
-    parser.add_argument('--world', default='geo_32_217857_119_105878')
+    parser.add_argument('--world', default='geo_31_992094_118_672531')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
     if not 1 <= args.n <= 10:

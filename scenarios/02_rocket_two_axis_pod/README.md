@@ -1,6 +1,6 @@
 # 场景 02：火箭穿越机与两轴吊仓/艾晟D75/艾晟D65/HF-2603/中科D80/A2416A
 
-在资产仓的 `geo_32_217857_119_105878` world 中启动火箭穿越机与顶部组合模型。`--aircraft-model` 选择 `rocket_two_axis_pod`（默认，两轴吊仓）、`rocket_aisheng_d75`（艾晟D75导引头）、`rocket_aisheng_d65`（艾晟D65导引头）、`rocket_hf_2603`（HF-2603单可见光两轴导引头）、`rocket_zhongke_d80`（中科D80）或 `rocket_jielian_a2416a`（A2416A捷联导引头）。所有飞机使用同一个 world，默认启动一架、不开启 Gazebo GUI，启动后保持待命，不自动解锁或飞行。
+在资产仓的 `geo_31_992094_118_672531` world 中启动火箭穿越机与顶部组合模型。`--aircraft-model` 选择 `rocket_two_axis_pod`（默认，两轴吊仓）、`rocket_aisheng_d75`（艾晟D75导引头）、`rocket_aisheng_d65`（艾晟D65导引头）、`rocket_hf_2603`（HF-2603单可见光两轴导引头）、`rocket_zhongke_d80`（中科D80）或 `rocket_jielian_a2416a`（A2416A捷联导引头）。所有飞机使用同一个 world，默认启动一架、不开启 Gazebo GUI，启动后保持待命，不自动解锁或飞行。
 
 两轴吊仓、艾晟D75 与艾晟D65 组合模型总长均为 `590 mm`、质量 `5.00 kg`。每次启动从资产仓原生模型生成运行副本，继承质量、惯量、动力配置，以及装配生成器派生的重心参考、控制分配和 IMU/GPS 位置参数。
 
@@ -220,7 +220,7 @@ world 中心固定放置一套无碰撞体的雷达外观，天线相位中心�
 雷达航迹发送到“地面站地址（雷达航迹）”输入框指定的 UDP 地址。本地修改会持久保存，下次启动 GUI 时自动恢复；雷达停止时可以修改，运行或正在启停时锁定。雷达每次扫描发送一个包含零条或多条航迹的数据报，例如：
 
 ```json
-{"type":"radar_tracks","source":"radar_center","schema_version":1,"timestamp_ms":1792108800000,"scan_sequence":12,"scan_rate_hz":1.0,"radar":{"latitude":32.21785738,"longitude":119.10587784,"altitude_msl_m":7.02},"tracks":[{"track_id":3,"state":"confirmed","classification":"small_target","confidence":0.99,"range_m":1996.8,"azimuth_deg":0.12,"elevation_deg":2.7,"radial_speed_m_s":-34.6,"latitude":32.21789,"longitude":119.12708,"altitude_msl_m":101.5}]}
+{"type":"radar_tracks","source":"radar_center","schema_version":1,"timestamp_ms":1792108800000,"scan_sequence":12,"scan_rate_hz":1.0,"radar":{"latitude":31.99209448,"longitude":118.67253099,"altitude_msl_m":5.30},"tracks":[{"track_id":3,"state":"confirmed","classification":"small_target","confidence":0.99,"range_m":1996.8,"azimuth_deg":0.12,"elevation_deg":2.7,"radial_speed_m_s":-34.6,"latitude":31.99213,"longitude":118.69368,"altitude_msl_m":101.5}]}
 ```
 
 经纬高、距离和速度均为带误差的雷达量测，不是真值。`altitude_msl_m` 使用 MSL 米，`radial_speed_m_s` 以远离雷达为正。雷达关闭时，靶机航迹和 QGC 虚拟 MAVLink 代理仍可独立运行。
@@ -468,7 +468,7 @@ python3 scenarios/02_rocket_two_axis_pod/test_mesh_collision_integration.py
 
 # 使用独立 Gazebo 分区进行雷达端到端冒烟测试，不启动 PX4
 python3 scenarios/02_rocket_two_axis_pod/test_radar_integration.py \
-  --metadata ../px4-gazebo-assets/worlds/geo_32_217857_119_105878/metadata.json
+  --metadata ../px4-gazebo-assets/worlds/geo_31_992094_118_672531/metadata.json
 
 # 场景已经使用 --gui 启动后，联合验证靶机目标与雷达航迹
 GZ_PARTITION=px4_scenario_02_rocket_two_axis_pod GZ_IP=127.0.0.1 \

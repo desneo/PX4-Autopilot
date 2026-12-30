@@ -15,7 +15,7 @@ import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parents[1].parent / 'px4-gazebo-assets'
-WORLD = 'geo_32_217857_119_105878'
+WORLD = 'geo_31_992094_118_672531'
 MODELS = ('rocket_two_axis_pod', 'rocket_aisheng_d75', 'rocket_zhongke_d80',
           'rocket_jielian_a2416a', 'rocket_aisheng_d65', 'rocket_hf_2603')
 LEGACY_MODELS = MODELS[:4]

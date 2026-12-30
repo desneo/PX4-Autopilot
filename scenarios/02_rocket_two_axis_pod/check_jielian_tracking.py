@@ -572,7 +572,7 @@ def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__)
     result.add_argument("--assets-root", type=Path, default=DEFAULT_ASSETS)
     result.add_argument("--partition", default="px4_scenario_02_rocket_two_axis_pod")
-    result.add_argument("--world", default="geo_32_217857_119_105878")
+    result.add_argument("--world", default="geo_31_992094_118_672531")
     result.add_argument("--aircraft-model", default="rocket_jielian_a2416a_1")
     result.add_argument("--topic-prefix", default="/uav_1/pod")
     result.add_argument("--tcp-host", "--udp-host", dest="tcp_host", default="127.0.0.1")

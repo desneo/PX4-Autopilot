@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parent
 PX4_ROOT = ROOT.parents[3]
 SCENE = PX4_ROOT / 'scenarios/02_rocket_two_axis_pod'
 LOCAL = ROOT / '_local'
-WORLD = 'geo_32_217857_119_105878'
+WORLD = 'geo_31_992094_118_672531'
 MODELS = {
  'rocket_two_axis_pod': ('two_axis_pod','controller','gz-two-axis-pod-controller','dyt_udp_bridge',8770),
  'rocket_aisheng_d75': ('aisheng-d75','controller','gz-aisheng-d75-controller','aisheng_udp_bridge',8001),
